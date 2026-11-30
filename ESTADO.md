@@ -626,6 +626,15 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 
 ## Legales (rama `legales`, 2026-11-30) — MERGEADA
 
+- **Merge:** `e3626e3`, sin squash.
+- **Deploy de producción:** `dpl_H5EjyhrZrjRezYqkbGcdsg4bpFM6` en READY.
+- **Verificación solo lectura en producción, en claro y oscuro con el celular:**
+  - `/terminos` y `/privacidad`: sin corchetes, titular completo, la localidad aparece una sola vez, mail `mailto:` y fecha visible, sin scroll horizontal.
+  - Pie: los dos links.
+  - Registro: casilla obligatoria, sin marcar, con links. No se envió.
+  - Hoja de reserva del complejo de prueba: aviso con links de 46 px de alto y sin casilla. No se reservó.
+  - 0 errores de JavaScript. La prueba de humo da igual que antes.
+
 - **Datos completados (2026-11-30):** Juan Ignacio Amieva, CUIT 20-46326713-9, Alem 548, Tunuyán, Mendoza, ignaamieva999@gmail.com. Test E2E nuevo: sin corchetes, la localidad no se repite y el mail es un link `mailto:`.
 - **Textos:** `TEXTOS-LEGALES.md` (borrador revisado). La lista interna de "datos a completar" y la nota "no es asesoramiento legal" no se publican.
 - **Datos del titular, en un solo archivo:** `src/lib/legal-config.ts`.
