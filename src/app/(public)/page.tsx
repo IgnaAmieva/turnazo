@@ -7,17 +7,18 @@ import { parseWhen, whenParams } from "@/lib/franjas";
 import { formatTimeMendoza, todayInMendoza } from "@/lib/slots";
 import { CoverGreeting, RememberSearch } from "@/components/player-memory-ui";
 import { CourtLines, SportIcon } from "@/components/sport-art";
+import { ClubLogo } from "@/components/club-logo";
 import { WhereBar } from "@/components/where-bar";
 import { VenueResults } from "@/components/venue-results";
 import { VenuesMapToggle } from "@/components/venues-map-toggle";
-import { FormatChips } from "@/components/format-chips";
+import { FormatSelect } from "@/components/format-select";
 import { filterByFormat, formatLabel, isFormat } from "@/lib/court-format";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "¿Jugamos hoy?" };
 
 type Props = {
-  searchParams: Promise<{ localidad?: string; deporte?: string; franja?: string; hora?: string; formato?: string; fecha?: string; _now?: string }>;
+  searchParams: Promise<{ localidad?: string; deporte?: string; hora?: string; formato?: string; fecha?: string; _now?: string }>;
 };
 
 const plural = (n: number) => `${n} complejo${n !== 1 ? "s" : ""}`;
@@ -26,7 +27,7 @@ const plural = (n: number) => `${n} complejo${n !== 1 ? "s" : ""}`;
  * Inicio: deporte, "¿Dónde?" (una barra desplegable, la más cercana si el
  * jugador dio permiso de ubicación), "¿A qué hora querés jugar?" y, en la
  * MISMA pantalla, los complejos con lugar (primero el que tiene más turnos
- * libres). La elección va en la URL (?localidad=&deporte=&franja=|hora=); sin
+ * libres). La elección va en la URL (?localidad=&deporte=&hora=); sin
  * elección, la más cercana, la recordada o la primera con complejos.
  */
 export default async function HomePage({ searchParams }: Props) {
@@ -50,7 +51,7 @@ export default async function HomePage({ searchParams }: Props) {
     ? params._now : null;
   const now = fixedNow ? new Date(fixedNow) : new Date();
   const today = todayInMendoza(now);
-  const when = parseWhen(params.franja, params.hora);
+  const when = parseWhen(params.hora);
 
   const sports = sportsFor(locality.id);
   const sport =
@@ -95,7 +96,9 @@ export default async function HomePage({ searchParams }: Props) {
               className="mt-4 flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-3 text-on-accent
                 shadow-sm hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
             >
-              <span className="min-w-0">
+              {/* Logo redondo del club (o sus iniciales, lima sobre verde encima del lima) */}
+              <ClubLogo name={earliest.venueName} logoPath={venues.find((v) => v.id === earliest.venueId)?.logo_path} size={40} round inverse />
+              <span className="min-w-0 flex-1">
                 <span className="block text-sm">Lo antes posible</span>
                 <span className="block text-lg font-extrabold leading-tight">
                   {earliest.date === today ? "" : "Mañana "}
@@ -191,7 +194,7 @@ export default async function HomePage({ searchParams }: Props) {
             }}
             noVenuesText={formato ? `Ningún complejo de ${locality.name} cargó canchas de ${formatLabel(formato)} todavía.` : undefined}
             filters={sport.slug === "futbol" ? (
-              <FormatChips basePath="/" current={formato} params={{ localidad: locality.slug, deporte: sport.slug, ...keep }} />
+              <FormatSelect basePath="/" current={formato} params={{ localidad: locality.slug, deporte: sport.slug, ...keep }} />
             ) : undefined}
           />
           {venues.length > 0 && (

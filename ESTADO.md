@@ -624,6 +624,40 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
+## Ajustes de la reserva (rama `ajustes-reserva`, 2026-11-27; SIN mergear)
+
+Pedidos por Igna después de probar la app. Un commit por punto:
+1. **"Tipo de cancha"** (`fa9a2b0`): desplegable con "Todos" por defecto en lugar de los chips de formato. Usa `FilterSelect`, que funciona sin JavaScript (formulario GET); 44 px y AA.
+2. **"¿A qué hora querés jugar?" con horarios reales** (`e27b53d`):
+   - Desplegable con "Cualquier hora" y solo los horarios de inicio que existen libres ese día en esa localidad y deporte (`?hora=HH:MM`; con turnos de 90 min: 18:30, 20:00, 21:30…).
+   - Al elegir uno quedan solo los complejos con un turno libre que empieza a esa hora, con ese turno primero.
+   - Las franjas `?franja=` viejas se ignoran. "Lo antes posible" no cambia.
+3. **Mapa chiquito con look de mapa** (`b55a403`):
+   - Gris claro, calles blancas, avenida amarilla, plaza verde, agua celeste y pin rojo; versión oscura del mismo estilo (tokens `--map-*`).
+   - Abajo, "Ver en el mapa ↗︎" (flecha en presentación de texto). Sigue siendo SVG sin pedidos externos y abre Google Maps con la ubicación real.
+4. **Logo redondo del club** en la tarjeta y en "Lo antes posible" (`e6d6f70`). Sin logo, las iniciales (invertidas sobre el lima). El mapa sigue de 76 px.
+5. **Foto de portada** (029 aplicada por el revisor; código en `61d6316`):
+   - Panel: "Foto de portada", hasta 10 MB; el servidor la deja en 1600 px como máximo y < 500 KB con sharp, mismo formato, validando los primeros bytes. Subida y borrado genéricos con el logo, en `venue-logos/{venue_id}/cover-…`.
+   - Página del complejo: la foto ocupa la portada con un degradado oscuro abajo y el nombre en blanco (AA). Sin foto, la portada verde con líneas.
+   - Test `portada.spec` (3).
+6. **Líneas de la cancha en oscuro** (`1eba07b`): `#F6F3EA` al 13% en las portadas (`.court-lines`) y en la historia pizarra (antes verde `#14523F`). En claro, igual.
+
+**Corrección:** `f152c77` arregla el punto 6 en la historia. El cambio de firma de `FieldLines` no se había aplicado (finales de línea CRLF) y la pizarra dibujaba las líneas crema al 100%; ahora van al 13%.
+
+**Punto 2 del revisor (logo en la tarjeta):** la captura de antes era del punto 3, sacada antes de hacer el punto 4. En la captura nueva se ven el logo o las iniciales al lado del nombre.
+
+**Tests (2026-11-27):**
+- Vitest 412 ✓.
+- E2E 193 ✓ (con el setup) en 12 tandas chicas de 2 o 3 archivos, cada tanda en primer plano para que el corte por memoria no se lleve la corrida entera.
+- `audit.spec` › mark no-show pasó: la falla anterior no se repitió.
+- Base limpia: 17 reservas (incluye la de Igna), 0 de prueba, bucket vacío, plantilla del seed.
+- Después del corte por memoria de la corrida anterior se restauró lo que había dejado `settings.spec` (teléfono `2615009001` y la plantilla).
+- Un aviso de React en la salida del servidor sobre "/" apareció una vez durante las capturas. Revisado en el navegador: inicio de fútbol, de pádel y lista con hora, sin errores ni avisos en consola. No se repitió.
+
+**Capturas** en `scratchpad/capturas-d1/`:
+- `ajustes-inicio-futbol-{light,dark}.png`, `ajustes-lista-1830-{light,dark}.png`, `ajustes-tarjeta-{light,dark}.png`.
+- `ajustes-portada-sin-foto-{light,dark}.png`, `ajustes-portada-con-foto-{light,dark}.png`, `ajustes-historia-pizarra.png`.
+
 ## Merge de `superadmin` a `main` — HECHO (2026-11-26)
 
 - Merge `f7eaa52` (sin squash). Deploy de producción `dpl_G1CdguyjaV5L9XYcyTcBuMYYjXzq` en READY, cle1, alias `turnazo-chi.vercel.app`. Sin errores de runtime en los 30 minutos siguientes.

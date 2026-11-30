@@ -7,7 +7,7 @@ import { getVenuesForList, listDaySlots } from "@/lib/free-slots";
 import { parseListDate } from "@/lib/list-day";
 import { parseWhen, whenParams } from "@/lib/franjas";
 import { filterByFormat, formatLabel, isFormat } from "@/lib/court-format";
-import { FormatChips } from "@/components/format-chips";
+import { FormatSelect } from "@/components/format-select";
 import { todayInMendoza } from "@/lib/slots";
 import Breadcrumbs from "@/components/breadcrumbs";
 import { RememberSearch } from "@/components/player-memory-ui";
@@ -16,7 +16,7 @@ import { VenueResults } from "@/components/venue-results";
 
 type Props = {
   params: Promise<{ locality: string; sport: string }>;
-  searchParams: Promise<{ franja?: string; hora?: string; formato?: string; fecha?: string; _now?: string }>;
+  searchParams: Promise<{ hora?: string; formato?: string; fecha?: string; _now?: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -34,8 +34,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function VenuesPage({ params, searchParams }: Props) {
   const { locality: lSlug, sport: sSlug } = await params;
-  const { franja, hora, formato: formatoParam, fecha, _now } = await searchParams;
-  const when = parseWhen(franja, hora);
+  const { hora, formato: formatoParam, fecha, _now } = await searchParams;
+  const when = parseWhen(hora);
 
   const [locality, sport] = await Promise.all([getLocalityBySlug(lSlug), getSportBySlug(sSlug)]);
   if (!locality || !sport) notFound();
@@ -78,7 +78,7 @@ export default async function VenuesPage({ params, searchParams }: Props) {
         baseParams={{ ...keep, ...(formato ? { formato } : {}) }}
         noVenuesText={formato ? `Ningún complejo de ${locality.name} cargó canchas de ${formatLabel(formato)} todavía.` : undefined}
         filters={sport.slug === "futbol" ? (
-          <FormatChips basePath={`/${lSlug}/${sSlug}`} current={formato}
+          <FormatSelect basePath={`/${lSlug}/${sSlug}`} current={formato}
             params={{ ...keep, ...whenParams(when) }} />
         ) : undefined}
       />

@@ -92,9 +92,10 @@ function Brand({ dark }: { dark: boolean }) {
   );
 }
 
-function FieldLines({ color }: { color: string }) {
+/** Líneas de la cancha de fondo (historia oscura): blanco crema con baja opacidad, no verde. */
+function FieldLines({ color, opacity = 1 }: { color: string; opacity?: number }) {
   return (
-    <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: 'absolute', top: 0, left: 0 }}>
+    <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{ position: 'absolute', top: 0, left: 0, opacity }}>
       <g fill="none" stroke={color} strokeWidth="6">
         <rect x="60" y="60" width="960" height="1800" />
         <path d="M60 960H1020" />
@@ -196,7 +197,7 @@ export function StoryArt({ data, style, link }: { data: StoryData; style: StoryS
   // Pizarra
   return (
     <div style={{ ...base, background: C.green, color: C.cream }}>
-      <FieldLines color={C.green2} />
+      <FieldLines color={C.cream} opacity={0.13} />
       <Header data={data} logoBg={C.cream} logoFg={C.green} color={C.cream} muted={C.creamMuted} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 32, marginTop: 50 }}>
         <SportBadge name={data.sport.name} bg={C.lime} fg={C.green} />
