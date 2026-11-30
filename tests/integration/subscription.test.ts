@@ -36,6 +36,19 @@ const probe = await admin.from("venue_subscriptions").select("venue_id").limit(1
 const applied = !probe.error;
 
 let snapshot: Record<string, unknown> | null = null;
+
+/** Mercado Pago simulado: solo las llamadas a api.mercadopago.com; Supabase va a la red real. */
+const realFetch = globalThis.fetch;
+function mockMp(respond: (url: string, init: RequestInit) => Response) {
+  const calls: [string, RequestInit][] = [];
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (!url.startsWith("https://api.mercadopago.com")) return realFetch(input, init);
+    calls.push([url, init]);
+    return respond(url, init);
+  });
+  return calls;
+}
 const startedAt = new Date().toISOString();
 
 async function sub() {
@@ -149,14 +162,15 @@ describe.skipIf(!applied)("suscripción (030) con el complejo de prueba", () => 
   it("acción Activar: crea la preaprobación en MP (mockeado) con start_date = fin de lo cubierto", async () => {
     await setSub({ status: "trial", paid_until: new Date(Date.now() + 20 * DAY).toISOString(), mp_preapproval_id: null, mp_preapproval_status: null });
     vi.stubEnv("MP_PLATFORM_ACCESS_TOKEN", "APP_USR-test");
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: `${TAG}-pre`, init_point: "https://mp.test/checkout" }), { status: 201 }));
-    vi.stubGlobal("fetch", fetchMock);
+    const calls = mockMp(() => new Response(JSON.stringify({ id: `${TAG}-pre`, init_point: "https://mp.test/checkout" }), { status: 201 }));
     const fd = new FormData();
     fd.set("payer_email", "dueno@turnazo.test");
     const r = await activateSubscriptionAction(VENUE, {}, fd);
     vi.unstubAllGlobals();
     expect(r).toEqual({ ok: true, redirectUrl: "https://mp.test/checkout" });
-    const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(calls).toHaveLength(1);
+    expect(calls[0][0]).toBe("https://api.mercadopago.com/preapproval");
+    const body = JSON.parse(calls[0][1].body as string);
     expect(body.external_reference).toBe(VENUE);
     expect(body.auto_recurring.transaction_amount).toBe(50000);
     expect(new Date(body.auto_recurring.start_date).getTime()).toBeGreaterThan(Date.now() + 19 * DAY);
@@ -181,13 +195,11 @@ describe.skipIf(!applied)("suscripción (030) con el complejo de prueba", () => 
   it("acción Arrepentimiento: cancela en MP, da de baja, devuelve lo cobrado y recorta lo cubierto", async () => {
     await admin.rpc("subscription_record_mp_payment", { p_venue_id: VENUE, p_mp_payment_id: `${TAG}-wd`, p_status: "approved", p_amount: 50000 });
     vi.stubEnv("MP_PLATFORM_ACCESS_TOKEN", "APP_USR-test");
-    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
+    const calls = mockMp(() => new Response("{}", { status: 200 }));
     const r = await withdrawSubscriptionAction(VENUE, {}, new FormData());
     vi.unstubAllGlobals();
     expect(r.ok).toBe(true);
     expect(r.message).toMatch(/Te devolvemos \$50\.000/);
-    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
     expect(calls.some(([u, i]) => u.endsWith(`/preapproval/${TAG}-pre`) && i.method === "PUT")).toBe(true);
     expect(calls.some(([u]) => u.endsWith(`/v1/payments/${TAG}-wd/refunds`))).toBe(true);
     const s = await sub();

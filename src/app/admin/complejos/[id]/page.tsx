@@ -2,13 +2,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import VenueMap from '@/components/venue-map-wrapper';
 import { ClubLogo } from '@/components/club-logo';
-import { getAdminVenueDetail, requireSuperadmin } from '@/lib/supabase/admin-queries';
+import { getAdminVenueDetail, getAdminVenueSubscription, requireSuperadmin } from '@/lib/supabase/admin-queries';
 import { venueStatus } from '@/lib/venue-status';
 import { buildWhatsAppUrl, formatArgentinePhone } from '@/lib/phone';
 import { mapsUrl } from '@/lib/geo';
 import { formatLabel, isFormat } from '@/lib/court-format';
 import { APP_TIMEZONE } from '@/lib/constants';
 import { VenueStatusActions } from './status-actions';
+import { SubscriptionAdminSection } from './subscription-section';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -22,7 +23,7 @@ export default async function AdminVenuePage({ params }: Props) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase } = await requireSuperadmin();
-  const v = await getAdminVenueDetail(supabase, id);
+  const [v, sub] = await Promise.all([getAdminVenueDetail(supabase, id), getAdminVenueSubscription(supabase, id)]);
   if (!v) notFound();
   const st = venueStatus(v.status);
 
@@ -50,6 +51,9 @@ export default async function AdminVenuePage({ params }: Props) {
 
       {/* Acciones (con confirmación) */}
       <VenueStatusActions venueId={v.id} venueName={v.name} status={v.status} />
+
+      {/* Suscripción (030): estado de pago, pago manual, regalo, precio */}
+      <SubscriptionAdminSection venueId={v.id} sub={sub} />
 
       {/* Datos */}
       <section className="mt-6 rounded-2xl border border-line bg-surface p-4 shadow-sm" aria-labelledby="datos">

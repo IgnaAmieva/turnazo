@@ -52,6 +52,7 @@ export const getVenuesForList = cache(async (localityId: string, sportId: string
         court_prices(weekday, from_time, to_time, price))`)
     .eq('locality_id', localityId)
     .eq('status', 'approved')
+    .eq('billing_hidden', false) // oculto por falta de pago (030)
     .eq('courts.sport_id', sportId)
     .eq('courts.active', true)
     .order('name');

@@ -20,6 +20,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ code: st
     .from('venues')
     .select('id, localities(slug)')
     .eq('status', 'approved')
+    .eq('billing_hidden', false) // oculto por falta de pago (030)
     .gte('id', `${code}-0000-0000-0000-000000000000`)
     .lte('id', `${code}-ffff-ffff-ffff-ffffffffffff`)
     .limit(2);

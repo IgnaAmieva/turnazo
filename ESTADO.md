@@ -627,25 +627,22 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 ## Suscripción de los dueños (rama `suscripcion`, 2026-11-30) — SIN MERGEAR
 
 - **Propuesta:** `PROPUESTA-SUSCRIPCION.md`. Decisiones de Igna: los complejos ya aprobados arrancan los 2 meses gratis al aplicar la 030; el mail de Mercado Pago se pide en la pantalla, con el del registro precargado; el arrepentimiento devuelve lo cobrado y conserva lo que quede de la prueba.
-- **Migración 030** (`030_suscripcion.sql`): escrita y revisada, **la aplica el revisor**. Sin ella, /admin funciona igual, pero con la columna "Pago" vacía.
+- **Migración 030:** APLICADA por el revisor el 2026-11-30. Los 2 complejos aprobados quedaron en prueba hasta el 30/01/2027, y `turnazo-subscription-tick` está programado a las 09:00 UTC.
 - **App:**
   - `lib/mp/subscriptions.ts`: preaprobación, cobros, baja, cambio de monto y devolución, con `MP_PLATFORM_ACCESS_TOKEN`.
   - `lib/mp/process-subscription.ts` y el despacho en `/api/mp/webhook`: temas `subscription_preapproval` y `subscription_authorized_payment`, con la misma firma.
   - `app/actions/subscription.ts`: activar, dar de baja y arrepentimiento.
   - Pantalla `/panel/complejos/[id]/suscripcion`, con el link "Suscripción" en el complejo.
-  - Columna "Pago" en /admin.
-  - Los 5 avisos push nuevos en `buildPushPayload`.
+  - /admin: columna "Pago" en la lista y, en el detalle del complejo, el estado, el historial, el pago manual, los meses de regalo y el cambio de precio. Si hay débito en MP, el precio se cambia primero allá.
+  - Lo público filtra `billing_hidden` además de `status`: inicio, lista, página del complejo, horarios libres y link corto `/c/...`. Así no aparece ni siquiera para el dueño con sesión.
+  - Mensaje para `venue_unavailable` en la reserva y en el pago, sin reintento.
+  - Los 5 avisos push nuevos.
 - **Tests:**
   - `tests/unit/subscription.test.ts`: 33 tests.
-  - `tests/integration/subscription.test.ts`: 12 tests, contra el complejo de prueba.
-  - `tests/e2e/suscripcion.spec.ts`: 5 tests, con el complejo de prueba.
-  - Los de integración y E2E se saltean solos hasta que se aplique la 030. Guardan y restauran la fila del complejo de prueba.
-- **Falta:**
-  - Correr integración y E2E con la 030 aplicada.
-  - Prueba real en Preview con usuarios de prueba de MP.
-  - Acciones manuales del superadmin: pago manual, regalar meses, cambiar precio (las funciones SQL ya están).
-  - Filtrar `billing_hidden` en las consultas públicas que usan el cliente admin (`free-slots.ts`, `c/[code]/[sport]`).
-  - Mensaje para `venue_unavailable` en la reserva.
+  - `tests/integration/subscription.test.ts`: 12 tests.
+  - `tests/e2e/suscripcion.spec.ts`: 8 tests.
+  - Todos usan solo el complejo de prueba, y guardan y restauran su suscripción.
+- **Falta:** la prueba real en el Preview con el token del vendedor de prueba de MP. Hay que confirmar dos cosas: que la suscripción se cancela con `status: "cancelled"`, y que llega el link para cargar la tarjeta en una suscripción sin plan.
 
 ## Merges de `ajustes-reserva` y `s2` a `main` — HECHOS (2026-11-30)
 

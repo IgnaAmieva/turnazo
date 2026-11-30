@@ -3,12 +3,17 @@
  * - "Tu suscripción" en el panel: prueba con días que quedan, mail precargado,
  *   Activar sin token de plataforma (mensaje claro, sin ir a MP), gracia,
  *   vencida y Dar de baja con confirmación.
- * - Columna "Pago" en /admin.
+ * - Columna "Pago" en /admin y acciones del superadmin (pago manual, regalo, precio).
+ * - Vencida: el complejo no aparece en lo público (página, lista, link corto),
+ *   tampoco para el dueño con sesión, y una reserva en curso da 'venue_unavailable'.
  * La fila de la suscripción del complejo de prueba se guarda al empezar y se
  * restaura al final. Si la 030 no está aplicada, el archivo se saltea.
  */
 import { test, expect, type Browser } from "@playwright/test";
-import { SUPABASE_URL, VENUE_ID, OWNER_EMAIL, serviceHeaders, superadminCookies, contrastOf, waitIdle } from "./helpers";
+import {
+  SUPABASE_URL, VENUE_ID, VENUE_PATH, LOCALITY, SPORT, OWNER_EMAIL, serviceHeaders, superadminCookies,
+  contrastOf, waitIdle, nextWeekday, deleteTestBookings,
+} from "./helpers";
 
 const PAGE = `/panel/complejos/${VENUE_ID}/suscripcion`;
 const DAY = 24 * 3600 * 1000;
@@ -41,8 +46,10 @@ test.beforeEach(() => {
   test.skip(!applied, "la 030 todavía no está aplicada");
 });
 
-test.afterAll(async () => {
+test.afterAll(async ({ request }) => {
   if (!applied || !snapshot) return;
+  await deleteTestBookings(request, ["E2E Suscripcion*"]);
+  await svc(`subscription_payments?venue_id=eq.${VENUE_ID}&created_at=gte.${startedAt}`, { method: "DELETE" });
   await svc(`audit_log?venue_id=eq.${VENUE_ID}&entity=eq.subscription&created_at=gte.${startedAt}`, { method: "DELETE" });
   await svc(`notification_outbox?venue_id=eq.${VENUE_ID}&type=like.subscription_*&created_at=gte.${startedAt}`, { method: "DELETE" });
   const { venue_id: _v, created_at: _c, updated_at: _u, ...rest } = snapshot;
@@ -122,4 +129,86 @@ test("/admin: columna Pago del complejo de prueba", async ({ browser }) => {
   await expect(pago).toContainText("se oculta el");
   await expect(pago).toContainText("débito en MP");
   await ctx.close();
+});
+
+test("/admin: pago manual, regalo y precio del complejo de prueba", async ({ browser }) => {
+  await setSub({ ...CLEAN, status: "trial", paid_until: days(10), trial_ends_at: days(10), price_ars: 50000 });
+  const { ctx, page } = await adminPage(browser);
+  await page.goto(`/admin/complejos/${VENUE_ID}`);
+  const box = page.getByTestId("admin-suscripcion");
+  await expect(box.getByTestId("admin-suscripcion-estado")).toHaveText("Prueba gratis");
+  await expect(box.getByTestId("admin-sin-pagos")).toBeVisible();
+
+  // Pago manual: 2 meses por transferencia; el monto se precarga con precio × meses
+  const pm = box.getByTestId("form-pago-manual");
+  await pm.getByLabel("Meses").fill("2");
+  await expect(pm.getByTestId("pm-amount")).toHaveValue("100000");
+  await pm.getByLabel("Nota (opcional)").fill("E2E transferencia");
+  await pm.getByTestId("guardar-pago-manual").click();
+  await expect(box.getByTestId("pago-manual-hecho")).toContainText("Pago registrado: queda cubierto hasta el");
+  await expect(box.getByTestId("admin-suscripcion-estado")).toHaveText("Activa");
+  await expect(box.getByTestId("admin-pago").first()).toContainText("Transferencia");
+  await expect(box.getByTestId("admin-pago").first()).toContainText("$100.000");
+
+  // Regalo de 1 mes
+  await box.getByTestId("form-regalo").getByTestId("guardar-regalo").click();
+  await expect(box.getByTestId("regalo-hecho")).toContainText("Regalaste 1 mes");
+  await expect(box.getByTestId("admin-pago").first()).toContainText("1 mes");
+
+  // Precio (sin débito en MP: no llama a Mercado Pago)
+  await box.getByTestId("precio-nuevo").fill("45000");
+  await box.getByTestId("guardar-precio").click();
+  await expect(box.getByTestId("precio-hecho")).toHaveText("Precio guardado: $45.000 por mes.");
+  await expect(box.getByTestId("admin-precio")).toHaveText("$45.000 por mes");
+
+  // Errores: pago manual sin monto
+  await pm.getByTestId("pm-amount").fill("");
+  await pm.getByTestId("pm-amount").evaluate((el) => el.removeAttribute("required"));
+  await pm.getByTestId("guardar-pago-manual").click();
+  await expect(box.getByTestId("pago-manual-error")).toContainText("monto");
+  await ctx.close();
+
+  // Lo vio el dueño en su pantalla
+  const r = await svc(`subscription_payments?venue_id=eq.${VENUE_ID}&created_at=gte.${startedAt}&select=kind,months,amount_ars`);
+  const rows = (await r.json()) as { kind: string; months: number; amount_ars: number }[];
+  expect(rows.map((x) => x.kind).sort()).toEqual(["gift", "transfer"]);
+});
+
+test.describe("vencida: oculto en lo público", () => {
+  const FECHA = nextWeekday(2, 25); // martes, 25+ días
+
+  test("con sesión del dueño tampoco aparece: página, lista y link corto", async ({ page }) => {
+    await setSub({ ...CLEAN, status: "expired", paid_until: days(-10) });
+    const res = await page.goto(VENUE_PATH);
+    expect(res?.status()).toBe(404);
+    await page.goto(`/${LOCALITY}/${SPORT}?fecha=${FECHA}`);
+    await waitIdle(page);
+    await expect(page.locator(`a[href*="${VENUE_ID}"]`)).toHaveCount(0);
+    await page.goto(`/c/${VENUE_ID.slice(0, 8)}/${SPORT}`);
+    await expect(page).toHaveURL(/\/(\?.*)?$/);
+  });
+
+  test.describe(() => {
+    test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    test("reserva en curso cuando vence: mensaje claro y sin reintento", async ({ page }) => {
+      await setSub({ ...CLEAN, status: "trial", paid_until: days(10) });
+      await page.goto(`${VENUE_PATH}?fecha=${FECHA}`);
+      await page.locator("section").first().getByTestId("slot-free").filter({ hasText: "17:00" }).first().click();
+      await page.getByTestId("barra-reservar").getByRole("button", { name: "Reservar" }).click();
+      const sheet = page.getByRole("dialog");
+      await sheet.getByLabel("Tu nombre").fill("E2E Suscripcion Ana");
+      await sheet.getByLabel("Tu teléfono").fill("2622 000 303");
+
+      await setSub({ ...CLEAN, status: "expired", paid_until: days(-10) });
+      await sheet.getByRole("button", { name: "Confirmar reserva" }).click();
+      const err = sheet.getByTestId("reserva-error");
+      await expect(err).toHaveAttribute("data-error-code", "venue_unavailable");
+      await expect(err).toContainText("no está tomando reservas por la web");
+      await expect(sheet.getByRole("button", { name: /confirmar|reintentar/i })).toHaveCount(0);
+
+      const r = await svc(`bookings?venue_id=eq.${VENUE_ID}&customer_name=like.E2E%20Suscripcion*&select=id`);
+      expect(await r.json()).toEqual([]);
+    });
+  });
 });

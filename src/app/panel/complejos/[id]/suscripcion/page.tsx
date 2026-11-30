@@ -147,16 +147,13 @@ function SubscriptionDetail({ venueId, sub, email, returned }: {
             priceLabel={price} firstChargeLabel={firstCharge} />
         )}
         <div className="flex flex-wrap gap-2">
-          {v.canCancel && (
-            <ConfirmSubscriptionAction action={cancelSubscriptionAction.bind(null, venueId)} testId="baja"
+          <ConfirmSubscriptionAction action={cancelSubscriptionAction.bind(null, venueId)} testId="baja" available={v.canCancel}
               label="Dar de baja" title="Dar de baja la suscripción" confirmLabel="Sí, dar de baja"
               body={`No se te cobra más. Tu complejo sigue apareciendo hasta el ${fmtDate(sub.paid_until)} y después deja de mostrarse. Tus reservas no se tocan.`} />
-          )}
-          {v.canWithdraw && v.withdrawUntil && (
-            <ConfirmSubscriptionAction action={withdrawSubscriptionAction.bind(null, venueId)} testId="arrepentimiento"
+          <ConfirmSubscriptionAction action={withdrawSubscriptionAction.bind(null, venueId)} testId="arrepentimiento"
+              available={v.canWithdraw && v.withdrawUntil !== null}
               label="Arrepentimiento" title="Botón de arrepentimiento" confirmLabel="Sí, me arrepiento"
-              body={`Podés arrepentirte hasta el ${fmtDate(v.withdrawUntil)}. Cancelamos la suscripción y te devolvemos lo cobrado por Mercado Pago. Si te quedaban días de prueba gratis, los conservás.`} />
-          )}
+              body={`Podés arrepentirte hasta el ${v.withdrawUntil ? fmtDate(v.withdrawUntil) : ''}. Cancelamos la suscripción y te devolvemos lo cobrado por Mercado Pago. Si te quedaban días de prueba gratis, los conservás.`} />
         </div>
       </div>
     </section>

@@ -50,9 +50,13 @@ export function ActivateSubscription({ action, defaultEmail, priceLabel, firstCh
   );
 }
 
-/** Botón con hoja de confirmación (Dar de baja / Arrepentimiento). */
-export function ConfirmSubscriptionAction({ action, label, title, body, confirmLabel, testId }: {
-  action: Action; label: string; title: string; body: string; confirmLabel: string; testId: string;
+/**
+ * Botón con hoja de confirmación (Dar de baja / Arrepentimiento). Queda montado
+ * aunque la acción ya no esté disponible (available = false) para que el
+ * mensaje de "Listo" siga a la vista después de que la página se actualiza.
+ */
+export function ConfirmSubscriptionAction({ action, label, title, body, confirmLabel, testId, available = true }: {
+  action: Action; label: string; title: string; body: string; confirmLabel: string; testId: string; available?: boolean;
 }) {
   const [state, formAction, pending] = useActionState<SubscriptionActionState, FormData>(action, {});
   const [open, setOpen] = useState(false);
@@ -78,9 +82,11 @@ export function ConfirmSubscriptionAction({ action, label, title, body, confirmL
           {state.message}
         </p>
       )}
-      <button type="button" onClick={() => setOpen(true)} className={dangerOutline} data-testid={testId}>
-        {label}
-      </button>
+      {available && (
+        <button type="button" onClick={() => setOpen(true)} className={dangerOutline} data-testid={testId}>
+          {label}
+        </button>
+      )}
       <dialog ref={dialogRef} onClose={() => setOpen(false)} aria-labelledby={`${testId}-titulo`}
         className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-3xl border border-line bg-surface p-5 text-ink shadow-xl backdrop:bg-black/50">
         {open && (
