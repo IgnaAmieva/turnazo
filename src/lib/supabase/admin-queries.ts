@@ -48,6 +48,64 @@ export async function getAdminVenues(supabase: Client, status: VenueStatus | nul
   return (data ?? []) as AdminVenueRow[];
 }
 
+export type AdminSubscriptionRow = {
+  venue_id: string;
+  status: string;
+  price_ars: number;
+  trial_ends_at: string;
+  paid_until: string;
+  grace_ends_at: string | null;
+  billing_hidden: boolean;
+  mp_subscribed: boolean | null;
+  last_payment_at: string | null;
+};
+
+/** Estado de pago por complejo (030), para la columna "Pago" de /admin. */
+export async function getAdminSubscriptions(supabase: Client): Promise<Map<string, AdminSubscriptionRow>> {
+  const { data, error } = await supabase.rpc('superadmin_subscriptions');
+  // Sin la 030 aplicada (función inexistente) la lista se muestra igual, sin la columna llena.
+  if (error) {
+    console.error('[admin] superadmin_subscriptions', error.code, error.message);
+    if (error.code === '42501') throw error;
+    return new Map();
+  }
+  return new Map(((data ?? []) as AdminSubscriptionRow[]).map((s) => [s.venue_id, s]));
+}
+
+export type AdminVenueSubscription = {
+  status: string;
+  price_ars: number;
+  trial_ends_at: string;
+  paid_until: string;
+  grace_ends_at: string | null;
+  contracted_at: string | null;
+  mp_preapproval_id: string | null;
+  mp_preapproval_status: string | null;
+  cancel_reason: string | null;
+  payments: {
+    id: string; kind: string; status: string; amount_ars: number; months: number;
+    covered_until: string | null; note: string | null; created_at: string;
+  }[];
+};
+
+/** Suscripción y pagos de un complejo (políticas *_superadmin_read de la 030). */
+export async function getAdminVenueSubscription(supabase: Client, venueId: string): Promise<AdminVenueSubscription | null> {
+  const [{ data: sub, error }, { data: pays }] = await Promise.all([
+    supabase.from('venue_subscriptions')
+      .select('status, price_ars, trial_ends_at, paid_until, grace_ends_at, contracted_at, mp_preapproval_id, mp_preapproval_status, cancel_reason')
+      .eq('venue_id', venueId).maybeSingle(),
+    supabase.from('subscription_payments')
+      .select('id, kind, status, amount_ars, months, covered_until, note, created_at')
+      .eq('venue_id', venueId).order('created_at', { ascending: false }).limit(30),
+  ]);
+  if (error) {
+    console.error('[admin] venue_subscription', error.code, error.message);
+    return null;
+  }
+  if (!sub) return null;
+  return { ...sub, payments: pays ?? [] } as AdminVenueSubscription;
+}
+
 export type AdminSummary = {
   venues_by_status: Partial<Record<VenueStatus, number>>;
   bookings_7d: number;

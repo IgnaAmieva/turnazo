@@ -85,6 +85,8 @@ export async function createBookingAction(
   });
 
   if (rpcError) {
+    // Complejo oculto por falta de pago (030): lo rechaza el trigger de bookings
+    if (rpcError.message === 'venue_unavailable') return { error: RPC_ERROR_MESSAGES.venue_unavailable };
     console.error('[reserva] create_booking:', rpcError.code, rpcError.message);
     return { error: 'Ocurrió un error al procesar la reserva. Intentá de nuevo.' };
   }

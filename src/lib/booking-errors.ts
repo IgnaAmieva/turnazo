@@ -50,6 +50,8 @@ const CATALOG: Record<string, { message: string; action: BookingErrorAction; ali
   phone_blocked:     { message: 'Este número no puede reservar en este complejo. Consultá con el complejo.', action: { kind: 'none' } },
   too_many_bookings: { message: 'Ya tenés 3 turnos por jugar en este complejo. Vas a poder reservar otro después de jugar uno.', action: { kind: 'none' } },
   venue_not_found:   { message: 'Este complejo no está disponible ahora.', action: { kind: 'none' } },
+  // Complejo oculto por falta de pago de la suscripción (030, trigger en bookings)
+  venue_unavailable: { message: 'Este complejo no está tomando reservas por la web en este momento. Consultá directamente con el complejo.', action: { kind: 'none' } },
   court_not_found:   { message: 'Esta cancha no está disponible ahora.', action: { kind: 'none' } },
   price_not_set:     { message: 'Este turno no tiene precio cargado. Consultá con el complejo.', action: { kind: 'none' } },
 

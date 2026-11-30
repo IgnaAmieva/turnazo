@@ -624,6 +624,26 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
+## Suscripción de los dueños (rama `suscripcion`, 2026-11-30) — SIN MERGEAR
+
+- **Propuesta:** `PROPUESTA-SUSCRIPCION.md`. Decisiones de Igna: los complejos ya aprobados arrancan los 2 meses gratis al aplicar la 030; el mail de Mercado Pago se pide en la pantalla, con el del registro precargado; el arrepentimiento devuelve lo cobrado y conserva lo que quede de la prueba.
+- **Migración 030:** APLICADA por el revisor el 2026-11-30. Los 2 complejos aprobados quedaron en prueba hasta el 30/01/2027, y `turnazo-subscription-tick` está programado a las 09:00 UTC.
+- **App:**
+  - `lib/mp/subscriptions.ts`: preaprobación, cobros, baja, cambio de monto y devolución, con `MP_PLATFORM_ACCESS_TOKEN`.
+  - `lib/mp/process-subscription.ts` y el despacho en `/api/mp/webhook`: temas `subscription_preapproval` y `subscription_authorized_payment`, con la misma firma.
+  - `app/actions/subscription.ts`: activar, dar de baja y arrepentimiento.
+  - Pantalla `/panel/complejos/[id]/suscripcion`, con el link "Suscripción" en el complejo.
+  - /admin: columna "Pago" en la lista y, en el detalle del complejo, el estado, el historial, el pago manual, los meses de regalo y el cambio de precio. Si hay débito en MP, el precio se cambia primero allá.
+  - Lo público filtra `billing_hidden` además de `status`: inicio, lista, página del complejo, horarios libres y link corto `/c/...`. Así no aparece ni siquiera para el dueño con sesión.
+  - Mensaje para `venue_unavailable` en la reserva y en el pago, sin reintento.
+  - Los 5 avisos push nuevos.
+- **Tests:**
+  - `tests/unit/subscription.test.ts`: 33 tests.
+  - `tests/integration/subscription.test.ts`: 12 tests.
+  - `tests/e2e/suscripcion.spec.ts`: 8 tests.
+  - Todos usan solo el complejo de prueba, y guardan y restauran su suscripción.
+- **Falta:** la prueba real en el Preview con el token del vendedor de prueba de MP. Hay que confirmar dos cosas: que la suscripción se cancela con `status: "cancelled"`, y que llega el link para cargar la tarjeta en una suscripción sin plan.
+
 ## Merges de `ajustes-reserva` y `s2` a `main` — HECHOS (2026-11-30)
 
 **`ajustes-reserva`** (aprobada por el revisor con las capturas):

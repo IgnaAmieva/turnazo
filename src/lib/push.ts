@@ -120,6 +120,44 @@ export function buildPushPayload(type: string, payload: Record<string, unknown>)
         url:   "/panel/complejos",
         tag:   `venue-status-${payload.venue_name ?? ""}`,
       };
+    // Suscripción del complejo (030): los encola subscription_tick y el webhook de MP
+    case "subscription_trial_7d":
+    case "subscription_trial_1d": {
+      const days = type === "subscription_trial_7d" ? "7 días" : "1 día";
+      return {
+        title: type === "subscription_trial_7d" ? "Te quedan 7 días de prueba" : "Mañana termina tu prueba",
+        body:  `${payload.venue_name ?? "Tu complejo"}: en ${days} termina la prueba gratis. Activá la suscripción para seguir apareciendo.`,
+        url:   "/panel/complejos",
+        tag:   `subscription-${payload.venue_name ?? ""}`,
+      };
+    }
+    case "subscription_payment_failed":
+      return {
+        title: "No se pudo cobrar la suscripción",
+        body:  `${payload.venue_name ?? "Tu complejo"}: revisá tu medio de pago en Mercado Pago.`,
+        url:   "/panel/complejos",
+        tag:   `subscription-${payload.venue_name ?? ""}`,
+      };
+    case "subscription_grace":
+      return {
+        title: "Suscripción impaga",
+        body:  `${payload.venue_name ?? "Tu complejo"} deja de mostrarse el ${
+          payload.grace_ends_at
+            ? new Date(payload.grace_ends_at as string).toLocaleDateString("es-AR", {
+                day: "numeric", month: "numeric", timeZone: "America/Argentina/Mendoza",
+              })
+            : "?"
+        } si no se acredita el pago.`,
+        url:   "/panel/complejos",
+        tag:   `subscription-${payload.venue_name ?? ""}`,
+      };
+    case "subscription_expired":
+      return {
+        title: "Tu complejo dejó de mostrarse",
+        body:  `${payload.venue_name ?? "Tu complejo"} no aparece en Depoturnos hasta que actives la suscripción. Tus reservas siguen en pie.`,
+        url:   "/panel/complejos",
+        tag:   `subscription-${payload.venue_name ?? ""}`,
+      };
     default:
       return {
         title: "Depoturnos",

@@ -84,6 +84,7 @@ export async function getVenuesByLocalityAndSport(
     )
     .eq("locality_id", locality.id)
     .eq("status", "approved")
+    .eq("billing_hidden", false) // oculto por falta de pago (030)
     .eq("courts.sport_id", sport.id)
     .eq("courts.active", true);
 
@@ -183,6 +184,7 @@ export const getVenueWithCourts = cache(async (
       )
       .eq("id", venueId)
       .eq("status", "approved")
+      .eq("billing_hidden", false)
       .single(),
     supabase
       .from("courts")
@@ -251,7 +253,7 @@ export async function getLocalitiesAndSportsWithCounts() {
   const [{ data: localities }, { data: sports }, { data: venueRows }] = await Promise.all([
     supabase.from("localities").select("id, name, slug, lat, lng").order("name"),
     supabase.from("sports").select("id, name, slug, default_slot_minutes").order("name"),
-    supabase.from("venues").select("id, locality_id, courts(sport_id)").eq("status", "approved"),
+    supabase.from("venues").select("id, locality_id, courts(sport_id)").eq("status", "approved").eq("billing_hidden", false),
   ]);
 
   const venuesByLocality = new Map<string, number>();
