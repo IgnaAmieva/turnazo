@@ -7,13 +7,13 @@
  */
 export const LEGAL = {
   /** Nombre y apellido o razón social del titular */
-  titular: '[NOMBRE O RAZÓN SOCIAL]',
-  cuit: '[CUIT]',
+  titular: 'Juan Ignacio Amieva',
+  cuit: '20-46326713-9',
   /** Calle y número (la localidad va aparte) */
-  domicilio: '[DOMICILIO]',
+  domicilio: 'Alem 548',
   localidad: 'Tunuyán, Mendoza',
   /** Mail de contacto para consultas, bajas y pedidos sobre datos personales */
-  mail: '[MAIL]',
+  mail: 'ignaamieva999@gmail.com',
   /** Última actualización de los textos (AAAA-MM-DD) */
   actualizado: '2026-11-30',
   /** Versión de los términos que acepta un dueño al registrarse (se guarda con la fecha) */

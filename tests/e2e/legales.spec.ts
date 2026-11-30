@@ -102,3 +102,15 @@ test("hoja de reserva: aviso de términos y privacidad con links, sin casilla", 
   await expect(legal.getByRole("link", { name: "términos" })).toHaveAttribute("target", "_blank");
   await expect(sheet.getByRole("checkbox")).toHaveCount(0);
 });
+
+test("datos completos: sin corchetes, sin localidad repetida y el mail es link", async ({ page }) => {
+  for (const path of ["/terminos", "/privacidad"]) {
+    await page.goto(path);
+    const text = await page.getByTestId("legal").innerText();
+    expect(text).not.toMatch(/\[[^\]]*\]/);
+    expect(text.match(/Tunuyán, Mendoza/g)?.length).toBe(1);
+    const mails = page.getByTestId("legal-mail");
+    expect(await mails.count()).toBeGreaterThan(0);
+    for (const m of await mails.all()) await expect(m).toHaveAttribute("href", `mailto:${LEGAL.mail}`);
+  }
+});

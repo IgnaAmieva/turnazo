@@ -1,6 +1,6 @@
 # Estado del proyecto — Turnazo
 
-Última actualización: 2026-11-30 (`suscripcion` MERGEADA a `main` y en producción; rama `legales` lista SIN MERGEAR hasta que Igna complete sus datos; migraciones aplicadas hasta la 030; próxima 031)
+Última actualización: 2026-11-30 (`suscripcion` y `legales` MERGEADAS a `main` y en producción; migraciones aplicadas hasta la 030; próxima 031)
 
 ---
 
@@ -624,9 +624,9 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
-## Legales (rama `legales`, 2026-11-30) — SIN MERGEAR
+## Legales (rama `legales`, 2026-11-30) — MERGEADA
 
-- **Bloqueo:** no se mergea hasta que Igna complete sus datos.
+- **Datos completados (2026-11-30):** Juan Ignacio Amieva, CUIT 20-46326713-9, Alem 548, Tunuyán, Mendoza, ignaamieva999@gmail.com. Test E2E nuevo: sin corchetes, la localidad no se repite y el mail es un link `mailto:`.
 - **Textos:** `TEXTOS-LEGALES.md` (borrador revisado). La lista interna de "datos a completar" y la nota "no es asesoramiento legal" no se publican.
 - **Datos del titular, en un solo archivo:** `src/lib/legal-config.ts`.
   - Campos que completa Igna: `titular`, `cuit`, `domicilio` y `mail`.
