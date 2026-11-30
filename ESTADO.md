@@ -1,6 +1,6 @@
 # Estado del proyecto — Turnazo
 
-Última actualización: 2026-11-25 (rediseño MERGEADO a `main` y en producción (cle1); 022 a 027 aplicadas; próxima migración 028; S2 guardado sin push en `s2-captcha`)
+Última actualización: 2026-11-30 (`ajustes-reserva` y `s2` (captcha Turnstile + límites) MERGEADOS a `main` y en producción; migraciones aplicadas hasta la 029; próxima 030)
 
 ---
 
@@ -118,8 +118,8 @@ Ojo, dato a revisar: `padelmates` (aprobado, en Tunuyán) tiene el pin en Guayma
 
 | Suite | Herramienta | Tests | Estado |
 |-------|------------|-------|--------|
-| Unitarios + integración | Vitest | 402 | 402 ✓ (2026-11-25, rama `rediseno` antes del merge) |
-| E2E | Playwright | 167 (incluye el setup de login) | 167 ✓ (2026-11-25, rama `rediseno` antes del merge; --workers=1 en 8 tandas de 3 a 5 archivos: con 4 tandas grandes la máquina se quedó sin memoria) |
+| Unitarios + integración | Vitest | 437 | 437 ✓ (2026-11-30, rama `s2` rebasada sobre `main` con `ajustes-reserva`, antes del merge) |
+| E2E | Playwright | 198 (incluye el setup de login) | 198 ✓ (2026-11-30, rama `s2` antes del merge; --workers=1 en 12 tandas de 1 a 3 archivos, 209 corridas contando el setup de cada tanda; 0 fallas, 0 salteados) |
 
 Ojo: la base es compartida con complejos reales creados desde el panel (`padelmates`, `futmates` en Tunuyán). `public.spec.ts` ya no asume "2 complejos" en la home ni un único "1 complejo" en `/tunuyan`: lee el conteo dentro del link de Tunuyán / de Pádel.
 
@@ -624,7 +624,7 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
-## Ajustes de la reserva (rama `ajustes-reserva`, 2026-11-27; SIN mergear)
+## Ajustes de la reserva (rama `ajustes-reserva`, 2026-11-27; mergeada el 2026-11-30)
 
 Pedidos por Igna después de probar la app. Un commit por punto:
 1. **"Tipo de cancha"** (`fa9a2b0`): desplegable con "Todos" por defecto en lugar de los chips de formato. Usa `FilterSelect`, que funciona sin JavaScript (formulario GET); 44 px y AA.
@@ -696,7 +696,7 @@ Pedidos por Igna después de probar la app. Un commit por punto:
   - `tests/e2e/admin.spec.ts` (9): acceso; lista y filtro; detalle; las cuatro acciones con `audit_log`, `notification_outbox`, WhatsApp y el panel del dueño; 44 px y AA en claro y oscuro; transiciones inválidas en la base. El login con contraseña se saltea si falta `E2E_SUPERADMIN_PASSWORD` (hoy no está en `.env.local`).
   - El superadmin entra en los tests con un link mágico de un solo uso (service_role) y la cookie la escribe el mismo `@supabase/ssr`: no necesita contraseña.
   - El complejo de prueba lo crea el dueño de prueba (sin canchas: nunca aparece en la web) y `afterAll` lo borra con su `audit_log` y su `notification_outbox`.
-## S2 anti-abuso integrado (rama `s2`, rebasada sobre `main` con superadmin, 2026-11-26; SIN mergear)
+## S2 anti-abuso integrado (rama `s2`, 2026-11-26; rebasada sobre `main` con `ajustes-reserva` y mergeada el 2026-11-30)
 
 **Estado:** rebasada sobre el `main` con superadmin.
 - Conflictos resueltos dejando las dos partes:
@@ -728,6 +728,11 @@ Después: redeploy del Preview, reserva real con el captcha en el complejo de pr
   - Por eso **no se borró la reserva ni se mergeó `s2`**.
 - **Cómo repetir la prueba para que quede comprobada:** una reserva nueva desde el Preview y, dentro de la hora siguiente, revisar los logs de ese deploy (POST a la página de reserva sin `[turnstile]`) y `rate_limit_hits` (una fila `booking_ip` y una `booking_phone` con `window_start` de ese momento: solo existen si Cloudflare dijo que sí).
 - **Mejora que salió de la prueba:** el aviso ahora distingue si el widget no cargó ("Revisá tu conexión") o si cargó pero Cloudflare no pudo verificar ("No pudimos verificar que no seas un robot. Tocá Reintentar."). Tiene un test E2E nuevo con un widget simulado.
+- **Prueba comprobada (2026-11-30):** después de rebasar `s2` sobre el `main` con `ajustes-reserva`, Igna reservó desde el Preview `dpl_91iisJFtu3gumoCAReTDxMpzwwCc` (`79e601c`) a las 11:25:55 (quedó con sus datos recordados, no con el nombre de prueba).
+  - Logs de pedidos del Preview (`vercel logs --branch s2`): `POST /tunuyan/padel/b2c3d4e5-…` → 200 a las 14:25:55 UTC y después `GET /turnos/…` → 200. Ninguna línea `[turnstile]` ni `[abuso]`.
+  - Base: la reserva creada a las 14:25:55.785 UTC, `rate_limit_hits` con una fila `booking_ip` (ventana 14:00 UTC) y una `booking_phone` (ventana del día). Esas filas solo se escriben si Cloudflare dio `ok`: el captcha pasó y la verificación fue en el servidor.
+  - Limpieza (pedida por el revisor; script de un solo uso con service_role, por id exacto, verificando el nombre antes): se borraron esa reserva (`474dc06e-…`) y la del 26/11 (`7b83b674-…`), el aviso `booking_created` de la nueva (la del 26/11 no tenía), y las dos filas de `rate_limit_hits`. No tenían `audit_log` ni pagos. Quedan 17 reservas y 0 contadores.
+- Para la próxima vez: los logs de pedidos (`vercel logs`) sí muestran el POST; los runtime logs del MCP solo muestran lo que el código escribe (y en el camino feliz no escribe nada). Ojo: `vercel logs` filtra por la rama actual del repo si no se pasa `--branch`.
 - `errores.spec` (teléfono bloqueado) falló una vez en una tanda y no se repitió: pasó solo y en la misma tanda repetida (23/23).
 
 Reemplaza a la rama vieja `s2-captcha` (no se mergea: se rehízo encima del rediseño). La 022 ya estaba aplicada.
