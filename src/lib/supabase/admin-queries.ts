@@ -48,6 +48,30 @@ export async function getAdminVenues(supabase: Client, status: VenueStatus | nul
   return (data ?? []) as AdminVenueRow[];
 }
 
+export type AdminSubscriptionRow = {
+  venue_id: string;
+  status: string;
+  price_ars: number;
+  trial_ends_at: string;
+  paid_until: string;
+  grace_ends_at: string | null;
+  billing_hidden: boolean;
+  mp_subscribed: boolean | null;
+  last_payment_at: string | null;
+};
+
+/** Estado de pago por complejo (030), para la columna "Pago" de /admin. */
+export async function getAdminSubscriptions(supabase: Client): Promise<Map<string, AdminSubscriptionRow>> {
+  const { data, error } = await supabase.rpc('superadmin_subscriptions');
+  // Sin la 030 aplicada (función inexistente) la lista se muestra igual, sin la columna llena.
+  if (error) {
+    console.error('[admin] superadmin_subscriptions', error.code, error.message);
+    if (error.code === '42501') throw error;
+    return new Map();
+  }
+  return new Map(((data ?? []) as AdminSubscriptionRow[]).map((s) => [s.venue_id, s]));
+}
+
 export type AdminSummary = {
   venues_by_status: Partial<Record<VenueStatus, number>>;
   bookings_7d: number;

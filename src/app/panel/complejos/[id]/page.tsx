@@ -58,6 +58,13 @@ export default async function EditarComplejoPage({
         >
           Teléfonos bloqueados
         </Link>
+        <Link
+          href={`/panel/complejos/${id}/suscripcion`}
+          data-testid="link-suscripcion"
+          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink-muted hover:border-primary hover:text-ink transition-colors"
+        >
+          Suscripción
+        </Link>
       </div>
 
       {/* Logo del club (portada e historias) */}

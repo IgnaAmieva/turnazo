@@ -624,6 +624,29 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
+## Suscripción de los dueños (rama `suscripcion`, 2026-11-30) — SIN MERGEAR
+
+- **Propuesta:** `PROPUESTA-SUSCRIPCION.md`. Decisiones de Igna: los complejos ya aprobados arrancan los 2 meses gratis al aplicar la 030; el mail de Mercado Pago se pide en la pantalla, con el del registro precargado; el arrepentimiento devuelve lo cobrado y conserva lo que quede de la prueba.
+- **Migración 030** (`030_suscripcion.sql`): escrita y revisada, **la aplica el revisor**. Sin ella, /admin funciona igual, pero con la columna "Pago" vacía.
+- **App:**
+  - `lib/mp/subscriptions.ts`: preaprobación, cobros, baja, cambio de monto y devolución, con `MP_PLATFORM_ACCESS_TOKEN`.
+  - `lib/mp/process-subscription.ts` y el despacho en `/api/mp/webhook`: temas `subscription_preapproval` y `subscription_authorized_payment`, con la misma firma.
+  - `app/actions/subscription.ts`: activar, dar de baja y arrepentimiento.
+  - Pantalla `/panel/complejos/[id]/suscripcion`, con el link "Suscripción" en el complejo.
+  - Columna "Pago" en /admin.
+  - Los 5 avisos push nuevos en `buildPushPayload`.
+- **Tests:**
+  - `tests/unit/subscription.test.ts`: 33 tests.
+  - `tests/integration/subscription.test.ts`: 12 tests, contra el complejo de prueba.
+  - `tests/e2e/suscripcion.spec.ts`: 5 tests, con el complejo de prueba.
+  - Los de integración y E2E se saltean solos hasta que se aplique la 030. Guardan y restauran la fila del complejo de prueba.
+- **Falta:**
+  - Correr integración y E2E con la 030 aplicada.
+  - Prueba real en Preview con usuarios de prueba de MP.
+  - Acciones manuales del superadmin: pago manual, regalar meses, cambiar precio (las funciones SQL ya están).
+  - Filtrar `billing_hidden` en las consultas públicas que usan el cliente admin (`free-slots.ts`, `c/[code]/[sport]`).
+  - Mensaje para `venue_unavailable` en la reserva.
+
 ## Merges de `ajustes-reserva` y `s2` a `main` — HECHOS (2026-11-30)
 
 **`ajustes-reserva`** (aprobada por el revisor con las capturas):

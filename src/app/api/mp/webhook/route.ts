@@ -1,5 +1,8 @@
 /**
- * POST /api/mp/webhook — notificaciones de Mercado Pago (tema "order").
+ * POST /api/mp/webhook — notificaciones de Mercado Pago: tema "order"
+ * (pagos de reservas, token del dueño) y temas de suscripciones
+ * "subscription_preapproval" / "subscription_authorized_payment" (cuota
+ * mensual del complejo, token de plataforma). Misma firma para todos.
  *
  * 1. Verifica x-signature (manifiesto con data.id, x-request-id y ts;
  *    HMAC-SHA256 con MP_WEBHOOK_SECRET; comparación en tiempo constante;
@@ -16,6 +19,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyMpSignature } from "@/lib/mp/webhook-signature";
 import { processMpOrder, type ProcessOutcome } from "@/lib/mp/process-order";
+import { isSubscriptionTopic, processSubscriptionEvent } from "@/lib/mp/process-subscription";
 
 export const runtime = "nodejs";
 
@@ -69,9 +73,11 @@ export async function POST(req: NextRequest) {
   }
   const data = (body.data ?? {}) as Record<string, unknown>;
   const type = params.get("type") ?? (typeof body.type === "string" ? body.type : null);
-  const orderId = dataId ?? (typeof data.id === "string" ? data.id : null);
+  // data.id llega como string en "order" y puede llegar como número en los de suscripción
+  const orderId = dataId ?? (typeof data.id === "string" || typeof data.id === "number" ? String(data.id) : null);
 
-  if (type !== "order" || !orderId) {
+  const subscription = isSubscriptionTopic(type) ? type : null;
+  if ((type !== "order" && !subscription) || !orderId) {
     return NextResponse.json({ ignored: true });
   }
 
@@ -104,7 +110,7 @@ export async function POST(req: NextRequest) {
       payload:  {
         type,
         action:     typeof body.action === "string" ? body.action : null,
-        order_id:   orderId,
+        ...(subscription ? { resource_id: orderId } : { order_id: orderId }),
         request_id: xRequestId,
       },
     });
@@ -113,6 +119,20 @@ export async function POST(req: NextRequest) {
       console.error("[mp/webhook] webhook_events insert failed:", insErr.message);
       return NextResponse.json({ error: "db" }, { status: 500 });
     }
+  }
+
+  if (subscription) {
+    const sub = await processSubscriptionEvent(subscription, orderId, admin);
+    const subStatus = sub.outcome === "error" ? "failed" : sub.outcome;
+    await admin
+      .from("webhook_events")
+      .update({ status: subStatus, processed_at: new Date().toISOString() })
+      .eq("provider", PROVIDER)
+      .eq("event_id", eventId);
+    if (sub.outcome === "error") {
+      return NextResponse.json({ error: sub.detail }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true, outcome: sub.outcome });
   }
 
   const outcome = await processMpOrder(orderId, "webhook");

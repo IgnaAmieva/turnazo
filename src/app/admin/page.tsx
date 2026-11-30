@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { getAdminSummary, getAdminVenues, requireSuperadmin } from '@/lib/supabase/admin-queries';
+import { getAdminSubscriptions, getAdminSummary, getAdminVenues, requireSuperadmin } from '@/lib/supabase/admin-queries';
+import { paymentColumn } from '@/lib/subscription';
 import { VENUE_STATUS, VENUE_STATUSES, isVenueStatus, venueStatus } from '@/lib/venue-status';
 import { formatArgentinePhone } from '@/lib/phone';
 import { APP_TIMEZONE } from '@/lib/constants';
@@ -17,7 +18,9 @@ export default async function AdminPage({ searchParams }: Props) {
   const { supabase } = await requireSuperadmin();
   const { estado } = await searchParams;
   const status = isVenueStatus(estado) ? estado : null;
-  const [summary, venues] = await Promise.all([getAdminSummary(supabase), getAdminVenues(supabase, status)]);
+  const [summary, venues, subs] = await Promise.all([
+    getAdminSummary(supabase), getAdminVenues(supabase, status), getAdminSubscriptions(supabase),
+  ]);
   const total = VENUE_STATUSES.reduce((n, s) => n + (summary.venues_by_status[s] ?? 0), 0);
 
   const chips: { key: string; label: string; href: string; count: number; selected: boolean }[] = [
@@ -95,6 +98,20 @@ export default async function AdminPage({ searchParams }: Props) {
                     <dd data-testid="mp">{v.mp_connected ? 'Mercado Pago conectado' : 'Sin Mercado Pago'}</dd>
                   </div>
                   <div><dt className="sr-only">Canchas</dt><dd>{v.courts_count} cancha{v.courts_count === 1 ? '' : 's'}</dd></div>
+                  {(() => {
+                    const pay = paymentColumn(subs.get(v.id) ?? null);
+                    return (
+                      <div className="sm:col-span-2">
+                        <dt className="sr-only">Pago</dt>
+                        <dd data-testid="pago" data-pago={pay.status ?? 'none'}>
+                          <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-extrabold ring-1 ring-inset ${pay.className}`}>
+                            {pay.label}
+                          </span>
+                          {pay.detail && <span className="ml-2">{pay.detail}</span>}
+                        </dd>
+                      </div>
+                    );
+                  })()}
                 </dl>
                 {v.status_reason && (
                   <p className="mt-2 text-sm text-ink" data-testid="motivo">Motivo: {v.status_reason}</p>

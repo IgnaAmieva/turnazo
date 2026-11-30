@@ -636,6 +636,7 @@ export type Database = {
           address: string
           allow_full_payment: boolean
           allow_pay_at_venue: boolean
+          billing_hidden: boolean
           cancel_limit_hours: number
           cover_path: string | null
           created_at: string
@@ -663,6 +664,7 @@ export type Database = {
           address: string
           allow_full_payment?: boolean
           allow_pay_at_venue?: boolean
+          billing_hidden?: boolean
           cancel_limit_hours?: number
           cover_path?: string | null
           created_at?: string
@@ -690,6 +692,7 @@ export type Database = {
           address?: string
           allow_full_payment?: boolean
           allow_pay_at_venue?: boolean
+          billing_hidden?: boolean
           cancel_limit_hours?: number
           cover_path?: string | null
           created_at?: string
@@ -726,6 +729,127 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      venue_subscriptions: {
+        Row: {
+          cancel_reason: string | null
+          cancelled_at: string | null
+          contracted_at: string | null
+          created_at: string
+          grace_ends_at: string | null
+          mp_preapproval_id: string | null
+          mp_preapproval_status: string | null
+          notice_trial_1d_at: string | null
+          notice_trial_7d_at: string | null
+          paid_until: string
+          price_ars: number
+          status: Database["public"]["Enums"]["subscription_status"]
+          trial_ends_at: string
+          trial_started_at: string
+          updated_at: string
+          venue_id: string
+        }
+        Insert: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          contracted_at?: string | null
+          created_at?: string
+          grace_ends_at?: string | null
+          mp_preapproval_id?: string | null
+          mp_preapproval_status?: string | null
+          notice_trial_1d_at?: string | null
+          notice_trial_7d_at?: string | null
+          paid_until: string
+          price_ars?: number
+          status?: Database["public"]["Enums"]["subscription_status"]
+          trial_ends_at: string
+          trial_started_at?: string
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          contracted_at?: string | null
+          created_at?: string
+          grace_ends_at?: string | null
+          mp_preapproval_id?: string | null
+          mp_preapproval_status?: string | null
+          notice_trial_1d_at?: string | null
+          notice_trial_7d_at?: string | null
+          paid_until?: string
+          price_ars?: number
+          status?: Database["public"]["Enums"]["subscription_status"]
+          trial_ends_at?: string
+          trial_started_at?: string
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_subscriptions_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscription_payments: {
+        Row: {
+          amount_ars: number
+          covered_from: string | null
+          covered_until: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          months: number
+          mp_payment_id: string | null
+          note: string | null
+          raw: Json | null
+          status: string
+          venue_id: string
+        }
+        Insert: {
+          amount_ars?: number
+          covered_from?: string | null
+          covered_until?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          months?: number
+          mp_payment_id?: string | null
+          note?: string | null
+          raw?: Json | null
+          status: string
+          venue_id: string
+        }
+        Update: {
+          amount_ars?: number
+          covered_from?: string | null
+          covered_until?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          months?: number
+          mp_payment_id?: string | null
+          note?: string | null
+          raw?: Json | null
+          status?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_payments_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
             referencedColumns: ["id"]
           },
         ]
@@ -835,6 +959,42 @@ export type Database = {
           courts_count: number
         }[]
       }
+      subscription_set_preapproval: {
+        Args: { p_venue_id: string; p_preapproval_id: string; p_mp_status: string }
+        Returns: Json
+      }
+      subscription_record_mp_payment: {
+        Args: { p_venue_id: string; p_mp_payment_id: string; p_status: string; p_amount: number; p_raw?: Json | null }
+        Returns: Json
+      }
+      subscription_mark_refunded: {
+        Args: { p_mp_payment_id: string; p_raw?: Json | null }
+        Returns: Json
+      }
+      owner_cancel_subscription: { Args: { p_venue_id: string }; Returns: Json }
+      owner_withdraw_subscription: { Args: { p_venue_id: string }; Returns: Json }
+      superadmin_subscriptions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          venue_id: string
+          status: string
+          price_ars: number
+          trial_ends_at: string
+          paid_until: string
+          grace_ends_at: string | null
+          billing_hidden: boolean
+          mp_subscribed: boolean | null
+          last_payment_at: string | null
+        }[]
+      }
+      superadmin_subscription_credit: {
+        Args: { p_venue_id: string; p_kind: string; p_months: number; p_amount?: number; p_note?: string | null }
+        Returns: Json
+      }
+      superadmin_subscription_set_price: {
+        Args: { p_venue_id: string; p_price: number }
+        Returns: Json
+      }
       superadmin_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       superadmin_set_venue_status: {
         Args: { p_venue_id: string; p_action: string; p_reason?: string | null }
@@ -884,6 +1044,7 @@ export type Database = {
       payment_status: "unpaid" | "deposit_paid" | "paid" | "refunded"
       payment_type: "deposit" | "full"
       refund_policy: "full" | "none"
+      subscription_status: "trial" | "active" | "grace" | "expired" | "cancelled"
       user_role: "owner" | "superadmin"
       venue_status: "pending" | "approved" | "suspended" | "rejected"
     }
@@ -1028,6 +1189,7 @@ export const Constants = {
       payment_status: ["unpaid", "deposit_paid", "paid", "refunded"],
       payment_type: ["deposit", "full"],
       refund_policy: ["full", "none"],
+      subscription_status: ["trial", "active", "grace", "expired", "cancelled"],
       user_role: ["owner", "superadmin"],
       venue_status: ["pending", "approved", "suspended", "rejected"],
     },
