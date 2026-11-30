@@ -18,6 +18,14 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       <div className="bg-bg text-ink min-h-[calc(100dvh-3.5rem)]">
         <main className="max-w-5xl mx-auto px-4 py-6">{children}</main>
       </div>
+
+      <footer className="border-t border-line bg-surface" data-testid="pie">
+        <nav aria-label="Legales" className="max-w-5xl mx-auto flex flex-wrap items-center gap-x-4 px-4 py-3 text-sm text-ink-muted">
+          <span>© {APP_NAME}</span>
+          <Link href="/terminos" className="inline-flex min-h-11 items-center font-semibold text-ink hover:underline">Términos y condiciones</Link>
+          <Link href="/privacidad" className="inline-flex min-h-11 items-center font-semibold text-ink hover:underline">Política de privacidad</Link>
+        </nav>
+      </footer>
     </>
   );
 }

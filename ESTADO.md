@@ -1,6 +1,6 @@
 # Estado del proyecto — Turnazo
 
-Última actualización: 2026-11-30 (`ajustes-reserva` y `s2` (captcha Turnstile + límites) MERGEADOS a `main` y en producción; migraciones aplicadas hasta la 029; próxima 030)
+Última actualización: 2026-11-30 (`suscripcion` MERGEADA a `main` y en producción; rama `legales` lista SIN MERGEAR hasta que Igna complete sus datos; migraciones aplicadas hasta la 030; próxima 031)
 
 ---
 
@@ -623,6 +623,35 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - El resto igual. Si el INSERT falla, la transacción se revierte y el hold sigue a su nombre (no pierde el turno).
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
+
+## Legales (rama `legales`, 2026-11-30) — SIN MERGEAR
+
+- **Bloqueo:** no se mergea hasta que Igna complete sus datos.
+- **Textos:** `TEXTOS-LEGALES.md` (borrador revisado). La lista interna de "datos a completar" y la nota "no es asesoramiento legal" no se publican.
+- **Datos del titular, en un solo archivo:** `src/lib/legal-config.ts`.
+  - Campos que completa Igna: `titular`, `cuit`, `domicilio` y `mail`.
+  - Además: `localidad` (Tunuyán, Mendoza), `actualizado` (fecha que muestran las páginas) y `version` (se guarda con la aceptación del dueño).
+  - Mientras un valor siga entre corchetes, se muestra tal cual y el mail no es link.
+- **Páginas:**
+  - `/terminos`: sección "Para jugadores" (8 puntos) y "Para dueños de complejos" (9 puntos), con anclas `#jugadores` y `#duenos`.
+  - `/privacidad`: los datos en tarjetas, que se leen bien en el celular (no en tabla), y los derechos según la Ley 25.326.
+  - Las dos con diseño V2 en claro y oscuro, con "Última actualización".
+- **Pie de página** del layout público: links a Términos y Privacidad.
+- **Registro de dueños:**
+  - Casilla obligatoria "Acepto los términos para dueños y la política de privacidad", con links que abren en otra pestaña.
+  - El servidor también la exige (zod) y no crea la cuenta sin ella.
+  - Se guardan `terms_accepted_at` y `terms_version` en la cuenta de Supabase Auth.
+    - En `user_metadata`, al hacer el signUp.
+    - Copia en `app_metadata` con service_role, porque el usuario no puede modificarla. Si el mail ya existía, no se toca nada.
+  - **No hizo falta migración (no hay 031).**
+- **Hoja de reserva:** texto chico "Al reservar aceptás los términos y la política de privacidad", con links y sin casilla. Los links tienen área táctil de 44 px (test `tactil`).
+- **Tests:**
+  - Vitest: 489, de los cuales 6 son nuevos en `tests/unit/legal.test.ts`, con Supabase simulado y sin crear cuentas.
+  - E2E: 8 nuevos en `tests/e2e/legales.spec.ts`, agregados a la tanda 12.
+  - Las 12 tandas con `--workers=1` quedan verdes.
+  - En la primera corrida falló `tactil` por el tamaño de los links de la hoja. Lo corregí y repetí la tanda 11 entera: 22 pasan.
+  - Base después: 17 reservas, 0 de E2E (igual que antes).
+- **Al completar los datos:** cambiar `actualizado` y `version` si cambia algún texto. Registrar la base ante la AAIP si corresponde: es tarea de Igna, no del código.
 
 ## Merge de `suscripcion` a `main` — HECHO (2026-11-30)
 
