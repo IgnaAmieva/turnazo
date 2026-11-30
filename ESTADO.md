@@ -1,6 +1,6 @@
 # Estado del proyecto — Turnazo
 
-Última actualización: 2026-11-25 (rediseño MERGEADO a `main` y en producción (cle1); 022 a 027 aplicadas; próxima migración 028; S2 guardado sin push en `s2-captcha`)
+Última actualización: 2026-11-30 (`ajustes-reserva` y `s2` (captcha Turnstile + límites) MERGEADOS a `main` y en producción; migraciones aplicadas hasta la 029; próxima 030)
 
 ---
 
@@ -118,8 +118,8 @@ Ojo, dato a revisar: `padelmates` (aprobado, en Tunuyán) tiene el pin en Guayma
 
 | Suite | Herramienta | Tests | Estado |
 |-------|------------|-------|--------|
-| Unitarios + integración | Vitest | 402 | 402 ✓ (2026-11-25, rama `rediseno` antes del merge) |
-| E2E | Playwright | 167 (incluye el setup de login) | 167 ✓ (2026-11-25, rama `rediseno` antes del merge; --workers=1 en 8 tandas de 3 a 5 archivos: con 4 tandas grandes la máquina se quedó sin memoria) |
+| Unitarios + integración | Vitest | 437 | 437 ✓ (2026-11-30, rama `s2` rebasada sobre `main` con `ajustes-reserva`, antes del merge) |
+| E2E | Playwright | 198 (incluye el setup de login) | 198 ✓ (2026-11-30, rama `s2` antes del merge; --workers=1 en 12 tandas de 1 a 3 archivos, 209 corridas contando el setup de cada tanda; 0 fallas, 0 salteados) |
 
 Ojo: la base es compartida con complejos reales creados desde el panel (`padelmates`, `futmates` en Tunuyán). `public.spec.ts` ya no asume "2 complejos" en la home ni un único "1 complejo" en `/tunuyan`: lee el conteo dentro del link de Tunuyán / de Pádel.
 
@@ -624,7 +624,7 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
-## Ajustes de la reserva (rama `ajustes-reserva`, 2026-11-27; SIN mergear)
+## Ajustes de la reserva (rama `ajustes-reserva`, 2026-11-27; mergeada el 2026-11-30)
 
 Pedidos por Igna después de probar la app. Un commit por punto:
 1. **"Tipo de cancha"** (`fa9a2b0`): desplegable con "Todos" por defecto en lugar de los chips de formato. Usa `FilterSelect`, que funciona sin JavaScript (formulario GET); 44 px y AA.
@@ -696,6 +696,71 @@ Pedidos por Igna después de probar la app. Un commit por punto:
   - `tests/e2e/admin.spec.ts` (9): acceso; lista y filtro; detalle; las cuatro acciones con `audit_log`, `notification_outbox`, WhatsApp y el panel del dueño; 44 px y AA en claro y oscuro; transiciones inválidas en la base. El login con contraseña se saltea si falta `E2E_SUPERADMIN_PASSWORD` (hoy no está en `.env.local`).
   - El superadmin entra en los tests con un link mágico de un solo uso (service_role) y la cookie la escribe el mismo `@supabase/ssr`: no necesita contraseña.
   - El complejo de prueba lo crea el dueño de prueba (sin canchas: nunca aparece en la web) y `afterAll` lo borra con su `audit_log` y su `notification_outbox`.
+## S2 anti-abuso integrado (rama `s2`, 2026-11-26; rebasada sobre `main` con `ajustes-reserva` y mergeada el 2026-11-30)
+
+**Estado:** rebasada sobre el `main` con superadmin.
+- Conflictos resueltos dejando las dos partes:
+  - `types.ts`: funciones de la 028 y `rate_limit_hit`.
+  - `tests/e2e/helpers.ts`: `superadminCookies`, `waitIdle` y `clearTestRateLimits`.
+  - `actions/auth.ts`: captcha y límite antes del login, y después redirección a `/admin` si es superadmin.
+  - CLAUDE.md y ESTADO.md.
+- `admin.spec` usa `waitIdle`, porque el login ahora tiene captcha.
+- Vitest 439 ✓ y E2E 192 ✓ en 8 tandas (1 salteado: login del superadmin con contraseña). Base limpia: 16 reservas, 0 contadores, complejos sin cambios.
+
+**No se mergea todavía.** Falta que Igna:
+- cargue `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` y `RATE_LIMIT_SECRET` también en Preview (hoy están solo en Production);
+- agregue `turnazo-git-s2-juan-ignacio-amieva-tardittis-projects.vercel.app` a los hostnames del widget en Cloudflare.
+
+Después: redeploy del Preview, reserva real con el captcha en el complejo de prueba y se borra.
+
+**Prueba en el Preview con el captcha real (2026-11-26):**
+- **Configuración:** las 3 variables ya están en Preview y el hostname del Preview está en Cloudflare. Redeploy `dpl_sq2zbirbZt8QmHboQ4FYWgKYiDuw` en READY.
+- **Resultado con Chromium headless:**
+  - El widget real carga en el Preview, así que la clave del sitio y el hostname están bien.
+  - Cloudflare desconfió del navegador automatizado y mostró la casilla ("Verifique que es un ser humano"); al tocarla, rechazó la verificación. Es lo que tiene que hacer con un bot.
+  - No se intentó engañarlo (eso sería saltear el captcha propio). No se reservó nada: 16 reservas, 0 de prueba, 0 contadores.
+- **Falta:** la reserva real la tiene que hacer una persona desde su navegador (Igna o el revisor), con nombre "E2E Preview Captcha". Después se borra por nombre.
+- **Reserva de Igna del 26/11 18:38 (revisada el 2026-11-30): NO se pudo confirmar que el servidor verificó el token.**
+  - La reserva existe: `7b83b674-…`, "Juan ignacio Amieva", Complejo Padelero Tunuyán, Cancha 1, 26/11 20:00, confirmada, sin outbox, audit ni pagos. Se hizo después del último deploy del Preview (`dpl_AxVy4WW7aw1LzGRw5pUrNQQq9w4W`, 79cbf74).
+  - Los logs del Preview ya no están: el plan Hobby guarda los runtime logs 1 hora.
+  - Los contadores de `rate_limit_hits` (que solo se escriben si el captcha dio `ok`) se borran a los 2 días (`purge_rate_limit_hits`): la tabla está vacía.
+  - Tampoco se puede saber si la reserva entró por el Preview o por producción (`main` no tiene captcha y comparte la base).
+  - Por eso **no se borró la reserva ni se mergeó `s2`**.
+- **Cómo repetir la prueba para que quede comprobada:** una reserva nueva desde el Preview y, dentro de la hora siguiente, revisar los logs de ese deploy (POST a la página de reserva sin `[turnstile]`) y `rate_limit_hits` (una fila `booking_ip` y una `booking_phone` con `window_start` de ese momento: solo existen si Cloudflare dijo que sí).
+- **Mejora que salió de la prueba:** el aviso ahora distingue si el widget no cargó ("Revisá tu conexión") o si cargó pero Cloudflare no pudo verificar ("No pudimos verificar que no seas un robot. Tocá Reintentar."). Tiene un test E2E nuevo con un widget simulado.
+- **Prueba comprobada (2026-11-30):** después de rebasar `s2` sobre el `main` con `ajustes-reserva`, Igna reservó desde el Preview `dpl_91iisJFtu3gumoCAReTDxMpzwwCc` (`79e601c`) a las 11:25:55 (quedó con sus datos recordados, no con el nombre de prueba).
+  - Logs de pedidos del Preview (`vercel logs --branch s2`): `POST /tunuyan/padel/b2c3d4e5-…` → 200 a las 14:25:55 UTC y después `GET /turnos/…` → 200. Ninguna línea `[turnstile]` ni `[abuso]`.
+  - Base: la reserva creada a las 14:25:55.785 UTC, `rate_limit_hits` con una fila `booking_ip` (ventana 14:00 UTC) y una `booking_phone` (ventana del día). Esas filas solo se escriben si Cloudflare dio `ok`: el captcha pasó y la verificación fue en el servidor.
+  - Limpieza (pedida por el revisor; script de un solo uso con service_role, por id exacto, verificando el nombre antes): se borraron esa reserva (`474dc06e-…`) y la del 26/11 (`7b83b674-…`), el aviso `booking_created` de la nueva (la del 26/11 no tenía), y las dos filas de `rate_limit_hits`. No tenían `audit_log` ni pagos. Quedan 17 reservas y 0 contadores.
+- Para la próxima vez: los logs de pedidos (`vercel logs`) sí muestran el POST; los runtime logs del MCP solo muestran lo que el código escribe (y en el camino feliz no escribe nada). Ojo: `vercel logs` filtra por la rama actual del repo si no se pasa `--branch`.
+- `errores.spec` (teléfono bloqueado) falló una vez en una tanda y no se repitió: pasó solo y en la misma tanda repetida (23/23).
+
+Reemplaza a la rama vieja `s2-captcha` (no se mergea: se rehízo encima del rediseño). La 022 ya estaba aplicada.
+- **Captcha Turnstile, modo Managed** (`components/turnstile.tsx`), en el lugar reservado `data-captcha-slot`:
+  - Va en el formulario de reserva (es el mismo en la hoja y en `/reservar`), en el login y en el registro.
+  - Usa `appearance: interaction-only`: si Cloudflare no duda, no se ve nada.
+  - Si se toca Confirmar antes de que llegue el token, espera y envía solo ("Verificando…").
+  - El token se renueva después de cada respuesta del servidor.
+  - Si el script no carga o el widget falla, aparece un aviso con "Reintentar" (44 px) y nunca queda trabado; a los 15 s sin token también avisa.
+- **Verificación siempre en el servidor** (`lib/turnstile.ts`), antes de cualquier RPC, hold, orden de Mercado Pago o pedido a Supabase Auth:
+  - Devuelve `ok`, `invalid` o `unavailable`.
+  - Si Cloudflare no responde (red, timeout de 4 s, HTTP 5xx/429 o `internal-error`), reintenta una vez a los 300 ms con el mismo `idempotency_key`.
+  - Si sigue sin responder, `captcha_unavailable`: "No pudimos hacer la verificación en este momento. Probá de nuevo en unos segundos." Confirmar sigue.
+  - Sin `TURNSTILE_SECRET_KEY` no se reserva ni se entra.
+- **Límites** (`lib/abuse.ts`): HMAC-SHA256 con `RATE_LIMIT_SECRET`; la rama vieja usaba la clave del servicio.
+  - Reserva: 20 por IP por hora y 8 por teléfono por día. Login: 20 por IP cada 15 min. Registro: 10 por IP por hora. Consultas a Mercado Pago desde `/pago`: 1 cada 10 s por reserva.
+  - Si la base no responde o falta la clave, se loguea y se deja pasar.
+- **Mensajes:** salen del catálogo (`too_many_attempts`, `captcha_failed`, `captcha_unavailable`). Se quitó el alias del texto viejo y "Esperá un minuto" pasó a "Esperá un rato", porque los límites son de una hora y de un día.
+- **Login y registro:** pasan de ~40 px a 44 px.
+- **Tests**, solo con las claves de prueba oficiales de Cloudflare:
+  - `tests/unit/turnstile.test.ts` (7, con fetch simulado: reintento, caído, sin clave).
+  - `tests/integration/turnstile-cloudflare.test.ts` (4, contra el siteverify real: la clave que pasa, la que falla y la de "token ya usado"; reservar con la que falla no crea nada).
+  - `tests/integration/security-s2.test.ts` (12: captcha, Cloudflare caído y reintento, login sin captcha, límites por IP, teléfono, pago, login y `/pago`, HMAC, anon sin acceso).
+  - `tests/e2e/captcha.spec.ts` (4: token sin tocar nada, sin token no reserva y el reintento sí, widget que no carga con "Reintentar", login y registro).
+- **E2E:**
+  - `waitIdle()` reemplaza a `networkidle`, porque el widget no deja la red quieta.
+  - El setup y el `globalTeardown` borran solo los contadores de las IPs locales y de los teléfonos de los tests (`clearTestRateLimits`). Después de la corrida: 0 contadores y 16 reservas.
+  - Vitest 433 ✓ y E2E 184 ✓ en 8 tandas (2026-11-26).
 
 ## Merge de `marca` a `main` — HECHO (2026-11-26)
 
