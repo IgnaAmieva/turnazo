@@ -624,7 +624,23 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
-## Suscripción de los dueños (rama `suscripcion`, 2026-11-30) — SIN MERGEAR
+## Merge de `suscripcion` a `main` — HECHO (2026-11-30)
+
+- **Merge:** `53bfedc`, sin squash.
+- **Deploy:** `dpl_Df2LeMh111JUKwmmPMYJQUW33cMA` en READY (cle1), con los alias de siempre, incluidos `depoturnos.com` y `www.depoturnos.com`.
+- **Prueba de humo, solo lectura, comparada con la que hice antes del merge:**
+  - Responden 200 el inicio, fútbol, pádel, la lista con hora, la página del complejo y la de un día con 10 turnos libres (igual que antes), login y registro.
+  - El link corto `/c/b2c3d4e5/padel` hace 307 a la página del complejo.
+  - Sin sesión, `/panel`, `/admin` y `/panel/.../suscripcion` hacen 307 a `/login`.
+  - `/api/mp/webhook`: GET responde 405 y POST sin firma responde 401.
+- **Con sesión** (navegador headless; sesión abierta por link mágico generado con service_role, sin contraseña):
+  - /admin: los 2 complejos, cada uno con "Prueba gratis · hasta el 30/1".
+  - Detalle del complejo de prueba: la sección Suscripción, a $50.000, cubierto hasta el 30/01/2027, sin débito en MP.
+  - Panel del dueño: agenda, complejo con el link "Suscripción" y "Tu suscripción" con "Te quedan 61 días gratis".
+  - 0 errores de JavaScript.
+- **Pendiente para la prueba real:** `MP_PLATFORM_ACCESS_TOKEN` todavía no está cargada en Production. Igna la carga y activa "Planes y suscripciones" en el webhook antes de seguir `PRUEBA-SUSCRIPCION.md`.
+
+## Suscripción de los dueños (rama `suscripcion`, 2026-11-30; mergeada el 2026-11-30)
 
 - **Propuesta:** `PROPUESTA-SUSCRIPCION.md`. Decisiones de Igna: los complejos ya aprobados arrancan los 2 meses gratis al aplicar la 030; el mail de Mercado Pago se pide en la pantalla, con el del registro precargado; el arrepentimiento devuelve lo cobrado y conserva lo que quede de la prueba.
 - **Migración 030:** APLICADA por el revisor el 2026-11-30. Los 2 complejos aprobados quedaron en prueba hasta el 30/01/2027, y `turnazo-subscription-tick` está programado a las 09:00 UTC.
@@ -642,7 +658,7 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
   - `tests/integration/subscription.test.ts`: 12 tests.
   - `tests/e2e/suscripcion.spec.ts`: 8 tests.
   - Todos usan solo el complejo de prueba, y guardan y restauran su suscripción.
-- **Falta:** la prueba real en el Preview con el token del vendedor de prueba de MP. Hay que confirmar dos cosas: que la suscripción se cancela con `status: "cancelled"`, y que llega el link para cargar la tarjeta en una suscripción sin plan.
+- **Falta:** la prueba real en producción. La hace Igna con el token real y la cuenta de un amigo, siguiendo `PRUEBA-SUSCRIPCION.md`. Ahí se confirman las dos dudas de MP: la baja con `"cancelled"` y el link para cargar la tarjeta sin plan. Se descartó probar con el token de prueba.
 
 ## Merges de `ajustes-reserva` y `s2` a `main` — HECHOS (2026-11-30)
 
