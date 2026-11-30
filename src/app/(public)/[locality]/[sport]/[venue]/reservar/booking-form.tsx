@@ -315,6 +315,14 @@ export default function BookingForm({ action, options, variant = 'page', onOther
               : 'Al confirmar aceptás las condiciones del complejo.'}
           </p>
         )}
+        {kind !== 'none' && kind !== 'other_times' && (
+          <p className="text-xs text-ink-muted text-center" data-testid="reserva-legales">
+            Al reservar aceptás los{' '}
+            <Link href="/terminos#jugadores" target="_blank" className="inline-block py-[15px] -my-[15px] underline underline-offset-2 text-ink">términos</Link>
+            {' '}y la{' '}
+            <Link href="/privacidad" target="_blank" className="inline-block py-[15px] -my-[15px] underline underline-offset-2 text-ink">política de privacidad</Link>.
+          </p>
+        )}
       </div>
     </form>
   );

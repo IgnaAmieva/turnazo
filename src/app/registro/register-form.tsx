@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useRef } from 'react';
 import { registerAction, type AuthActionState } from '@/app/actions/auth';
 import { TurnstileSlot, useTurnstile } from '@/components/turnstile';
@@ -47,6 +48,23 @@ export default function RegisterForm() {
         <label htmlFor="confirm" className="block text-sm font-medium text-ink mb-1.5">Repetir contraseña</label>
         <input id="confirm" name="confirm" type="password" autoComplete="new-password" required disabled={isPending} className={INPUT} />
         {state.fieldErrors?.confirm && <p className="mt-1 text-xs text-danger">{state.fieldErrors.confirm[0]}</p>}
+      </div>
+
+      {/* Obligatoria: el servidor también la verifica y guarda la fecha */}
+      <div>
+        <label className="flex min-h-11 items-start gap-3 text-sm text-ink">
+          <input id="terms" name="terms" type="checkbox" required disabled={isPending} data-testid="acepto-terminos"
+            aria-invalid={state.fieldErrors?.terms ? true : undefined}
+            aria-describedby={state.fieldErrors?.terms ? 'terms-error' : undefined}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
+          <span>
+            Acepto los{' '}
+            <Link href="/terminos#duenos" target="_blank" className="font-semibold underline underline-offset-2">términos para dueños</Link>
+            {' '}y la{' '}
+            <Link href="/privacidad" target="_blank" className="font-semibold underline underline-offset-2">política de privacidad</Link>
+          </span>
+        </label>
+        {state.fieldErrors?.terms && <p id="terms-error" className="mt-1 text-xs text-danger" data-testid="terms-error">{state.fieldErrors.terms[0]}</p>}
       </div>
 
       <TurnstileSlot boxRef={captcha.boxRef} status={captcha.status} errorKind={captcha.errorKind} retry={captcha.retry} />
