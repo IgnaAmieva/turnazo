@@ -624,6 +624,21 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
+## Merges de `ajustes-reserva` y `s2` a `main` — HECHOS (2026-11-30)
+
+**`ajustes-reserva`** (aprobada por el revisor con las capturas):
+- Merge `b37cf8c` sin squash. Deploy de producción `dpl_FgSjhmXGC1AUaPVPLNhzvURFWxqk` en READY (cle1); sin errores ni avisos en los logs los 30 minutos siguientes.
+- Prueba de humo de solo lectura (GET, mediana de 5 hasta el primer byte), todas 200: inicio fútbol 582 ms ("Tipo de cancha", "¿A qué hora querés jugar?", "Cualquier hora", "Ver en el mapa", iniciales en la tarjeta), inicio pádel 474 ms, lista con `?hora=18:00` 492 ms, complejo futmates 453 ms (portada verde con líneas: ningún complejo tiene foto), Complejo Padelero 458 ms, login 206 ms. `/panel` y `/admin` sin sesión → 307 a `/login`.
+
+**`s2`** (captcha Turnstile y límites con HMAC; 022 aplicada desde antes):
+- Rebasada sobre el `main` con `ajustes-reserva` (único conflicto: la línea de conteo de tests de CLAUDE.md). Vitest 437 ✓; E2E 198 ✓ en 12 tandas (detalle en la sección de S2).
+- Prueba real con el captcha en el Preview comprobada por logs de pedidos y `rate_limit_hits`; reservas de prueba, aviso y contadores borrados (detalle en la sección de S2).
+- Merge `d984fcb` sin squash. Deploy de producción `dpl_8aE4nyBXSvJ9uXXCQQWust25X8Zm` en READY (cle1), alias `turnazo-chi.vercel.app`, `depoturnos.com`, `www.depoturnos.com`, `depoturnos.vercel.app`.
+- Prueba de humo de solo lectura (GET, mediana de 5), todas 200: inicio 644 ms, inicio fútbol 504 ms, inicio pádel 490 ms, lista con hora 455 ms, complejo futmates 461 ms, Complejo Padelero 445 ms, login 204 ms y registro 206 ms (los dos con `data-captcha-slot`). `/panel` y `/admin` sin sesión → 307.
+- Widget en producción (Chromium headless, sin enviar nada): en `/login` y en `/reservar` (de un turno libre del complejo de prueba) el script de Cloudflare carga (13 pedidos a `challenges.cloudflare.com`) sin errores de dominio en la consola. Como en el Preview, al navegador automatizado no le da token: es lo esperado.
+- **Ojo:** `depoturnos.com` todavía no resuelve DNS (el alias existe en Vercel). Cuando apunte, hay que agregar `depoturnos.com` y `www.depoturnos.com` a los hostnames del widget en Cloudflare si no están; si no, el captcha no deja reservar ni entrar al panel desde ese dominio.
+- Base después de todo: 17 reservas, 0 de prueba, 0 contadores, 0 teléfonos bloqueados, 4 canchas, complejos sin logo ni portada, bucket del complejo de prueba vacío.
+
 ## Ajustes de la reserva (rama `ajustes-reserva`, 2026-11-27; mergeada el 2026-11-30)
 
 Pedidos por Igna después de probar la app. Un commit por punto:
