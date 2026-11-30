@@ -720,6 +720,13 @@ Después: redeploy del Preview, reserva real con el captcha en el complejo de pr
   - Cloudflare desconfió del navegador automatizado y mostró la casilla ("Verifique que es un ser humano"); al tocarla, rechazó la verificación. Es lo que tiene que hacer con un bot.
   - No se intentó engañarlo (eso sería saltear el captcha propio). No se reservó nada: 16 reservas, 0 de prueba, 0 contadores.
 - **Falta:** la reserva real la tiene que hacer una persona desde su navegador (Igna o el revisor), con nombre "E2E Preview Captcha". Después se borra por nombre.
+- **Reserva de Igna del 26/11 18:38 (revisada el 2026-11-30): NO se pudo confirmar que el servidor verificó el token.**
+  - La reserva existe: `7b83b674-…`, "Juan ignacio Amieva", Complejo Padelero Tunuyán, Cancha 1, 26/11 20:00, confirmada, sin outbox, audit ni pagos. Se hizo después del último deploy del Preview (`dpl_AxVy4WW7aw1LzGRw5pUrNQQq9w4W`, 79cbf74).
+  - Los logs del Preview ya no están: el plan Hobby guarda los runtime logs 1 hora.
+  - Los contadores de `rate_limit_hits` (que solo se escriben si el captcha dio `ok`) se borran a los 2 días (`purge_rate_limit_hits`): la tabla está vacía.
+  - Tampoco se puede saber si la reserva entró por el Preview o por producción (`main` no tiene captcha y comparte la base).
+  - Por eso **no se borró la reserva ni se mergeó `s2`**.
+- **Cómo repetir la prueba para que quede comprobada:** una reserva nueva desde el Preview y, dentro de la hora siguiente, revisar los logs de ese deploy (POST a la página de reserva sin `[turnstile]`) y `rate_limit_hits` (una fila `booking_ip` y una `booking_phone` con `window_start` de ese momento: solo existen si Cloudflare dijo que sí).
 - **Mejora que salió de la prueba:** el aviso ahora distingue si el widget no cargó ("Revisá tu conexión") o si cargó pero Cloudflare no pudo verificar ("No pudimos verificar que no seas un robot. Tocá Reintentar."). Tiene un test E2E nuevo con un widget simulado.
 - `errores.spec` (teléfono bloqueado) falló una vez en una tanda y no se repitió: pasó solo y en la misma tanda repetida (23/23).
 
