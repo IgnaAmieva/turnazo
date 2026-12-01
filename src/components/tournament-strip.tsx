@@ -3,7 +3,7 @@
 /**
  * Franja de torneos dentro de la tarjeta de cancha del inicio (para
  * publicitarlos): 🏆 nombre · complejo · días, el estado ("Inscripción
- * abierta" / "En juego · ver resultados") y "Ver →" a la página del torneo.
+ * abierta" / "En juego · ver torneo") y "Ver →" a la página del torneo.
  * Con más de uno, rotan solos cada 4 s (puntitos abajo) y se pasan deslizando
  * (scroll-snap). Tocar o deslizar frena la rotación. Máximo ~56 px de alto.
  * Sin torneos, no se muestra (la renderiza el inicio solo si hay alguno).

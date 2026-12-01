@@ -82,7 +82,7 @@ test("'¿Dónde?': una sola barra desplegable, solo localidades con complejos; l
   await expect(page.getByTestId("localidad")).toHaveCount(0); // ya no hay chips
   const options = await where.locator("option").allInnerTexts();
   expect(options.length).toBeGreaterThan(0);
-  for (const o of options) expect(o).toMatch(/ · \d+ complejos?/); // sin "pronto": las vacías no aparecen
+  for (const o of options) expect(o).not.toMatch(/·|pronto/i); // solo el nombre; sin "pronto": las vacías no aparecen
   expect(options.join()).not.toMatch(/San Carlos|Tupungato|La Consulta/);
 
   // Complejos de Pádel abajo, sin ir a otra página
@@ -165,7 +165,7 @@ test("'¿A qué hora querés jugar?': chips Cualquiera · Mañana · Tarde · No
   await chips.first().click();
   await expect(page).not.toHaveURL(/hora=/);
 });
-test("con permiso de ubicación: sin elegir nada, la localidad más cercana y la distancia en la barra", async ({ browser }) => {
+test("con permiso de ubicación: sin elegir nada, la localidad más cercana en la barra (solo el nombre)", async ({ browser }) => {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
     permissions: ["geolocation"], geolocation: { latitude: -33.58, longitude: -69.02 },
@@ -174,7 +174,7 @@ test("con permiso de ubicación: sin elegir nada, la localidad más cercana y la
   await page.goto("/");
   // Hoy solo Tunuyán tiene complejos: la más cercana coincide con la que muestra el servidor
   await expect(page.getByTestId("donde")).toHaveValue("tunuyan");
-  await expect(page.getByTestId("donde").locator("option:checked")).toContainText(/Tunuyán · \d+ complejos? · a \d+,\d km/);
+  await expect(page.getByTestId("donde").locator("option:checked")).toHaveText("Tunuyán");   // solo el nombre: sin cantidad ni distancia, para que no se corte
   await expect(page.getByTestId("usar-ubicacion")).toHaveCount(0);
   // La posición no se guarda: localStorage solo tiene localidad (y deporte)
   const saved = await page.evaluate(() => localStorage.getItem("turnazo-jugador"));

@@ -58,7 +58,7 @@ export function VenueResults({ venues, slots, when, today, date, rolled, localit
   return (
     <section aria-labelledby="dia-titulo">
       {/* Día: el título dice si pasó solo a mañana; con la fila se vuelve a hoy (?fecha= de hoy) */}
-      <h2 id="dia-titulo" data-testid="dia-titulo" className="mt-3 mb-2 text-lg font-extrabold text-ink">
+      <h2 id="dia-titulo" data-testid="dia-titulo" className="mt-2 mb-2 text-lg font-extrabold text-ink">
         {dayTitle(date, today, rolled)}
       </h2>
       <nav aria-label="Día" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
@@ -73,7 +73,7 @@ export function VenueResults({ venues, slots, when, today, date, rolled, localit
                   scroll={false}
                   aria-current={selected ? 'date' : undefined}
                   data-testid="dia"
-                  className={`flex h-16 w-14 flex-col items-center justify-center rounded-2xl border text-center
+                  className={`flex h-15 w-14 flex-col items-center justify-center rounded-2xl border text-center
                     ${selected ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface text-ink hover:border-primary'}`}
                 >
                   <span className="text-xs">{top}</span>
@@ -89,7 +89,7 @@ export function VenueResults({ venues, slots, when, today, date, rolled, localit
 
       <HourChips when={when} times={times} basePath={basePath} baseParams={baseParams} />
 
-      <p className="mt-3 mb-2 text-sm text-ink-muted" data-testid="con-lugar">
+      <p className="mt-2 mb-2 text-sm text-ink-muted" data-testid="con-lugar">
         {venues.length === 0
           ? (noVenuesText ?? 'No hay complejos disponibles en esta localidad todavía.')
           : rows.length === 0

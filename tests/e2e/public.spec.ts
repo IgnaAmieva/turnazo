@@ -51,10 +51,10 @@ test("home page shows localities with venue counts", async ({ page }) => {
   // Tunuyán should appear as a link (has venues) with its venue count.
   // The exact number is not asserted: the shared DB also holds real venues
   // created from the panel (e.g. "futmates" on 2026-11-16).
-  // "¿Dónde?": barra desplegable con "Tunuyán · N complejos"
+  // "¿Dónde?": barra desplegable con solo el nombre ("Tunuyán")
   const tunuyan = page.getByTestId("donde").locator("option", { hasText: /tunuy/i });
   await expect(tunuyan).toHaveCount(1);
-  await expect(tunuyan).toContainText(/Tunuyán · \d+ complejos?/);
+  await expect(tunuyan).toHaveText("Tunuyán");
 });
 
 // ---------------------------------------------------------------------------

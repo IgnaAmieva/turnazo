@@ -206,5 +206,5 @@ export function activeState(t: { start_date: string; end_date: string; capacity:
 
 export const ACTIVE_LABEL: Record<ActiveState, string> = {
   abierta: "Inscripción abierta",
-  "en-juego": "En juego · ver resultados",
+  "en-juego": "En juego · ver torneo",   // (todavía no hay resultados en la base)
 };

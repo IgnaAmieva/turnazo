@@ -15,7 +15,7 @@
  */
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { byDistance, formatKm, type LatLng } from '@/lib/geo';
+import { byDistance, type LatLng } from '@/lib/geo';
 import { PLAYER_KEY, parsePlayerMemory, rememberPlayer } from '@/lib/player-memory';
 
 type Place = { slug: string; name: string; lat: number; lng: number; venueCount: number };
@@ -134,7 +134,8 @@ export function WhereBar({ localities, current, sport, explicit, keep }: Props) 
         >
           {options.map((l) => (
             <option key={l.slug} value={l.slug}>
-              {l.name} · {l.venueCount} complejo{l.venueCount !== 1 ? 's' : ''}{l.km !== null ? ` · a ${formatKm(l.km)}` : ''}
+              {/* Solo el nombre, para que no se corte (la cantidad está en "N complejos con lugar hoy") */}
+              {l.name}
             </option>
           ))}
         </select>

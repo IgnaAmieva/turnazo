@@ -9,7 +9,7 @@ import { formatTimeMendoza, todayInMendoza } from "@/lib/slots";
 import { getActiveTournaments, getNextOpenTournament } from "@/lib/supabase/torneos-queries";
 import { TournamentStrip } from "@/components/tournament-strip";
 import { Splash } from "@/components/splash";
-import { tournamentDates } from "@/lib/torneos";
+import { ACTIVE_LABEL, tournamentDates } from "@/lib/torneos";
 import { TournamentNotice } from "@/components/torneos-public";
 import { CoverGreeting, RememberSearch } from "@/components/player-memory-ui";
 import { CourtLines, SportIcon } from "@/components/sport-art";
@@ -107,11 +107,12 @@ export default async function HomePage({ searchParams }: Props) {
       <VenueSearch entries={searchIndex} />
 
       {/* Tarjeta de cancha (polvo de ladrillo, --court-bg): saludo, "¿Jugamos hoy?", el próximo turno libre y los torneos */}
-      <section className="court-card relative overflow-hidden rounded-3xl p-4 shadow-sm" data-testid="portada">
+      <section className="court-card relative overflow-hidden rounded-3xl px-4 pt-3 pb-3 shadow-sm" data-testid="portada">
         <CourtLines slug={sport?.slug ?? "futbol"} />
         <div className="relative">
-          <CoverGreeting />
-          <h1 className="text-[1.75rem] font-extrabold leading-tight">¿Jugamos {dayWord(day.date, today)}?</h1>
+          <CoverGreeting>
+            <h1 className="whitespace-nowrap text-[1.625rem] font-extrabold leading-tight">¿Jugamos {dayWord(day.date, today)}?</h1>
+          </CoverGreeting>
 
           {sport && earliest ? (
             <Link
@@ -144,7 +145,7 @@ export default async function HomePage({ searchParams }: Props) {
           {active.length > 0 && (
             <TournamentStrip items={active.map((t) => ({
               id: t.id, title: t.name, venue: t.venue_name, dates: tournamentDates(t.start_date, t.end_date),
-              status: t.state === "abierta" ? "Inscripción abierta" : "En juego · ver resultados",
+              status: ACTIVE_LABEL[t.state],
             }))} />
           )}
 
@@ -153,7 +154,7 @@ export default async function HomePage({ searchParams }: Props) {
       </section>
 
       {/* ¿Qué querés jugar? */}
-      <h2 id="elegir" className="mt-3 mb-2 scroll-mt-20 text-lg text-ink">¿Qué querés jugar?</h2>
+      <h2 id="elegir" className="mt-2 mb-2 scroll-mt-20 text-lg text-ink">¿Qué querés jugar?</h2>
       <ul className="grid grid-cols-3 gap-2">
         {sports.map((s) => {
           const selected = s.id === sport?.id;
@@ -192,7 +193,7 @@ export default async function HomePage({ searchParams }: Props) {
       </ul>
 
       {/* ¿Dónde? */}
-      <h2 className="mt-3 mb-2 text-lg text-ink">¿Dónde?</h2>
+      <h2 className="mt-2 mb-2 text-lg text-ink">¿Dónde?</h2>
       <WhereBar
         localities={localities.map(({ slug, name, lat, lng, venueCount }) => ({ slug, name, lat, lng, venueCount }))}
         current={locality.slug}

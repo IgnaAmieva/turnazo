@@ -40,7 +40,7 @@ export function HourChips({ when, times, basePath, baseParams }: {
   const timeChosen = when.kind === 'time';
 
   return (
-    <div className="mt-3" data-testid="hora-chips">
+    <div className="mt-2" data-testid="hora-chips">
       {/* El título queda para lectores de pantalla: los chips se explican solos (y así entra la primera tarjeta sin scrollear) */}
       <p id="hora-titulo" className="sr-only">¿A qué hora querés jugar?</p>
       <div role="group" aria-labelledby="hora-titulo" className="-my-1 flex gap-1">

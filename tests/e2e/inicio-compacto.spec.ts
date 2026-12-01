@@ -122,7 +122,7 @@ test("franja de torneos: los activos del complejo, rota cada 4 s con puntitos, m
   expect((await strip.boundingBox())!.height).toBeLessThanOrEqual(56);
   const items = strip.getByTestId("torneo-franja");
   await expect(items.filter({ hasText: "E2E Franja" })).toHaveCount(2);
-  await expect(items.filter({ hasText: "E2E Franja En Juego" }).getByTestId("torneo-franja-estado")).toHaveText("En juego · ver resultados");
+  await expect(items.filter({ hasText: "E2E Franja En Juego" }).getByTestId("torneo-franja-estado")).toHaveText("En juego · ver torneo");
   await expect(items.filter({ hasText: "E2E Franja Abierto" }).getByTestId("torneo-franja-estado")).toHaveText("Inscripción abierta");
   await expect(strip.getByTestId("franja-puntos").locator("span")).toHaveCount(await items.count());
 

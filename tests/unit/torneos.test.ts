@@ -127,6 +127,6 @@ describe("activeState (franja de torneos del inicio)", () => {
   });
   it("etiquetas", () => {
     expect(ACTIVE_LABEL.abierta).toBe("Inscripción abierta");
-    expect(ACTIVE_LABEL["en-juego"]).toBe("En juego · ver resultados");
+    expect(ACTIVE_LABEL["en-juego"]).toBe("En juego · ver torneo");
   });
 });
