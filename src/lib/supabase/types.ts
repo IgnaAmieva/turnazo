@@ -27,6 +27,7 @@ export type Database = {
           profile_id: string | null
           venue_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -75,6 +76,7 @@ export type Database = {
           phone: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -101,21 +103,22 @@ export type Database = {
         Row: {
           amount_paid: number
           cancel_token: string | null
+          class_id: string | null
           court_id: string
           created_at: string
-          created_by?: string | null
-          extras_in_deposit?: boolean
-          extras_total?: number
-          paid_at?: string | null
-          paid_by?: string | null
-          paid_method?: string | null
+          created_by: string | null
           customer_name: string | null
           customer_phone: string | null
           deposit_amount: number | null
+          extras_in_deposit: boolean
+          extras_total: number
           hold_expires_at: string | null
           id: string
           kind: Database["public"]["Enums"]["booking_kind"]
           mp_order_id: string | null
+          paid_at: string | null
+          paid_by: string | null
+          paid_method: string | null
           payment_status: Database["public"]["Enums"]["payment_status"]
           period: unknown
           price_total: number | null
@@ -125,18 +128,26 @@ export type Database = {
           updated_at: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_paid?: number
           cancel_token?: string | null
+          class_id?: string | null
           court_id: string
           created_at?: string
+          created_by?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           deposit_amount?: number | null
+          extras_in_deposit?: boolean
+          extras_total?: number
           hold_expires_at?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["booking_kind"]
           mp_order_id?: string | null
+          paid_at?: string | null
+          paid_by?: string | null
+          paid_method?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
           period: unknown
           price_total?: number | null
@@ -149,15 +160,22 @@ export type Database = {
         Update: {
           amount_paid?: number
           cancel_token?: string | null
+          class_id?: string | null
           court_id?: string
           created_at?: string
+          created_by?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           deposit_amount?: number | null
+          extras_in_deposit?: boolean
+          extras_total?: number
           hold_expires_at?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["booking_kind"]
           mp_order_id?: string | null
+          paid_at?: string | null
+          paid_by?: string | null
+          paid_method?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
           period?: unknown
           price_total?: number | null
@@ -169,10 +187,38 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "bookings_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "bookings_court_id_fkey"
             columns: ["court_id"]
             isOneToOne: false
             referencedRelation: "courts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_court_venue_fkey"
+            columns: ["court_id", "venue_id"]
+            isOneToOne: false
+            referencedRelation: "courts"
+            referencedColumns: ["id", "venue_id"]
+          },
+          {
+            foreignKeyName: "bookings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_paid_by_fkey"
+            columns: ["paid_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -191,6 +237,79 @@ export type Database = {
           },
         ]
       }
+      classes: {
+        Row: {
+          capacity: number
+          coach_name: string
+          coach_phone: string
+          court_id: string
+          created_at: string
+          created_by: string | null
+          days: number[]
+          deleted_at: string | null
+          end_time: string
+          id: string
+          name: string
+          price: number
+          start_time: string
+          taken: number
+          updated_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          capacity: number
+          coach_name: string
+          coach_phone: string
+          court_id: string
+          created_at?: string
+          created_by?: string | null
+          days: number[]
+          deleted_at?: string | null
+          end_time: string
+          id?: string
+          name: string
+          price?: number
+          start_time: string
+          taken?: number
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          capacity?: number
+          coach_name?: string
+          coach_phone?: string
+          court_id?: string
+          created_at?: string
+          created_by?: string | null
+          days?: number[]
+          deleted_at?: string | null
+          end_time?: string
+          id?: string
+          name?: string
+          price?: number
+          start_time?: string
+          taken?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "classes_court_id_fkey"
+            columns: ["court_id"]
+            isOneToOne: false
+            referencedRelation: "courts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "classes_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       court_hours: {
         Row: {
           close_time: string
@@ -201,6 +320,7 @@ export type Database = {
           updated_at: string
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           close_time: string
           court_id: string
@@ -240,6 +360,7 @@ export type Database = {
           updated_at: string
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           court_id: string
           created_at?: string
@@ -287,6 +408,7 @@ export type Database = {
           updated_at: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           covered?: boolean
@@ -346,6 +468,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -378,6 +501,7 @@ export type Database = {
           updated_at: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           access_token_enc: string
           created_at?: string
@@ -416,18 +540,19 @@ export type Database = {
           created_at: string
           id: string
           next_attempt_at: string
-          payload: Json
+          payload: NonNullable<Json>
           status: Database["public"]["Enums"]["notification_status"]
           type: string
           updated_at: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
           id?: string
           next_attempt_at?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           status?: Database["public"]["Enums"]["notification_status"]
           type: string
           updated_at?: string
@@ -438,7 +563,7 @@ export type Database = {
           created_at?: string
           id?: string
           next_attempt_at?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           status?: Database["public"]["Enums"]["notification_status"]
           type?: string
           updated_at?: string
@@ -464,11 +589,12 @@ export type Database = {
           mp_order_id: string | null
           mp_payment_id: string
           platform_fee: number
-          raw: Json
+          raw: NonNullable<Json>
           status: string
           type: Database["public"]["Enums"]["payment_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           booking_id: string
@@ -478,7 +604,7 @@ export type Database = {
           mp_order_id?: string | null
           mp_payment_id: string
           platform_fee?: number
-          raw?: Json
+          raw?: NonNullable<Json>
           status: string
           type: Database["public"]["Enums"]["payment_type"]
           updated_at?: string
@@ -492,7 +618,7 @@ export type Database = {
           mp_order_id?: string | null
           mp_payment_id?: string
           platform_fee?: number
-          raw?: Json
+          raw?: NonNullable<Json>
           status?: string
           type?: Database["public"]["Enums"]["payment_type"]
           updated_at?: string
@@ -507,6 +633,77 @@ export type Database = {
           },
         ]
       }
+      products: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          id: string
+          low_at: number
+          name: string
+          photo_path: string | null
+          price: number
+          show_in_app: boolean
+          stock: number | null
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          low_at?: number
+          name: string
+          photo_path?: string | null
+          price: number
+          show_in_app?: boolean
+          stock?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          venue_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          low_at?: number
+          name?: string
+          photo_path?: string | null
+          price?: number
+          show_in_app?: boolean
+          stock?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -514,6 +711,7 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -538,6 +736,7 @@ export type Database = {
           profile_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -566,6 +765,76 @@ export type Database = {
           },
         ]
       }
+      ranking_players: {
+        Row: {
+          category: number
+          created_at: string
+          id: string
+          name: string
+          points: number
+          rama: string
+          updated_at: string
+          updated_by: string | null
+          venue_id: string
+          wins: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          category: number
+          created_at?: string
+          id?: string
+          name: string
+          points?: number
+          rama: string
+          updated_at?: string
+          updated_by?: string | null
+          venue_id: string
+          wins?: NonNullable<Json>
+        }
+        Update: {
+          category?: number
+          created_at?: string
+          id?: string
+          name?: string
+          points?: number
+          rama?: string
+          updated_at?: string
+          updated_by?: string | null
+          venue_id?: string
+          wins?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ranking_players_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rate_limit_hits: {
+        Row: {
+          bucket: string
+          hits: number
+          key_hash: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          hits?: number
+          key_hash: string
+          window_start: string
+        }
+        Update: {
+          bucket?: string
+          hits?: number
+          key_hash?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       recurring_bookings: {
         Row: {
           active: boolean
@@ -578,6 +847,7 @@ export type Database = {
           updated_at: string
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           court_id: string
@@ -610,6 +880,124 @@ export type Database = {
           },
         ]
       }
+      sale_items: {
+        Row: {
+          id: string
+          name: string
+          product_id: string | null
+          qty: number
+          sale_id: string
+          unit_price: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          name: string
+          product_id?: string | null
+          qty: number
+          sale_id: string
+          unit_price: number
+        }
+        Update: {
+          id?: string
+          name?: string
+          product_id?: string | null
+          qty?: number
+          sale_id?: string
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_items_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sales: {
+        Row: {
+          booking_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          method: string
+          paid_at: string | null
+          paid_method: string | null
+          source: string
+          total: number
+          venue_id: string
+          voided_at: string | null
+          voided_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          method: string
+          paid_at?: string | null
+          paid_method?: string | null
+          source: string
+          total: number
+          venue_id: string
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          booking_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          method?: string
+          paid_at?: string | null
+          paid_method?: string | null
+          source?: string
+          total?: number
+          venue_id?: string
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_voided_by_fkey"
+            columns: ["voided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sports: {
         Row: {
           created_at: string
@@ -619,6 +1007,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           default_slot_minutes: number
@@ -637,110 +1026,374 @@ export type Database = {
         }
         Relationships: []
       }
-      venues: {
+      stock_movements: {
         Row: {
-          address: string
-          allow_full_payment: boolean
-          allow_pay_at_venue: boolean
-          billing_hidden: boolean
-          cancel_limit_hours: number
-          club_slug: string | null
-          extras_payment?: string
-          cover_path: string | null
           created_at: string
-          deposit_required: boolean
-          deposit_type: Database["public"]["Enums"]["deposit_type"] | null
-          deposit_value: number | null
+          created_by: string | null
+          delta: number
           id: string
-          lat: number
-          lng: number
-          locality_id: string
-          logo_path: string | null
-          name: string
-          owner_id: string
-          payment_alias: string | null
-          payment_link: string | null
-          phone: string
-          refund_policy: Database["public"]["Enums"]["refund_policy"]
-          status: Database["public"]["Enums"]["venue_status"]
-          status_changed_at: string | null
-          status_reason: string | null
-          updated_at: string
-          whatsapp_template: string | null
+          product_id: string
+          reason: string
+          sale_id: string | null
+          stock_after: number | null
+          venue_id: string
         }
+        ComputedFields: never
         Insert: {
-          address: string
-          allow_full_payment?: boolean
-          allow_pay_at_venue?: boolean
-          billing_hidden?: boolean
-          cancel_limit_hours?: number
-          club_slug?: string | null
-          extras_payment?: string
-          cover_path?: string | null
           created_at?: string
-          deposit_required?: boolean
-          deposit_type?: Database["public"]["Enums"]["deposit_type"] | null
-          deposit_value?: number | null
+          created_by?: string | null
+          delta: number
           id?: string
-          lat: number
-          lng: number
-          locality_id: string
-          logo_path?: string | null
-          name: string
-          owner_id: string
-          payment_alias?: string | null
-          payment_link?: string | null
-          phone: string
-          refund_policy?: Database["public"]["Enums"]["refund_policy"]
-          status?: Database["public"]["Enums"]["venue_status"]
-          status_changed_at?: string | null
-          status_reason?: string | null
-          updated_at?: string
-          whatsapp_template?: string | null
+          product_id: string
+          reason: string
+          sale_id?: string | null
+          stock_after?: number | null
+          venue_id: string
         }
         Update: {
-          address?: string
-          allow_full_payment?: boolean
-          allow_pay_at_venue?: boolean
-          billing_hidden?: boolean
-          cancel_limit_hours?: number
-          club_slug?: string | null
-          extras_payment?: string
-          cover_path?: string | null
           created_at?: string
-          deposit_required?: boolean
-          deposit_type?: Database["public"]["Enums"]["deposit_type"] | null
-          deposit_value?: number | null
+          created_by?: string | null
+          delta?: number
           id?: string
-          lat?: number
-          lng?: number
-          locality_id?: string
-          logo_path?: string | null
-          name?: string
-          owner_id?: string
-          payment_alias?: string | null
-          payment_link?: string | null
-          phone?: string
-          refund_policy?: Database["public"]["Enums"]["refund_policy"]
-          status?: Database["public"]["Enums"]["venue_status"]
-          status_changed_at?: string | null
-          status_reason?: string | null
-          updated_at?: string
-          whatsapp_template?: string | null
+          product_id?: string
+          reason?: string
+          sale_id?: string | null
+          stock_after?: number | null
+          venue_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "venues_locality_id_fkey"
-            columns: ["locality_id"]
+            foreignKeyName: "stock_movements_created_by_fkey"
+            columns: ["created_by"]
             isOneToOne: false
-            referencedRelation: "localities"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "venues_owner_id_fkey"
-            columns: ["owner_id"]
+            foreignKeyName: "stock_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscription_payments: {
+        Row: {
+          amount_ars: number
+          covered_from: string | null
+          covered_until: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          months: number
+          mp_payment_id: string | null
+          note: string | null
+          raw: Json | null
+          status: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_ars?: number
+          covered_from?: string | null
+          covered_until?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          months?: number
+          mp_payment_id?: string | null
+          note?: string | null
+          raw?: Json | null
+          status: string
+          venue_id: string
+        }
+        Update: {
+          amount_ars?: number
+          covered_from?: string | null
+          covered_until?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          months?: number
+          mp_payment_id?: string | null
+          note?: string | null
+          raw?: Json | null
+          status?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_payments_created_by_fkey"
+            columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tournament_teams: {
+        Row: {
+          category: number
+          created_at: string
+          created_by: string | null
+          id: string
+          paid_amount: number | null
+          paid_at: string | null
+          paid_by: string | null
+          paid_method: string | null
+          phone: string
+          player1: string
+          player2: string
+          removed_at: string | null
+          removed_by: string | null
+          tournament_id: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          paid_amount?: number | null
+          paid_at?: string | null
+          paid_by?: string | null
+          paid_method?: string | null
+          phone: string
+          player1: string
+          player2: string
+          removed_at?: string | null
+          removed_by?: string | null
+          tournament_id: string
+          venue_id: string
+        }
+        Update: {
+          category?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          paid_amount?: number | null
+          paid_at?: string | null
+          paid_by?: string | null
+          paid_method?: string | null
+          phone?: string
+          player1?: string
+          player2?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          tournament_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tournament_teams_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tournament_teams_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tournaments: {
+        Row: {
+          capacity: number
+          cat_max: number
+          cat_min: number
+          closed: boolean
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          end_date: string
+          flyer_path: string | null
+          id: string
+          name: string
+          price: number
+          rama: string
+          start_date: string
+          updated_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          capacity: number
+          cat_max: number
+          cat_min: number
+          closed?: boolean
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          end_date: string
+          flyer_path?: string | null
+          id?: string
+          name: string
+          price?: number
+          rama: string
+          start_date: string
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          capacity?: number
+          cat_max?: number
+          cat_min?: number
+          closed?: boolean
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          end_date?: string
+          flyer_path?: string | null
+          id?: string
+          name?: string
+          price?: number
+          rama?: string
+          start_date?: string
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tournaments_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      venue_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          email: string
+          id: string
+          invited_by: string | null
+          revoked_at: string | null
+          role: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          invited_by?: string | null
+          revoked_at?: string | null
+          role?: string
+          venue_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          invited_by?: string | null
+          revoked_at?: string | null
+          role?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_invites_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venue_invites_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venue_invites_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      venue_members: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          profile_id: string
+          role: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          profile_id: string
+          role: string
+          venue_id: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          profile_id?: string
+          role?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_members_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venue_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venue_members_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
             referencedColumns: ["id"]
           },
         ]
@@ -764,6 +1417,7 @@ export type Database = {
           updated_at: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_reason?: string | null
           cancelled_at?: string | null
@@ -810,292 +1464,130 @@ export type Database = {
           },
         ]
       }
-      subscription_payments: {
+      venues: {
         Row: {
-          amount_ars: number
-          covered_from: string | null
-          covered_until: string | null
+          address: string
+          allow_full_payment: boolean
+          allow_pay_at_venue: boolean
+          billing_hidden: boolean
+          cancel_limit_hours: number
+          club_slug: string | null
+          cover_path: string | null
           created_at: string
-          created_by: string | null
+          deposit_required: boolean
+          deposit_type: Database["public"]["Enums"]["deposit_type"] | null
+          deposit_value: number | null
+          extras_payment: string
           id: string
-          kind: string
-          months: number
-          mp_payment_id: string | null
-          note: string | null
-          raw: Json | null
-          status: string
-          venue_id: string
+          lat: number
+          lng: number
+          locality_id: string
+          logo_path: string | null
+          name: string
+          owner_id: string
+          payment_alias: string | null
+          payment_link: string | null
+          phone: string
+          refund_policy: Database["public"]["Enums"]["refund_policy"]
+          status: Database["public"]["Enums"]["venue_status"]
+          status_changed_at: string | null
+          status_reason: string | null
+          updated_at: string
+          whatsapp_template: string | null
         }
+        ComputedFields: never
         Insert: {
-          amount_ars?: number
-          covered_from?: string | null
-          covered_until?: string | null
+          address: string
+          allow_full_payment?: boolean
+          allow_pay_at_venue?: boolean
+          billing_hidden?: boolean
+          cancel_limit_hours?: number
+          club_slug?: string | null
+          cover_path?: string | null
           created_at?: string
-          created_by?: string | null
+          deposit_required?: boolean
+          deposit_type?: Database["public"]["Enums"]["deposit_type"] | null
+          deposit_value?: number | null
+          extras_payment?: string
           id?: string
-          kind: string
-          months?: number
-          mp_payment_id?: string | null
-          note?: string | null
-          raw?: Json | null
-          status: string
-          venue_id: string
+          lat: number
+          lng: number
+          locality_id: string
+          logo_path?: string | null
+          name: string
+          owner_id: string
+          payment_alias?: string | null
+          payment_link?: string | null
+          phone: string
+          refund_policy?: Database["public"]["Enums"]["refund_policy"]
+          status?: Database["public"]["Enums"]["venue_status"]
+          status_changed_at?: string | null
+          status_reason?: string | null
+          updated_at?: string
+          whatsapp_template?: string | null
         }
         Update: {
-          amount_ars?: number
-          covered_from?: string | null
-          covered_until?: string | null
+          address?: string
+          allow_full_payment?: boolean
+          allow_pay_at_venue?: boolean
+          billing_hidden?: boolean
+          cancel_limit_hours?: number
+          club_slug?: string | null
+          cover_path?: string | null
           created_at?: string
-          created_by?: string | null
+          deposit_required?: boolean
+          deposit_type?: Database["public"]["Enums"]["deposit_type"] | null
+          deposit_value?: number | null
+          extras_payment?: string
           id?: string
-          kind?: string
-          months?: number
-          mp_payment_id?: string | null
-          note?: string | null
-          raw?: Json | null
-          status?: string
-          venue_id?: string
+          lat?: number
+          lng?: number
+          locality_id?: string
+          logo_path?: string | null
+          name?: string
+          owner_id?: string
+          payment_alias?: string | null
+          payment_link?: string | null
+          phone?: string
+          refund_policy?: Database["public"]["Enums"]["refund_policy"]
+          status?: Database["public"]["Enums"]["venue_status"]
+          status_changed_at?: string | null
+          status_reason?: string | null
+          updated_at?: string
+          whatsapp_template?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "subscription_payments_venue_id_fkey"
-            columns: ["venue_id"]
+            foreignKeyName: "venues_locality_id_fkey"
+            columns: ["locality_id"]
             isOneToOne: false
-            referencedRelation: "venues"
+            referencedRelation: "localities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venues_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
-      }
-      venue_members: {
-        Row: {
-          venue_id: string
-          profile_id: string
-          role: string
-          added_by: string | null
-          created_at: string
-        }
-        Insert: {
-          venue_id?: string
-          profile_id?: string
-          role?: string
-          added_by?: string | null
-          created_at?: string
-        }
-        Update: {
-          venue_id?: string
-          profile_id?: string
-          role?: string
-          added_by?: string | null
-          created_at?: string
-        }
-        Relationships: []
-      }
-      venue_invites: {
-        Row: {
-          id: string
-          venue_id: string
-          email: string
-          role: string
-          invited_by: string | null
-          created_at: string
-          accepted_at: string | null
-          accepted_by: string | null
-          revoked_at: string | null
-        }
-        Insert: {
-          id?: string
-          venue_id?: string
-          email?: string
-          role?: string
-          invited_by?: string | null
-          created_at?: string
-          accepted_at?: string | null
-          accepted_by?: string | null
-          revoked_at?: string | null
-        }
-        Update: {
-          id?: string
-          venue_id?: string
-          email?: string
-          role?: string
-          invited_by?: string | null
-          created_at?: string
-          accepted_at?: string | null
-          accepted_by?: string | null
-          revoked_at?: string | null
-        }
-        Relationships: []
-      }
-      products: {
-        Row: {
-          id: string
-          venue_id: string
-          name: string
-          price: number
-          stock: number | null
-          low_at: number
-          photo_path: string | null
-          show_in_app: boolean
-          deleted_at: string | null
-          created_by: string | null
-          created_at: string
-          updated_by: string | null
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          venue_id?: string
-          name?: string
-          price?: number
-          stock?: number | null
-          low_at?: number
-          photo_path?: string | null
-          show_in_app?: boolean
-          deleted_at?: string | null
-          created_by?: string | null
-          created_at?: string
-          updated_by?: string | null
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          venue_id?: string
-          name?: string
-          price?: number
-          stock?: number | null
-          low_at?: number
-          photo_path?: string | null
-          show_in_app?: boolean
-          deleted_at?: string | null
-          created_by?: string | null
-          created_at?: string
-          updated_by?: string | null
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      sales: {
-        Row: {
-          id: string
-          venue_id: string
-          source: string
-          method: string
-          booking_id: string | null
-          total: number
-          paid_at: string | null
-          paid_method: string | null
-          created_by: string | null
-          created_at: string
-          voided_at: string | null
-          voided_by: string | null
-        }
-        Insert: {
-          id?: string
-          venue_id?: string
-          source?: string
-          method?: string
-          booking_id?: string | null
-          total?: number
-          paid_at?: string | null
-          paid_method?: string | null
-          created_by?: string | null
-          created_at?: string
-          voided_at?: string | null
-          voided_by?: string | null
-        }
-        Update: {
-          id?: string
-          venue_id?: string
-          source?: string
-          method?: string
-          booking_id?: string | null
-          total?: number
-          paid_at?: string | null
-          paid_method?: string | null
-          created_by?: string | null
-          created_at?: string
-          voided_at?: string | null
-          voided_by?: string | null
-        }
-        Relationships: [{ foreignKeyName: "sales_booking_id_fkey"; columns: ["booking_id"]; isOneToOne: false; referencedRelation: "bookings"; referencedColumns: ["id"] }]
-      }
-      sale_items: {
-        Row: {
-          id: string
-          sale_id: string
-          product_id: string | null
-          name: string
-          unit_price: number
-          qty: number
-        }
-        Insert: {
-          id?: string
-          sale_id?: string
-          product_id?: string | null
-          name?: string
-          unit_price?: number
-          qty?: number
-        }
-        Update: {
-          id?: string
-          sale_id?: string
-          product_id?: string | null
-          name?: string
-          unit_price?: number
-          qty?: number
-        }
-        Relationships: [{ foreignKeyName: "sale_items_sale_id_fkey"; columns: ["sale_id"]; isOneToOne: false; referencedRelation: "sales"; referencedColumns: ["id"] }]
-      }
-      stock_movements: {
-        Row: {
-          id: string
-          venue_id: string
-          product_id: string
-          delta: number
-          stock_after: number | null
-          reason: string
-          sale_id: string | null
-          created_by: string | null
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          venue_id?: string
-          product_id?: string
-          delta?: number
-          stock_after?: number | null
-          reason?: string
-          sale_id?: string | null
-          created_by?: string | null
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          venue_id?: string
-          product_id?: string
-          delta?: number
-          stock_after?: number | null
-          reason?: string
-          sale_id?: string | null
-          created_by?: string | null
-          created_at?: string
-        }
-        Relationships: []
       }
       webhook_events: {
         Row: {
           event_id: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at: string
           provider: string
           received_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           event_id: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string
           provider: string
           received_at?: string
@@ -1104,7 +1596,7 @@ export type Database = {
         Update: {
           event_id?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string
           provider?: string
           received_at?: string
@@ -1117,14 +1609,42 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _class_clear_blocks: { Args: { p_class_id: string | null }; Returns: undefined }
+      _class_fill_blocks: { Args: { p_class_id: string | null }; Returns: Json }
+      _sale_create: {
+        Args: {
+          p_booking_id: string | null
+          p_items: Json | null
+          p_method: string | null
+          p_only_app: boolean | null
+          p_source: string | null
+          p_venue_id: string | null
+        }
+        Returns: Json
+      }
+      _subscription_sync_hidden: {
+        Args: { p_venue_id: string | null }
+        Returns: undefined
+      }
+      _tournament_add_team: {
+        Args: {
+          p_category: number | null
+          p_created_by: string | null
+          p_phone: string | null
+          p_player1: string | null
+          p_player2: string | null
+          p_tournament_id: string | null
+        }
+        Returns: Json
+      }
       _validate_booking_slot: {
         Args: {
-          p_court_id: string
-          p_customer_name: string
-          p_customer_phone: string
-          p_end: string
-          p_start: string
-          p_venue_id: string
+          p_court_id: string | null
+          p_customer_name: string | null
+          p_customer_phone: string | null
+          p_end: string | null
+          p_start: string | null
+          p_venue_id: string | null
         }
         Returns: {
           error_code: string
@@ -1138,142 +1658,343 @@ export type Database = {
           r_deposit_required: boolean
         }[]
       }
+      accept_my_invites: { Args: Record<PropertyKey, never>; Returns: number }
       auth_role: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      booking_add_extras: {
+        Args: { p_booking_id: string | null; p_items: Json | null }
+        Returns: Json
+      }
       cancel_booking_by_token: {
-        Args: { p_cancel_token: string }
+        Args: { p_cancel_token: string | null }
+        Returns: Json
+      }
+      club_slug_reserved: { Args: { p_slug: string | null }; Returns: boolean }
+      confirm_order_payment: {
+        Args: {
+          p_amount: number | null
+          p_booking_id: string | null
+          p_mp_order_id: string | null
+          p_mp_payment_id: string | null
+          p_raw?: Json | null
+        }
         Returns: Json
       }
       create_booking: {
         Args: {
-          p_court_id: string
-          p_customer_name: string
-          p_customer_phone: string
-          p_end: string
-          p_start: string
-          p_venue_id: string
+          p_court_id: string | null
+          p_customer_name: string | null
+          p_customer_phone: string | null
+          p_end: string | null
+          p_start: string | null
+          p_venue_id: string | null
         }
         Returns: Json
       }
       create_booking_hold: {
         Args: {
-          p_court_id: string
-          p_customer_name: string
-          p_customer_phone: string
-          p_end: string
-          p_payment_type: string
-          p_start: string
-          p_venue_id: string
+          p_court_id: string | null
+          p_customer_name: string | null
+          p_customer_phone: string | null
+          p_end: string | null
+          p_payment_type: string | null
+          p_start: string | null
+          p_venue_id: string | null
         }
         Returns: Json
       }
-      is_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
-      superadmin_venues: {
-        Args: { p_status?: string | null }
-        Returns: {
-          id: string
-          name: string
-          status: string
-          status_reason: string | null
-          status_changed_at: string | null
-          owner_id: string
-          owner_email: string | null
-          phone: string
-          locality_name: string | null
-          created_at: string
-          mp_connected: boolean
-          courts_count: number
-        }[]
-      }
-      subscription_set_preapproval: {
-        Args: { p_venue_id: string; p_preapproval_id: string; p_mp_status: string }
-        Returns: Json
-      }
-      subscription_record_mp_payment: {
-        Args: { p_venue_id: string; p_mp_payment_id: string; p_status: string; p_amount: number; p_raw?: Json | null }
-        Returns: Json
-      }
-      subscription_mark_refunded: {
-        Args: { p_mp_payment_id: string; p_raw?: Json | null }
-        Returns: Json
-      }
-      owner_cancel_subscription: { Args: { p_venue_id: string }; Returns: Json }
-      owner_withdraw_subscription: { Args: { p_venue_id: string }; Returns: Json }
-      superadmin_subscriptions: {
+      expire_stale_holds: {
         Args: Record<PropertyKey, never>
-        Returns: {
-          venue_id: string
-          status: string
-          price_ars: number
-          trial_ends_at: string
-          paid_until: string
-          grace_ends_at: string | null
-          billing_hidden: boolean
-          mp_subscribed: boolean | null
-          last_payment_at: string | null
-        }[]
+        Returns: undefined
       }
-      superadmin_subscription_credit: {
-        Args: { p_venue_id: string; p_kind: string; p_months: number; p_amount?: number; p_note?: string | null }
-        Returns: Json
-      }
-      superadmin_subscription_set_price: {
-        Args: { p_venue_id: string; p_price: number }
-        Returns: Json
-      }
-      superadmin_summary: { Args: Record<PropertyKey, never>; Returns: Json }
-      superadmin_set_venue_status: {
-        Args: { p_venue_id: string; p_action: string; p_reason?: string | null }
-        Returns: Json
-      }
-      rate_limit_hit: {
-        Args: {
-          p_bucket: string
-          p_key_hash: string
-          p_max: number
-          p_window_seconds: number
-        }
-        Returns: boolean
-      }
-      confirm_order_payment: {
-        Args: {
-          p_booking_id: string
-          p_mp_order_id: string
-          p_mp_payment_id: string
-          p_amount: number
-          p_raw?: Json
-        }
-        Returns: Json
-      }
-      // 032: equipo, stock y caja
-      is_venue_member: { Args: { p_venue_id: string }; Returns: boolean }
-      is_venue_owner: { Args: { p_venue_id: string }; Returns: boolean }
-      accept_my_invites: { Args: never; Returns: number }
-      panel_team: { Args: { p_venue_id: string }; Returns: Json }
-      panel_member_names: { Args: { p_venue_id: string }; Returns: { profile_id: string; name: string }[] }
-      panel_invite_member: { Args: { p_venue_id: string; p_email: string }; Returns: Json }
-      panel_revoke_invite: { Args: { p_invite_id: string }; Returns: Json }
-      panel_remove_member: { Args: { p_venue_id: string; p_profile_id: string }; Returns: Json }
-      panel_save_product: {
-        Args: { p_venue_id: string; p_product_id: string | null; p_name: string; p_price: number; p_stock: number | null; p_show_in_app: boolean; p_photo_path?: string | null; p_keep_photo?: boolean }
-        Returns: Json
-      }
-      panel_delete_product: { Args: { p_venue_id: string; p_product_id: string }; Returns: Json }
-      panel_restore_product: { Args: { p_venue_id: string; p_product_id: string }; Returns: Json }
-      panel_sell: { Args: { p_venue_id: string; p_items: Json; p_method: string; p_booking_id?: string | null }; Returns: Json }
-      panel_undo_sale: { Args: { p_sale_id: string }; Returns: Json }
-      booking_add_extras: { Args: { p_booking_id: string; p_items: Json }; Returns: Json }
-      expire_stale_holds: { Args: never; Returns: undefined }
-      get_booking_by_token: { Args: { p_cancel_token: string }; Returns: Json }
+      get_booking_by_token: { Args: { p_cancel_token: string | null }; Returns: Json }
       get_court_availability: {
-        Args: { p_court_id: string; p_from: string; p_to: string }
+        Args: { p_court_id: string | null; p_from: string | null; p_to: string | null }
         Returns: {
           period: unknown
         }[]
       }
-      push_send_cron: { Args: never; Returns: undefined }
+      is_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_venue_member: { Args: { p_venue_id: string | null }; Returns: boolean }
+      is_venue_owner: { Args: { p_venue_id: string | null }; Returns: boolean }
+      owner_cancel_subscription: { Args: { p_venue_id: string | null }; Returns: Json }
+      owner_withdraw_subscription: {
+        Args: { p_venue_id: string | null }
+        Returns: Json
+      }
+      panel_add_team: {
+        Args: {
+          p_category: number | null
+          p_phone: string | null
+          p_player1: string | null
+          p_player2: string | null
+          p_tournament_id: string | null
+        }
+        Returns: Json
+      }
+      panel_cancel_booking: {
+        Args: { p_booking_id: string | null; p_venue_id: string | null }
+        Returns: Json
+      }
+      panel_class_taken: {
+        Args: { p_delta: number | null; p_id: string | null }
+        Returns: Json
+      }
+      panel_class_topup: { Args: { p_venue_id: string | null }; Returns: Json }
+      panel_close_tournament: {
+        Args: { p_closed: boolean | null; p_id: string | null }
+        Returns: Json
+      }
+      panel_create_block: {
+        Args: {
+          p_court_id: string | null
+          p_end: string | null
+          p_note: string | null
+          p_start: string | null
+          p_venue_id: string | null
+        }
+        Returns: Json
+      }
+      panel_create_booking: {
+        Args: {
+          p_court_id: string | null
+          p_customer_name: string | null
+          p_customer_phone: string | null
+          p_end: string | null
+          p_start: string | null
+          p_venue_id: string | null
+        }
+        Returns: Json
+      }
+      panel_delete_class: { Args: { p_id: string | null }; Returns: Json }
+      panel_delete_product: {
+        Args: { p_product_id: string | null; p_venue_id: string | null }
+        Returns: Json
+      }
+      panel_delete_ranking_player: { Args: { p_id: string | null }; Returns: Json }
+      panel_delete_tournament: { Args: { p_id: string | null }; Returns: Json }
+      panel_invite_member: {
+        Args: { p_email: string | null; p_venue_id: string | null }
+        Returns: Json
+      }
+      panel_mark_no_show: {
+        Args: { p_booking_id: string | null; p_venue_id: string | null }
+        Returns: Json
+      }
+      panel_mark_paid: {
+        Args: { p_booking_id: string | null; p_method?: string | null; p_venue_id: string | null }
+        Returns: Json
+      }
+      panel_member_names: {
+        Args: { p_venue_id: string | null }
+        Returns: {
+          name: string
+          profile_id: string
+        }[]
+      }
+      panel_move_team: {
+        Args: {
+          p_category: number | null
+          p_remove?: boolean | null
+          p_target?: string | null
+          p_team_id: string | null
+        }
+        Returns: Json
+      }
+      panel_remove_member: {
+        Args: { p_profile_id: string | null; p_venue_id: string | null }
+        Returns: Json
+      }
+      panel_remove_team: { Args: { p_team_id: string | null }; Returns: Json }
+      panel_restore_product: {
+        Args: { p_product_id: string | null; p_venue_id: string | null }
+        Returns: Json
+      }
+      panel_revoke_invite: { Args: { p_invite_id: string | null }; Returns: Json }
+      panel_save_class: {
+        Args: {
+          p_capacity: number | null
+          p_coach_name: string | null
+          p_coach_phone: string | null
+          p_court_id: string | null
+          p_days: number[] | null
+          p_end_time: string | null
+          p_id: string | null
+          p_name: string | null
+          p_price: number | null
+          p_start_time: string | null
+          p_taken: number | null
+          p_venue_id: string | null
+        }
+        Returns: Json
+      }
+      panel_save_product: {
+        Args: {
+          p_keep_photo?: boolean | null
+          p_name: string | null
+          p_photo_path?: string | null
+          p_price: number | null
+          p_product_id: string | null
+          p_show_in_app: boolean | null
+          p_stock: number | null
+          p_venue_id: string | null
+        }
+        Returns: Json
+      }
+      panel_save_ranking_player: {
+        Args: {
+          p_category: number | null
+          p_id: string | null
+          p_name: string | null
+          p_points: number | null
+          p_rama: string | null
+          p_venue_id: string | null
+          p_wins: Json | null
+        }
+        Returns: Json
+      }
+      panel_save_tournament: {
+        Args: {
+          p_capacity: number | null
+          p_cat_max: number | null
+          p_cat_min: number | null
+          p_end_date: string | null
+          p_flyer_path?: string | null
+          p_id: string | null
+          p_keep_flyer?: boolean | null
+          p_name: string | null
+          p_price: number | null
+          p_rama: string | null
+          p_start_date: string | null
+          p_venue_id: string | null
+        }
+        Returns: Json
+      }
+      panel_sell: {
+        Args: {
+          p_booking_id?: string | null
+          p_items: Json | null
+          p_method: string | null
+          p_venue_id: string | null
+        }
+        Returns: Json
+      }
+      panel_team: { Args: { p_venue_id: string | null }; Returns: Json }
+      panel_team_paid: {
+        Args: { p_method?: string | null; p_paid: boolean | null; p_team_id: string | null }
+        Returns: Json
+      }
+      panel_undo_sale: { Args: { p_sale_id: string | null }; Returns: Json }
+      purge_rate_limit_hits: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      push_send_cron: { Args: Record<PropertyKey, never>; Returns: undefined }
+      rate_limit_hit: {
+        Args: {
+          p_bucket: string | null
+          p_key_hash: string | null
+          p_max: number | null
+          p_window_seconds: number | null
+        }
+        Returns: boolean
+      }
+      refund_retry_cron: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      subscription_mark_refunded: {
+        Args: { p_mp_payment_id: string | null; p_raw?: Json | null }
+        Returns: Json
+      }
+      subscription_record_mp_payment: {
+        Args: {
+          p_amount: number | null
+          p_mp_payment_id: string | null
+          p_raw?: Json | null
+          p_status: string | null
+          p_venue_id: string | null
+        }
+        Returns: Json
+      }
+      subscription_set_preapproval: {
+        Args: {
+          p_mp_status: string | null
+          p_preapproval_id: string | null
+          p_venue_id: string | null
+        }
+        Returns: Json
+      }
+      subscription_tick: { Args: Record<PropertyKey, never>; Returns: Json }
+      superadmin_set_venue_status: {
+        Args: { p_action: string | null; p_reason?: string | null; p_venue_id: string | null }
+        Returns: Json
+      }
+      superadmin_subscription_credit: {
+        Args: {
+          p_amount?: number | null
+          p_kind: string | null
+          p_months: number | null
+          p_note?: string | null
+          p_venue_id: string | null
+        }
+        Returns: Json
+      }
+      superadmin_subscription_set_price: {
+        Args: { p_price: number | null; p_venue_id: string | null }
+        Returns: Json
+      }
+      superadmin_subscriptions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          billing_hidden: boolean
+          grace_ends_at: string
+          last_payment_at: string
+          mp_subscribed: boolean
+          paid_until: string
+          price_ars: number
+          status: string
+          trial_ends_at: string
+          venue_id: string
+        }[]
+      }
+      superadmin_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      superadmin_venues: {
+        Args: { p_status?: string | null }
+        Returns: {
+          courts_count: number
+          created_at: string
+          id: string
+          locality_name: string
+          mp_connected: boolean
+          name: string
+          owner_email: string
+          owner_id: string
+          phone: string
+          status: string
+          status_changed_at: string
+          status_reason: string
+        }[]
+      }
+      tournament_register: {
+        Args: {
+          p_category: number | null
+          p_phone: string | null
+          p_player1: string | null
+          p_player2: string | null
+          p_tournament_id: string | null
+        }
+        Returns: Json
+      }
+      tournament_spots: {
+        Args: { p_ids: string[] | null }
+        Returns: {
+          taken: number
+          tournament_id: string
+        }[]
+      }
     }
     Enums: {
       booking_kind: "booking" | "block"
@@ -1290,7 +2011,12 @@ export type Database = {
       payment_status: "unpaid" | "deposit_paid" | "paid" | "refunded"
       payment_type: "deposit" | "full"
       refund_policy: "full" | "none"
-      subscription_status: "trial" | "active" | "grace" | "expired" | "cancelled"
+      subscription_status:
+        | "trial"
+        | "active"
+        | "grace"
+        | "expired"
+        | "cancelled"
       user_role: "owner" | "superadmin"
       venue_status: "pending" | "approved" | "suspended" | "rejected"
     }

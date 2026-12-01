@@ -80,9 +80,9 @@ test("en la compu la barra va a la izquierda: Agenda, Stock, Torneos, Caja y lo 
   await expect(side.getByRole("link", { name: "Caja", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
-test("Torneos: Próximamente", async ({ page }) => {
+test("Torneos abre su sección (sin la 033: Próximamente; ver torneos.spec)", async ({ page }) => {
   await page.goto(`${PANEL}/torneos`);
-  await expect(page.getByTestId("torneos")).toContainText("Próximamente");
+  await expect(page.getByTestId("torneos")).toBeVisible();
 });
 
 test("Cobros y suscripción tiene Mercado Pago, señas y cancelaciones; Mi complejo ya no", async ({ page }) => {
@@ -193,7 +193,11 @@ test("caja: la venta entra a Kiosco con quién la cargó, y se descarga el Excel
   await page.goto(`${PANEL}/stock`);
   const paleta = page.getByTestId("producto").filter({ hasText: "E2E Paleta" });
   await paleta.getByTestId("vender").click();
-  await page.getByTestId("forma-de-pago").selectOption("transferencia");
+  // Forma de pago: tres botones a la vista
+  await expect(page.getByTestId("forma-de-pago").getByRole("radio")).toHaveText(["Efectivo", "Transferencia", "A la cuenta"]);
+  await expect(page.getByTestId("pago-efectivo")).toHaveAttribute("aria-checked", "true");
+  await page.getByTestId("pago-transferencia").click();
+  await expect(page.getByTestId("pago-transferencia")).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("cobrar").click();
   await expect(page.getByTestId("aviso-deshacer")).toContainText("Cobrado $3.000");
 
@@ -229,6 +233,9 @@ test("equipo: invitar por mail, avisar y cancelar la invitación", async ({ page
   await page.goto(`${PANEL}/equipo`);
   const inv = page.getByTestId("invitacion").filter({ hasText: INVITE });
   await expect(inv).toContainText("Pendiente");
+  // El mail completo, en su propio renglón (sin "…")
+  await expect(inv.getByTestId("invitacion-mail")).toHaveText(INVITE);
+  expect(await inv.getByTestId("invitacion-mail").evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   await inv.getByTestId("cancelar-invitacion").click();
   await expect(page.getByTestId("invitacion").filter({ hasText: INVITE })).toHaveCount(0);
 });

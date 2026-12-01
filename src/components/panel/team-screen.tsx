@@ -68,20 +68,23 @@ export default function TeamScreen({ venueId, venueName, me, members, invites, l
           </li>
         ))}
         {invites.map((i) => (
-          <li key={i.id} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0" data-testid="invitacion">
+          <li key={i.id} className="flex gap-3 border-b border-line px-4 py-3 last:border-b-0" data-testid="invitacion">
             <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-2 font-extrabold">
               {initials(i.email.split('@')[0])}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-extrabold">{i.email}</span>
-              <span className="block text-xs text-ink-muted">Invitación enviada · {hace(i.created_at, now)}</span>
+              {/* El mail completo en su propio renglón: si es largo, corta en varias líneas */}
+              <span className="block break-all font-extrabold" data-testid="invitacion-mail">{i.email}</span>
+              <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="rounded-full bg-warning-soft px-2.5 py-1 text-xs font-extrabold text-warning">Pendiente</span>
+                <span className="text-xs text-ink-muted">Enviada {hace(i.created_at, now)}</span>
+                <button type="button" disabled={pending} data-testid="cancelar-invitacion"
+                  onClick={() => run(() => revokeInviteAction(venueId, i.id), 'Invitación cancelada')}
+                  className="ml-auto min-h-11 shrink-0 rounded-full px-3 text-sm font-bold text-ink-muted underline underline-offset-4">
+                  Cancelar
+                </button>
+              </span>
             </span>
-            <span className="rounded-full bg-warning-soft px-2.5 py-1 text-xs font-extrabold text-warning">Pendiente</span>
-            <button type="button" disabled={pending} data-testid="cancelar-invitacion"
-              onClick={() => run(() => revokeInviteAction(venueId, i.id), 'Invitación cancelada')}
-              className="min-h-11 shrink-0 rounded-full px-3 text-sm font-bold text-ink-muted underline underline-offset-4">
-              Cancelar
-            </button>
           </li>
         ))}
       </ul>

@@ -53,9 +53,19 @@ export type CajaSale = {
   booking_id: string | null;
 };
 
+/** Inscripción de torneo cobrada (033): entra en la Caja como "Torneo". */
+export type CajaTorneo = {
+  id: string;
+  label: string;             // "Torneo de Verano · Pérez / Gómez"
+  paid_at: string;
+  paid_method: string | null;
+  paid_amount: number;
+  paid_by: string | null;
+};
+
 export type CajaRow = {
   at: string;               // ISO
-  kind: "cancha" | "kiosco";
+  kind: "cancha" | "kiosco" | "torneo";
   what: string;
   method: CajaMethod;
   methodLabel: string;
@@ -69,6 +79,8 @@ export type Caja = {
   canchasTurnos: number;     // turnos con plata en el rango
   kiosco: number;
   kioscoVentas: number;
+  torneos: number;
+  torneosInscripciones: number;
   byMethod: { method: CajaMethod; label: string; amount: number }[];
   faltaCobrar: number;
   faltaTurnos: number;       // turnos ya jugados con algo sin cobrar
@@ -96,6 +108,7 @@ export function buildCaja(input: {
   sales: CajaSale[];         // ventas del rango (cobradas o creadas) no anuladas
   names: Record<string, string>;
   me: string | null;
+  torneos?: CajaTorneo[];    // inscripciones cobradas en el rango (sin la 033, vacío)
 }): Caja {
   const { from, to, now, bookings, payments, sales, names, me } = input;
   const inRange = (iso: string | null) => !!iso && new Date(iso) >= from && new Date(iso) < to;
@@ -171,6 +184,16 @@ export function buildCaja(input: {
     }
   }
 
+  let torneos = 0, torneosInscripciones = 0;
+  for (const t of input.torneos ?? []) {
+    if (!inRange(t.paid_at) || !(t.paid_amount > 0)) continue;
+    const method = methodOf(t.paid_method);
+    rows.push({ at: t.paid_at, kind: "torneo", what: t.label, method, methodLabel: METHOD_LABEL[method],
+      who: who(t.paid_by), amount: t.paid_amount });
+    torneos += t.paid_amount;
+    torneosInscripciones += 1;
+  }
+
   rows.sort((a, b) => b.at.localeCompare(a.at));
   pending.sort((a, b) => a.at.localeCompare(b.at));
   const canchas = rows.filter((r) => r.kind === "cancha").reduce((s, r) => s + r.amount, 0);
@@ -180,11 +203,13 @@ export function buildCaja(input: {
     .filter((m) => m.amount > 0 || m.method !== "sin_dato");
 
   return {
-    total: canchas + kiosco,
+    total: canchas + kiosco + torneos,
     canchas,
     canchasTurnos: turnosConPlata.size,
     kiosco,
     kioscoVentas,
+    torneos,
+    torneosInscripciones,
     byMethod,
     faltaCobrar,
     faltaTurnos,

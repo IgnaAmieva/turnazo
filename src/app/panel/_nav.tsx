@@ -42,7 +42,7 @@ export default function PanelNav({
       >
         <ul className="grid grid-cols-5">
           {SECTIONS.map((s) => {
-            const active = section === s.key;
+            const active = section === s.key || (s.key === 'mas' && MORE_ITEMS.some((i) => i.key === section));
             return (
               <li key={s.key}>
                 <Link

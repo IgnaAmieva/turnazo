@@ -51,9 +51,13 @@ describe("palabras reservadas", () => {
     expect(clubSlugProblem("Padel Mates")).toBe("format");
   });
 
-  it("la lista es IGUAL a la de club_slug_reserved() en la migración 031", () => {
-    const sql = fs.readFileSync(path.join(ROOT, "supabase/migrations/031_club_link.sql"), "utf8");
-    const arr = sql.match(/ARRAY\[([\s\S]*?)\]/)?.[1] ?? "";
+  it("la lista es IGUAL a la de club_slug_reserved() en la última migración que la define (031, 033…)", () => {
+    const dir = path.join(ROOT, "supabase/migrations");
+    const last = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()
+      .filter((f) => fs.readFileSync(path.join(dir, f), "utf8").includes("FUNCTION public.club_slug_reserved")).pop()!;
+    const sql = fs.readFileSync(path.join(dir, last), "utf8");
+    const def = sql.slice(sql.lastIndexOf("FUNCTION public.club_slug_reserved"));
+    const arr = def.match(/ARRAY\[([\s\S]*?)\]/)?.[1] ?? "";
     const fromSql = [...arr.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
     expect(fromSql).toEqual([...CLUB_RESERVED].sort());
   });

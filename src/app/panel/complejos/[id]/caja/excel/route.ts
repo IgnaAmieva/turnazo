@@ -23,12 +23,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const rows: Cell[][] = [
     ["Fecha", "Hora", "Tipo", "Qué", "Cómo pagó", "Quién cargó", "Monto"],
     ...caja.rows.slice().reverse().map((r): Cell[] => [
-      local(r.at).slice(0, 10), local(r.at).slice(11, 16), r.kind === "cancha" ? "Cancha" : "Kiosco", r.what, r.methodLabel, r.who, r.amount,
+      local(r.at).slice(0, 10), local(r.at).slice(11, 16), r.kind === "cancha" ? "Cancha" : r.kind === "torneo" ? "Torneo" : "Kiosco", r.what, r.methodLabel, r.who, r.amount,
     ]),
     [],
     ["", "", "", "Total", "", "", caja.total],
     ["", "", "", "Canchas", "", "", caja.canchas],
     ["", "", "", "Kiosco", "", "", caja.kiosco],
+    ...(caja.torneos > 0 ? [["", "", "", "Torneos", "", "", caja.torneos] as Cell[]] : []),
     ...caja.byMethod.map((m): Cell[] => ["", "", "", m.label, "", "", m.amount]),
     ...(caja.faltaCobrar > 0
       ? [[], ["", "", "", "Falta cobrar", "", "", caja.faltaCobrar] as Cell[],

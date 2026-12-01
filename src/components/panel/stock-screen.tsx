@@ -18,6 +18,7 @@ import type { Product, OpenBooking } from '@/lib/supabase/stock-queries';
 
 type Method = 'efectivo' | 'transferencia' | 'cuenta';
 const METHOD_LABEL: Record<Method, string> = { efectivo: 'Efectivo', transferencia: 'Transferencia', cuenta: 'A la cuenta de un turno' };
+const METHOD_SHORT: Record<Method, string> = { efectivo: 'Efectivo', transferencia: 'Transferencia', cuenta: 'A la cuenta' };
 const UNDO_MS = 8000;
 
 export function isLow(p: Pick<Product, 'stock' | 'low_at'>) {
@@ -97,7 +98,7 @@ export default function StockScreen({ venueId, venueName, products, bookings }: 
   };
 
   return (
-    <div className="mx-auto max-w-2xl" data-testid="stock">
+    <div className={`mx-auto max-w-2xl ${count > 0 ? "pb-44 md:pb-0" : ""}`} data-testid="stock">
       <div className="mb-4 flex items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-xs text-ink-muted">{venueName}</p>
@@ -185,14 +186,17 @@ export default function StockScreen({ venueId, venueName, products, bookings }: 
         <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 border-t border-line bg-surface px-4 py-3 shadow-[0_-4px_16px_rgb(0_0_0/0.08)]
           md:sticky md:bottom-0 md:mt-4 md:rounded-2xl md:border" data-testid="cuenta">
           <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-3">
+            {/* Forma de pago: tres botones a la vista, sin desplegable */}
+            <div className="grid w-full grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1" role="radiogroup" aria-label="Forma de pago" data-testid="forma-de-pago">
+              {(Object.keys(METHOD_LABEL) as Method[]).map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={method === m} onClick={() => setMethod(m)} data-testid={`pago-${m}`}
+                  className={`min-h-11 rounded-xl px-1 text-sm font-extrabold leading-tight ${method === m ? 'bg-primary text-on-primary' : 'text-ink-muted'}`}>
+                  {METHOD_SHORT[m]}
+                </button>
+              ))}
+            </div>
             <div className="min-w-0 flex-1">
-              <label className="flex items-center gap-1 text-xs text-ink-muted">
-                <span>{count} producto{count !== 1 ? 's' : ''} ·</span>
-                <select value={method} onChange={(e) => setMethod(e.currentTarget.value as Method)} data-testid="forma-de-pago"
-                  className="min-h-9 rounded-lg bg-transparent font-bold text-ink focus:outline-2 focus:outline-primary">
-                  {(Object.keys(METHOD_LABEL) as Method[]).map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
-                </select>
-              </label>
+              <p className="text-xs text-ink-muted">{count} producto{count !== 1 ? 's' : ''} · {METHOD_LABEL[method]}</p>
               <p className="text-2xl font-extrabold" data-testid="total">{pesos(total)}</p>
             </div>
             <button type="button" onClick={charge} disabled={pending || (method === 'cuenta' && !bookingId)} data-testid="cobrar"

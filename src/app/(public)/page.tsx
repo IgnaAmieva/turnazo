@@ -6,6 +6,8 @@ import { getVenuesForList, listDaySlots, earliestFreeSlot, slotHref, type FreeSl
 import { dayWord, parseListDate } from "@/lib/list-day";
 import { parseWhen, whenParams } from "@/lib/franjas";
 import { formatTimeMendoza, todayInMendoza } from "@/lib/slots";
+import { getNextOpenTournament } from "@/lib/supabase/torneos-queries";
+import { TournamentNotice } from "@/components/torneos-public";
 import { CoverGreeting, RememberSearch } from "@/components/player-memory-ui";
 import { CourtLines, SportIcon } from "@/components/sport-art";
 import { ClubLogo } from "@/components/club-logo";
@@ -73,6 +75,9 @@ export default async function HomePage({ searchParams }: Props) {
     ? await Promise.all([listDaySlots(venues, today, chosen, now), earliestFreeSlot(venues, now)])
     : [{ date: today, rolled: false, slots: [] as FreeSlot[] }, null];
 
+  // Aviso al entrar: el torneo abierto más cercano (033; sin la 033, ninguno)
+  const nextTournament = await getNextOpenTournament(today);
+
   const explicit = params.localidad !== undefined || params.deporte !== undefined;
   const keep: Record<string, string> = {
     ...(fixedNow ? { _now: fixedNow } : {}), ...(chosen ? { fecha: chosen } : {}), ...whenParams(when),
@@ -84,6 +89,10 @@ export default async function HomePage({ searchParams }: Props) {
     <div className="max-w-lg mx-auto">
       {explicit && sport && (
         <RememberSearch localidad={{ slug: locality.slug, nombre: locality.name }} deporte={{ slug: sport.slug, nombre: sport.name }} />
+      )}
+
+      {nextTournament && (
+        <TournamentNotice t={nextTournament} href={`${nextTournament.venue_path}?fecha=${nextTournament.start_date}`} allHref="/torneos" />
       )}
 
       {/* Buscador, arriba de todo: por complejo, localidad o deporte */}

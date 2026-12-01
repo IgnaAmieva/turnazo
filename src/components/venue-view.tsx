@@ -13,6 +13,9 @@ import CourtCalendar from "@/components/court-calendar";
 import AvailabilityWatcher from "@/components/availability-watcher";
 import { BookingSheetProvider, type SheetSlot } from "@/components/booking-sheet";
 import { getAppProducts } from "@/lib/supabase/stock-queries";
+import { getClasses, getRanking, getVenueTournaments } from "@/lib/supabase/torneos-queries";
+import { ClassCard, Cup, PublicRanking, TournamentCard, TournamentNotice } from "@/components/torneos-public";
+import { hhmm, isoDow, tournamentDays } from "@/lib/torneos";
 import { RememberSearch } from "@/components/player-memory-ui";
 import { CourtLines } from "@/components/sport-art";
 import { MiniMapLink } from "@/components/mini-map";
@@ -70,12 +73,16 @@ export async function VenueView({ localitySlug: lSlug, sportSlug: sSlug, venueId
   // Nunca un día pasado: la fila de días arranca en "Hoy" y una fecha vieja abre hoy
   const date = fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && fecha > today ? fecha : today;
 
-  const [locality, sport, venue, appExtras] = await Promise.all([
+  const [locality, sport, venue, appExtras, tournaments, allClasses, ranking] = await Promise.all([
     getLocalityBySlug(lSlug),
     getSportBySlug(sSlug),
     getVenueWithCourts(venueId, sSlug),
     // "¿Sumás algo?" (032): sin la 032 vuelve vacío
     getAppProducts(venueId),
+    // Torneos, clases y ranking (033): sin la 033 vuelven vacíos
+    getVenueTournaments(venueId, today),
+    getClasses(venueId, true),
+    getRanking(venueId, true),
   ]);
 
   if (!locality || !sport || !venue) notFound();
@@ -142,11 +149,27 @@ export async function VenueView({ localitySlug: lSlug, sportSlug: sSlug, venueId
 
   const days: string[] = [];
   for (let d = today, i = 0; i < BOOKING_DAYS; i++, d = nextDate(d)) days.push(d);
+
+  // Torneos (dorado con copa) y entrenamientos (punto azul) en la fila de días
+  const tournamentByDay = new Map<string, typeof tournaments>();
+  for (const t of tournaments) {
+    for (const d of tournamentDays(t.start_date, t.end_date)) tournamentByDay.set(d, [...(tournamentByDay.get(d) ?? []), t]);
+  }
+  const courtIds = new Set(venue.courts.map((ct) => ct.id));
+  const classes = (allClasses ?? []).filter((k) => courtIds.has(k.court_id));
+  const classDows = new Set(classes.flatMap((k) => k.days));
+  const dayTournaments = tournamentByDay.get(date) ?? [];
+  const dayClasses = classes.filter((k) => k.days.includes(isoDow(date)));
   const q = (params: Record<string, string>) =>
     `${basePath}?${new URLSearchParams({ ...sportParam, ...params }).toString()}`;
 
   return (
     <div className="max-w-lg mx-auto pb-28" data-modo={club ? "club" : "normal"}>
+      {/* Modo club: el aviso al entrar es solo de los torneos de este complejo */}
+      {club && tournaments.find((t) => t.start_date >= today && !t.closed && t.taken < t.capacity) && (() => {
+        const t = tournaments.find((x) => x.start_date >= today && !x.closed && x.taken < x.capacity)!;
+        return <TournamentNotice t={{ ...t, venue_name: venue.name, venue_path: basePath }} href={q({ fecha: t.start_date })} allHref={q({ fecha: t.start_date })} />;
+      })()}
       {club ? (
         <ClubModeMarker />
       ) : (
@@ -251,11 +274,13 @@ export async function VenueView({ localitySlug: lSlug, sportSlug: sSlug, venueId
       )}
 
       {/* Días deslizables */}
-      <nav aria-label="Día" className="-mx-4 mt-5 overflow-x-auto px-4 [scrollbar-width:none]">
-        <ul className="flex gap-2 pb-1">
+      <nav aria-label="Día" className="-mx-4 mt-3 overflow-x-auto px-4 [scrollbar-width:none]">
+        <ul className="flex gap-2 pt-2 pb-1">
           {days.map((d) => {
             const { top, day } = dayChip(d, today);
             const selected = d === date;
+            const torneo = tournamentByDay.has(d);
+            const clase = classDows.has(isoDow(d));
             return (
               <li key={d}>
                 <Link
@@ -263,11 +288,19 @@ export async function VenueView({ localitySlug: lSlug, sportSlug: sSlug, venueId
                   scroll={false}
                   aria-current={selected ? "date" : undefined}
                   data-testid="dia"
-                  className={`flex h-16 w-14 flex-col items-center justify-center rounded-2xl border text-center
-                    ${selected ? "border-primary bg-primary text-on-primary" : "border-line bg-surface text-ink hover:border-primary"}`}
+                  data-torneo={torneo ? "si" : undefined}
+                  data-entrenamiento={clase ? "si" : undefined}
+                  aria-label={torneo || clase ? `${top} ${day}${torneo ? ", hay torneo" : ""}${clase ? ", hay entrenamiento" : ""}` : undefined}
+                  className={`relative flex h-16 w-14 flex-col items-center justify-center rounded-2xl border text-center
+                    ${selected ? "border-primary bg-primary text-on-primary"
+                      : torneo ? "border-[#E0A800] bg-[#FDE68A] text-[#5b3d00] hover:border-primary"
+                      : "border-line bg-surface text-ink hover:border-primary"}
+                    ${selected && torneo ? "ring-2 ring-[#E0A800] ring-offset-2 ring-offset-bg" : ""}`}
                 >
+                  {torneo && <span className="absolute -top-2 -right-1 text-base leading-none"><Cup size="text-base" /></span>}
                   <span className="text-xs">{top}</span>
                   <span className="text-xl font-extrabold leading-tight">{day}</span>
+                  {clase && <span aria-hidden="true" data-testid="punto-entrenamiento" className="absolute bottom-1 h-1.5 w-1.5 rounded-full bg-[#3b82f6]" />}
                   {selected && <ScrollIntoViewOnMount />}
                 </Link>
               </li>
@@ -275,6 +308,11 @@ export async function VenueView({ localitySlug: lSlug, sportSlug: sSlug, venueId
           })}
         </ul>
       </nav>
+
+      {dayTournaments.map((t) => <TournamentCard key={t.id} t={t} venueName={venue.name} />)}
+      {dayTournaments.length > 0 && venue.courts.length > 0 && (
+        <p className="mt-4 text-sm font-extrabold text-ink">Turnos libres ese día</p>
+      )}
 
       {venue.courts.length === 0 || !activeCourt ? (
         <p className="text-center text-ink-muted py-16">
@@ -334,11 +372,14 @@ export async function VenueView({ localitySlug: lSlug, sportSlug: sSlug, venueId
               sportSlug={sSlug}
               clubSlug={club?.slug ?? null}
               nowUtc={nowUtc}
+              inserts={dayClasses.map((k) => ({ at: hhmm(k.start_time), key: `clase-${k.id}`, node: <ClassCard c={k} venueName={venue.name} /> }))}
             />
             <AvailabilityWatcher courtId={activeCourt.id} date={date} />
           </section>
         </BookingSheetProvider>
       )}
+
+      {ranking && ranking.length > 0 && <PublicRanking players={ranking} />}
 
       {club && <ClubFooter />}
     </div>

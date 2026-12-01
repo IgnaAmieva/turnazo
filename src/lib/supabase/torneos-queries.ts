@@ -1,0 +1,130 @@
+/**
+ * Torneos, ranking y clases (033). Sin la 033 todo vuelve null / vacío y la
+ * app sigue igual.
+ */
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isMissing032 } from "@/lib/supabase/panel-access";
+import type { Rama, Wins } from "@/lib/torneos";
+
+export type Tournament = {
+  id: string; venue_id: string; name: string; rama: Rama; cat_min: number; cat_max: number;
+  start_date: string; end_date: string; capacity: number; price: number; flyer_path: string | null; closed: boolean;
+  taken: number;
+};
+export type Team = {
+  id: string; tournament_id: string; player1: string; player2: string; phone: string; category: number;
+  paid_at: string | null; paid_method: string | null; paid_amount: number | null; created_by: string | null; created_at: string;
+};
+export type RankingPlayer = { id: string; rama: Rama; name: string; category: number; points: number; wins: Wins };
+export type ClassRow = {
+  id: string; venue_id: string; court_id: string; court_name: string; name: string; days: number[];
+  start_time: string; end_time: string; capacity: number; taken: number; price: number; coach_name: string; coach_phone: string;
+};
+
+const T_COLS = "id, venue_id, name, rama, cat_min, cat_max, start_date, end_date, capacity, price, flyer_path, closed";
+
+type Db = Awaited<ReturnType<typeof createClient>> | ReturnType<typeof createAdminClient>;
+
+async function withSpots(db: Db, rows: Omit<Tournament, "taken">[]): Promise<Tournament[]> {
+  if (rows.length === 0) return [];
+  const { data } = await db.rpc("tournament_spots", { p_ids: rows.map((r) => r.id) });
+  const taken = new Map(((data ?? []) as { tournament_id: string; taken: number }[]).map((s) => [s.tournament_id, Number(s.taken)]));
+  return rows.map((r) => ({ ...r, price: Number(r.price), taken: taken.get(r.id) ?? 0 }));
+}
+
+// ---------------------------------------------------------------------------
+// Panel
+// ---------------------------------------------------------------------------
+
+/** Torneos del complejo (próximos primero, después los terminados). null si falta la 033. */
+export async function getPanelTournaments(venueId: string): Promise<Tournament[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("tournaments").select(T_COLS)
+    .eq("venue_id", venueId).is("deleted_at", null).order("start_date", { ascending: true });
+  if (isMissing032(error)) return null;
+  if (error) throw error;
+  return withSpots(supabase, (data ?? []) as Omit<Tournament, "taken">[]);
+}
+
+export async function getPanelTournament(venueId: string, id: string): Promise<{ tournament: Tournament; teams: Team[] } | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("tournaments").select(T_COLS)
+    .eq("venue_id", venueId).eq("id", id).is("deleted_at", null).maybeSingle();
+  if (error || !data) return null;
+  const { data: teams } = await supabase.from("tournament_teams")
+    .select("id, tournament_id, player1, player2, phone, category, paid_at, paid_method, paid_amount, created_by, created_at")
+    .eq("tournament_id", id).is("removed_at", null).order("created_at");
+  const [tournament] = await withSpots(supabase, [data as Omit<Tournament, "taken">]);
+  return { tournament, teams: ((teams ?? []) as Team[]).map((t) => ({ ...t, paid_amount: t.paid_amount === null ? null : Number(t.paid_amount) })) };
+}
+
+export async function getRanking(venueId: string, admin = false): Promise<RankingPlayer[] | null> {
+  const db = admin ? createAdminClient() : await createClient();
+  const { data, error } = await db.from("ranking_players").select("id, rama, name, category, points, wins").eq("venue_id", venueId);
+  if (isMissing032(error)) return null;
+  if (error) return [];
+  return (data ?? []) as RankingPlayer[];
+}
+
+export async function getClasses(venueId: string, admin = false): Promise<ClassRow[] | null> {
+  const db = admin ? createAdminClient() : await createClient();
+  const { data, error } = await db.from("classes")
+    .select("id, venue_id, court_id, name, days, start_time, end_time, capacity, taken, price, coach_name, coach_phone, courts(name)")
+    .eq("venue_id", venueId).is("deleted_at", null).order("start_time");
+  if (isMissing032(error)) return null;
+  if (error) return [];
+  return (data ?? []).map((c) => {
+    const { courts, ...rest } = c as typeof c & { courts: { name: string } | null };
+    return { ...rest, price: Number(rest.price), court_name: courts?.name ?? "" } as ClassRow;
+  });
+}
+
+/** Mantiene los bloqueos de las clases 12 semanas adelante (al abrir "Clases"). */
+export async function topUpClassBlocks(venueId: string): Promise<void> {
+  const supabase = await createClient();
+  await supabase.rpc("panel_class_topup", { p_venue_id: venueId });
+}
+
+// ---------------------------------------------------------------------------
+// Público (la página del complejo y el aviso al entrar)
+// ---------------------------------------------------------------------------
+
+/** Torneos del complejo que todavía no terminaron. */
+export async function getVenueTournaments(venueId: string, today: string): Promise<Tournament[]> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.from("tournaments").select(T_COLS)
+    .eq("venue_id", venueId).is("deleted_at", null).gte("end_date", today).order("start_date").limit(20);
+  if (error) return [];
+  return withSpots(admin, (data ?? []) as Omit<Tournament, "taken">[]);
+}
+
+export type NextTournament = Tournament & { venue_name: string; venue_path: string };
+
+/**
+ * Torneos abiertos (con lugar y sin cerrar) de complejos publicados, del más
+ * cercano al más lejano. En modo club, solo los del complejo. Sin la 033, [].
+ */
+export async function getOpenTournaments(today: string, venueId?: string | null, limit = 30): Promise<NextTournament[]> {
+  const admin = createAdminClient();
+  let q = admin.from("tournaments")
+    .select(`${T_COLS}, venues!inner(id, name, status, billing_hidden, localities(slug), courts(active, sports(slug)))`)
+    .is("deleted_at", null).eq("closed", false).gte("start_date", today)
+    .eq("venues.status", "approved").eq("venues.billing_hidden", false)
+    .order("start_date").limit(limit);
+  if (venueId) q = q.eq("venue_id", venueId);
+  const { data, error } = await q;
+  if (error || !data?.length) return [];
+  const rows = await withSpots(admin, data.map(({ venues: _v, ...t }) => t as Omit<Tournament, "taken">));
+  return rows.filter((t) => t.taken < t.capacity).map((t) => {
+    const v = (data.find((d) => d.id === t.id) as unknown as { venues: { id: string; name: string; localities: { slug: string } | null; courts: { active: boolean; sports: { slug: string } | null }[] } }).venues;
+    const sport = v.courts?.find((c) => c.active && c.sports?.slug === "padel")?.sports?.slug
+      ?? v.courts?.find((c) => c.active && c.sports)?.sports?.slug ?? "padel";
+    return { ...t, venue_name: v.name, venue_path: `/${v.localities?.slug ?? ""}/${sport}/${v.id}` };
+  });
+}
+
+/** El aviso al entrar: el torneo abierto más cercano. */
+export async function getNextOpenTournament(today: string, venueId?: string | null): Promise<NextTournament | null> {
+  return (await getOpenTournaments(today, venueId, 10))[0] ?? null;
+}

@@ -5,7 +5,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPanelUser, getVenueRole, isMissing032 } from "@/lib/supabase/panel-access";
-import type { CajaBooking, CajaPayment, CajaSale } from "@/lib/caja";
+import type { CajaBooking, CajaPayment, CajaSale, CajaTorneo } from "@/lib/caja";
 
 export type Product = {
   id: string;
@@ -118,7 +118,19 @@ export async function getCajaData(venueId: string, from: Date, to: Date) {
   const names: Record<string, string> = {};
   for (const n of (namesRes.data as { profile_id: string; name: string }[] | null) ?? []) names[n.profile_id] = n.name;
 
-  return { bookings, payments, sales, names, me: user?.id ?? null };
+  // Inscripciones de torneos cobradas en el rango (033). Sin la 033: nada.
+  const teamsRes = await supabase.from("tournament_teams")
+    .select("id, player1, player2, paid_at, paid_method, paid_amount, paid_by, tournaments(name)")
+    .eq("venue_id", venueId).is("removed_at", null)
+    .gte("paid_at", from.toISOString()).lt("paid_at", to.toISOString());
+  if (teamsRes.error && !isMissing032(teamsRes.error)) throw teamsRes.error;
+  const torneos: CajaTorneo[] = (teamsRes.error ? [] : teamsRes.data ?? []).flatMap((t) => t.paid_at ? [{
+    id: t.id,
+    label: `🏆 ${(t.tournaments as { name: string } | null)?.name ?? "Torneo"} · ${t.player1.split(" ").slice(-1)[0]} / ${t.player2.split(" ").slice(-1)[0]}`,
+    paid_at: t.paid_at, paid_method: t.paid_method, paid_amount: Number(t.paid_amount ?? 0), paid_by: t.paid_by,
+  }] : []);
+
+  return { bookings, payments, sales, names, me: user?.id ?? null, torneos };
 }
 
 export type TeamMember = { profile_id: string; role: "owner" | "manager"; email: string; name: string; created_at: string };
@@ -148,4 +160,36 @@ export async function getAppProducts(venueId: string): Promise<{ products: Pick<
     products: (data ?? []).filter((p) => p.stock === null || p.stock > 0).map((p) => ({ ...p, price: Number(p.price) })),
     extrasPayment: (venue as { extras_payment?: string } | null)?.extras_payment === "sena" ? "sena" : "complejo",
   };
+}
+
+/** Aviso de la 034: un pago llegó después de que venció la reserva y no había stock para sus extras. */
+export type ExtrasSinStock = {
+  id: string;
+  customer_name: string;
+  customer_phone: string;
+  start: string;
+  total: number;
+  paid_online: boolean;
+  missing: { name: string; qty: number; stock: number }[];
+};
+
+export async function getExtrasSinStock(venueId: string): Promise<ExtrasSinStock[]> {
+  if (!(await getVenueRole(venueId))) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("notification_outbox")
+    .select("id, payload, created_at").eq("venue_id", venueId).eq("type", "extras_sin_stock")
+    .order("created_at", { ascending: false }).limit(20);
+  if (error) return [];
+  return (data ?? []).map((r) => {
+    const p = (r.payload ?? {}) as Record<string, unknown>;
+    return {
+      id: r.id,
+      customer_name: String(p.customer_name ?? "Un cliente"),
+      customer_phone: String(p.customer_phone ?? ""),
+      start: String(p.start ?? r.created_at),
+      total: Number(p.total ?? 0),
+      paid_online: p.paid_online === true,
+      missing: Array.isArray(p.missing) ? (p.missing as ExtrasSinStock["missing"]) : [],
+    };
+  });
 }
