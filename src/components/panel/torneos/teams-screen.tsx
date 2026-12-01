@@ -24,7 +24,9 @@ export default function TeamsScreen({ venueId, venueName, tournament: t, teams, 
   justCreated?: boolean;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState<Team | null>(null);
+  // Se guarda el id, no la dupla: así la hoja muestra siempre lo último (si se abre justo después de "Pagó", ya pagó)
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = openId ? teams.find((x) => x.id === openId) ?? null : null;
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState(false);
   const [toast, setToast] = useState<string | null>(justCreated ? 'Torneo publicado' : null);
@@ -63,7 +65,7 @@ export default function TeamsScreen({ venueId, venueName, tournament: t, teams, 
         <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
           {teams.map((tm) => (
             <li key={tm.id} className="flex items-center border-b border-line last:border-b-0">
-              <button type="button" onClick={() => setOpen(tm)} data-testid="dupla"
+              <button type="button" onClick={() => setOpenId(tm.id)} data-testid="dupla"
                 className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 text-left hover:bg-surface-2">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-extrabold">{tm.player1} / {tm.player2}</span>
@@ -98,7 +100,7 @@ export default function TeamsScreen({ venueId, venueName, tournament: t, teams, 
 
       {open && (
         <TeamSheet key={open.id} venueId={venueId} venueName={venueName} tournament={t} team={open} others={others} today={today}
-          onClose={() => setOpen(null)} onDone={(m) => { setOpen(null); router.refresh(); show(m); }} />
+          onClose={() => setOpenId(null)} onDone={(m) => { setOpenId(null); router.refresh(); show(m); }} />
       )}
       <AddTeamSheet open={adding} venueId={venueId} tournament={t} onClose={() => setAdding(false)}
         onDone={() => { setAdding(false); router.refresh(); show('Pareja anotada'); }} />

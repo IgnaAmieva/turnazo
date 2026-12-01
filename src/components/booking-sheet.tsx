@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useIsClient } from '@/lib/use-is-client';
 import BookingForm from '@/app/(public)/[locality]/[sport]/[venue]/reservar/booking-form';
 import type { ExtrasConfig } from '@/components/booking-extras';
 import { createBookingAction, type BookingActionState } from '@/app/actions/booking';
@@ -155,6 +156,8 @@ function BookingSheet({ venue, slot, club, extras, onClose, onSlotGone }: {
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  // La hoja puede arrancar abierta (?cancha=&inicio=): el portal va a document.body, que en el servidor no existe
+  const isClient = useIsClient();
   const options = buildPaymentOptions(venue, slot.price);
   const bound = { court_id: slot.courtId, venue_id: venue.id, start: slot.start, end: slot.end };
 
@@ -177,8 +180,9 @@ function BookingSheet({ venue, slot, club, extras, onClose, onSlotGone }: {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [onClose]);
+  }, [onClose, isClient]);
 
+  if (!isClient) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
       role="dialog" aria-modal="true" aria-labelledby="hoja-reserva-titulo">

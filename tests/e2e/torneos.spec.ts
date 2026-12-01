@@ -232,7 +232,7 @@ test.describe("con la 033", () => {
     await page.getByTestId("clase-profe").fill("Martín");
     await page.getByTestId("clase-whatsapp").fill("2622 551234");
     await page.getByTestId("publicar-clase").click();
-    await page.waitForURL(/tab=clases|clases/);
+    await page.waitForURL(/\/torneos\?tab=clases$/); // no alcanza con "clases": la URL del formulario también lo tiene
     const clase = page.getByTestId("clase").filter({ hasText: C_NAME });
     await expect(clase).toContainText("quedan 2");
     await clase.getByTestId("clase-mas").click();
