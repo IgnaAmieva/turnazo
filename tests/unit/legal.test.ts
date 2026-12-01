@@ -32,7 +32,7 @@ describe("legal-config", () => {
     expect(legalPending()).toBe(anyBracket);
   });
   it("fecha de última actualización en castellano", () => {
-    expect(legalUpdatedLabel()).toBe("30 de noviembre de 2026");
+    expect(legalUpdatedLabel()).toBe("1 de diciembre de 2026");
   });
 });
 

@@ -26,7 +26,7 @@ const VENUE = "b2c3d4e5-0000-0000-0000-000000000001";
 
 function row(over: Partial<SubscriptionRow> = {}): SubscriptionRow {
   return {
-    status: "trial", price_ars: 50000,
+    status: "trial", price_ars: 40000,
     trial_ends_at: iso(20 * DAY), paid_until: iso(20 * DAY), grace_ends_at: null,
     contracted_at: null, mp_preapproval_id: null, mp_preapproval_status: null,
     ...over,
@@ -97,14 +97,14 @@ describe("preapprovalStartDate", () => {
 });
 
 describe("paymentColumn (/admin)", () => {
-  const base = { paid_until: iso(10 * DAY), grace_ends_at: null, billing_hidden: false, mp_subscribed: false, price_ars: 50000 };
+  const base = { paid_until: iso(10 * DAY), grace_ends_at: null, billing_hidden: false, mp_subscribed: false, price_ars: 40000 };
   it("sin fila", () => {
     expect(paymentColumn(null).label).toBe("Sin suscripción");
   });
   it("prueba con fecha, débito en MP y precio distinto", () => {
-    const c = paymentColumn({ ...base, status: "trial", mp_subscribed: true, price_ars: 40000 });
+    const c = paymentColumn({ ...base, status: "trial", mp_subscribed: true, price_ars: 45000 });
     expect(c.label).toBe("Prueba gratis");
-    expect(c.detail).toMatch(/^hasta el \d+\/\d+ · débito en MP · \$40\.000$/);
+    expect(c.detail).toMatch(/^hasta el \d+\/\d+ · débito en MP · \$45\.000$/);
   });
   it("gracia y vencida", () => {
     expect(paymentColumn({ ...base, status: "grace", grace_ends_at: iso(3 * DAY) }).detail).toMatch(/^se oculta el /);
@@ -115,7 +115,7 @@ describe("paymentColumn (/admin)", () => {
 });
 
 describe("formatArs", () => {
-  it("miles con punto", () => expect(formatArs(50000)).toBe("$50.000"));
+  it("miles con punto", () => expect(formatArs(40000)).toBe("$40.000"));
 });
 
 // ---------------------------------------------------------------------------
@@ -139,14 +139,14 @@ afterEach(() => {
 describe("preaprobación", () => {
   const input = {
     venueId: VENUE, venueName: "Complejo E2E", payerEmail: "dueno@test.com",
-    amount: 50000, startDate: iso(20 * DAY), backUrl: "https://x.test/panel/complejos/v/suscripcion",
+    amount: 40000, startDate: iso(20 * DAY), backUrl: "https://x.test/panel/complejos/v/suscripcion",
   };
 
   it("body: mensual en ARS, external_reference = complejo, start_date = fin de la prueba", () => {
     const b = buildPreapprovalBody(input);
     expect(b).toMatchObject({
       external_reference: VENUE, payer_email: "dueno@test.com", status: "pending",
-      auto_recurring: { frequency: 1, frequency_type: "months", start_date: iso(20 * DAY), transaction_amount: 50000, currency_id: "ARS" },
+      auto_recurring: { frequency: 1, frequency_type: "months", start_date: iso(20 * DAY), transaction_amount: 40000, currency_id: "ARS" },
     });
     expect(b.reason).toBe("Depoturnos · Complejo E2E");
     expect("start_date" in buildPreapprovalBody({ ...input, startDate: null }).auto_recurring).toBe(false);
@@ -195,10 +195,10 @@ describe("preaprobación", () => {
 describe("cobros mensuales", () => {
   it("parse: payment.id/status, monto string → número, raw sin datos del pagador", () => {
     const p = parseAuthorizedPayment({
-      id: 6114264375, preapproval_id: "pre1", external_reference: VENUE, transaction_amount: "50000.00",
+      id: 6114264375, preapproval_id: "pre1", external_reference: VENUE, transaction_amount: "40000.00",
       status: "processed", payer: { email: "x@y" }, payment: { id: 19951521071, status: "approved", status_detail: "accredited" },
     }, "fallback");
-    expect(p).toMatchObject({ id: "6114264375", preapprovalId: "pre1", venueId: VENUE, amount: 50000, paymentId: "19951521071", paymentStatus: "approved" });
+    expect(p).toMatchObject({ id: "6114264375", preapprovalId: "pre1", venueId: VENUE, amount: 40000, paymentId: "19951521071", paymentStatus: "approved" });
     expect(JSON.stringify(p.raw)).not.toContain("x@y");
   });
 
@@ -260,14 +260,14 @@ describe("processSubscriptionEvent", () => {
   it("cobro aprobado → subscription_record_mp_payment con el id del pago real", async () => {
     const { processSubscriptionEvent } = await import("@/lib/mp/process-subscription");
     fetchMock.mockResolvedValueOnce(json(200, {
-      id: 55, preapproval_id: "pre1", external_reference: VENUE, transaction_amount: 50000,
+      id: 55, preapproval_id: "pre1", external_reference: VENUE, transaction_amount: 40000,
       payment: { id: 999, status: "approved" },
     }));
     const admin = fakeAdmin({ ok: true });
     const r = await processSubscriptionEvent("subscription_authorized_payment", "55", admin.client);
     expect(r).toEqual({ outcome: "processed", detail: "approved" });
     expect(admin.rpc).toHaveBeenCalledWith("subscription_record_mp_payment", expect.objectContaining({
-      p_venue_id: VENUE, p_mp_payment_id: "999", p_status: "approved", p_amount: 50000,
+      p_venue_id: VENUE, p_mp_payment_id: "999", p_status: "approved", p_amount: 40000,
     }));
   });
 

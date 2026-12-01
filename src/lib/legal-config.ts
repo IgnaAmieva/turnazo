@@ -15,9 +15,9 @@ export const LEGAL = {
   /** Mail de contacto para consultas, bajas y pedidos sobre datos personales */
   mail: 'ignaamieva999@gmail.com',
   /** Última actualización de los textos (AAAA-MM-DD) */
-  actualizado: '2026-11-30',
+  actualizado: '2026-12-01',
   /** Versión de los términos que acepta un dueño al registrarse (se guarda con la fecha) */
-  version: '2026-11-30',
+  version: '2026-12-01',
 } as const;
 
 /** true si todavía falta completar algún dato (queda algo entre corchetes). */

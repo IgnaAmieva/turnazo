@@ -15,13 +15,13 @@ test("/terminos: dos secciones, fecha, titular y mail del archivo de configuraci
   const errors = collectPageErrors(page);
   await page.goto("/terminos");
   await expect(page.getByRole("heading", { level: 1, name: "Términos y condiciones" })).toBeVisible();
-  await expect(page.getByTestId("legal-actualizado")).toHaveText("Última actualización: 30 de noviembre de 2026");
+  await expect(page.getByTestId("legal-actualizado")).toHaveText("Última actualización: 1 de diciembre de 2026");
   await expect(page.getByRole("heading", { level: 2, name: "Para jugadores" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Para dueños de complejos" })).toBeVisible();
   await expect(page.locator("#jugadores li")).toHaveCount(8);
   await expect(page.locator("#duenos li")).toHaveCount(9);
   await expect(page.getByTestId("legal-titular")).toContainText(`${LEGAL.titular}, CUIT ${LEGAL.cuit}, ${LEGAL.domicilio}, Tunuyán, Mendoza`);
-  await expect(page.locator("#duenos")).toContainText("$50.000 por mes");
+  await expect(page.locator("#duenos")).toContainText("$40.000 por mes");
   await expect(page.locator("#duenos")).toContainText(LEGAL.mail);
   // Nada del borrador interno
   await expect(page.getByText(/Datos a completar|No es asesoramiento legal|AAIP/)).toHaveCount(0);
@@ -34,7 +34,7 @@ test("/terminos: dos secciones, fecha, titular y mail del archivo de configuraci
 test("/privacidad: datos, derechos y responsable", async ({ page }) => {
   await page.goto("/privacidad");
   await expect(page.getByRole("heading", { level: 1, name: "Política de privacidad" })).toBeVisible();
-  await expect(page.getByTestId("legal-actualizado")).toContainText("30 de noviembre de 2026");
+  await expect(page.getByTestId("legal-actualizado")).toContainText("1 de diciembre de 2026");
   await expect(page.getByTestId("privacidad-datos").locator("li")).toHaveCount(3);
   await expect(page.getByText("Ley 25.326")).toBeVisible();
   await expect(page.getByTestId("legal-titular")).toContainText(LEGAL.titular);

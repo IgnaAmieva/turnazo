@@ -132,7 +132,7 @@ test("/admin: columna Pago del complejo de prueba", async ({ browser }) => {
 });
 
 test("/admin: pago manual, regalo y precio del complejo de prueba", async ({ browser }) => {
-  await setSub({ ...CLEAN, status: "trial", paid_until: days(10), trial_ends_at: days(10), price_ars: 50000 });
+  await setSub({ ...CLEAN, status: "trial", paid_until: days(10), trial_ends_at: days(10), price_ars: 40000 });
   const { ctx, page } = await adminPage(browser);
   await page.goto(`/admin/complejos/${VENUE_ID}`);
   const box = page.getByTestId("admin-suscripcion");
@@ -142,13 +142,13 @@ test("/admin: pago manual, regalo y precio del complejo de prueba", async ({ bro
   // Pago manual: 2 meses por transferencia; el monto se precarga con precio × meses
   const pm = box.getByTestId("form-pago-manual");
   await pm.getByLabel("Meses").fill("2");
-  await expect(pm.getByTestId("pm-amount")).toHaveValue("100000");
+  await expect(pm.getByTestId("pm-amount")).toHaveValue("80000");
   await pm.getByLabel("Nota (opcional)").fill("E2E transferencia");
   await pm.getByTestId("guardar-pago-manual").click();
   await expect(box.getByTestId("pago-manual-hecho")).toContainText("Pago registrado: queda cubierto hasta el");
   await expect(box.getByTestId("admin-suscripcion-estado")).toHaveText("Activa");
   await expect(box.getByTestId("admin-pago").first()).toContainText("Transferencia");
-  await expect(box.getByTestId("admin-pago").first()).toContainText("$100.000");
+  await expect(box.getByTestId("admin-pago").first()).toContainText("$80.000");
 
   // Regalo de 1 mes
   await box.getByTestId("form-regalo").getByTestId("guardar-regalo").click();
@@ -198,7 +198,8 @@ test.describe("vencida: oculto en lo público", () => {
       await page.getByTestId("barra-reservar").getByRole("button", { name: "Reservar" }).click();
       const sheet = page.getByRole("dialog");
       await sheet.getByLabel("Tu nombre").fill("E2E Suscripcion Ana");
-      await sheet.getByLabel("Tu teléfono").fill("2622 000 303");
+      // Un número por corrida: el límite por teléfono (8 intentos por día) no tiene que cortar el test
+      await sheet.getByLabel("Tu teléfono").fill(`2622 ${String(Date.now()).slice(-6)}`);
 
       await setSub({ ...CLEAN, status: "expired", paid_until: days(-10) });
       await sheet.getByRole("button", { name: "Confirmar reserva" }).click();
