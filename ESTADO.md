@@ -682,6 +682,11 @@ Diseño de referencia: `diseno/club-buscador-portada.png`.
   - Los links a `/reservar?…&club=` de los turnos son parte del club.
   - Un turno de prueba caía 21:30 un sábado, cuando la cancha cierra a las 22.
 - Al terminar, el complejo de prueba quedó con `club_slug` en NULL.
+- **Merge y producción (2026-12-01):** merge `3f9daf6` (sin squash), deploy `dpl_FUG23nXorUANsntczqiDQv2tgzoz` en READY. Verificado solo mirando, a 390 px en claro y oscuro:
+  - El buscador está arriba de la portada: "PADELERO tunuyan" encuentra el complejo de prueba y "zzzz" muestra "No encontramos…".
+  - En oscuro, la portada es crema (#F6F3EA) con texto verde y líneas #14523F al 30%. En claro queda igual que antes.
+  - `/esto-no-existe-123` y `/padelmates-inventado` dan 404, y `/tunuyan` sigue llevando al inicio.
+  - Sin desbordes ni errores de JavaScript.
 
 ## Legales (rama `legales`, 2026-11-30) — MERGEADA
 
