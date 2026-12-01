@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { useIsClient } from "@/lib/use-is-client";
 import type { AgendaBooking, AgendaCourt } from "@/lib/supabase/panel-queries";
 import type { PanelActionState } from "@/app/actions/panel";
 import { buildWhatsAppUrl, formatArgentinePhone } from "@/lib/phone";
@@ -477,11 +478,13 @@ function FreeRow({ slot, court, onLoad }: { slot: FreeSlot; court: string | null
 // ---------------------------------------------------------------------------
 
 function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+  const isClient = useIsClient(); // el portal necesita document.body: solo en el navegador
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
+  if (!isClient) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={label}>
       <div aria-hidden="true" className="absolute inset-0 bg-black/50" onClick={onClose} />

@@ -97,7 +97,7 @@
 - `courts.notes` (200 caracteres como máximo, CHECK);
 - grants por columna (lectura anon/authenticated; escritura del dueño en format y notes). Nadie salvo el servidor escribe localities.
 
-**Aplicadas después (ver secciones de abajo):** 028 a 033. **Escrita, SIN APLICAR:** `034_extras_pago_tarde.sql`. **Próxima migración:** `035_*.sql`
+**Aplicadas después (ver secciones de abajo):** 028 a 034 aplicadas. **Próxima migración:** `035_*.sql`
 
 ### Propuesta: localidades nuevas (falta decidir; NO implementado)
 Cuando un dueño registra un complejo fuera de las localidades cargadas:
@@ -624,6 +624,33 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
+## Arreglo: "document is not defined" en la página del complejo (rama `fix-document-ssr`, 2026-12-01) — MERGEADA
+
+- **La 034 la aplicó el revisor sin cambios.**
+- **Causa:** la hoja de reserva arranca abierta cuando la URL trae un turno elegido (`?cancha=&inicio=`, el link que arman el inicio y la lista). El servidor la renderizaba y `createPortal(…, document.body)` necesita `document`, que en el servidor no existe.
+  - Producción respondía **500** al abrir ese link directo: compartido, pegado o en una pestaña nueva. Se verificó con un GET al complejo de prueba.
+  - Navegando dentro de la app no fallaba, porque el servidor no renderiza el componente cliente en la navegación. Por eso ningún test lo veía.
+  - Las 3 apariciones en Vercel son de esto.
+- **Arreglo:**
+  - Hook `useIsClient` (`src/lib/use-is-client.ts`, con `useSyncExternalStore`). El portal se arma solo en el navegador: en el servidor la hoja no se dibuja y aparece al hidratar.
+  - El foco y el bloqueo del scroll se aplican cuando la hoja ya está.
+  - Lo mismo en la hoja de la agenda del panel. Hoy no fallaba porque solo se abre tocando, pero queda a salvo.
+- **Test nuevo `tests/e2e/ssr.spec.ts` (va en la tanda 4):** con un turno libre elegido, el HTML del servidor da 200, sin el error y sin caer a render en el cliente; en el navegador la hoja abre con ese turno y sin errores.
+  - Antes del arreglo daba 500.
+  - Con el build de producción local también da 200 y el log del servidor queda sin el error.
+- **De paso:**
+  - En Inscriptos, la hoja de la dupla guardaba una copia de la dupla al abrirse. Si se abría justo después de "Pagó", antes del refresco, mostraba "Debe". Ahora guarda el id y lee la dupla de la lista actual. Apareció como falla intermitente en `torneos.spec`.
+  - En `torneos.spec` (clase), `waitForURL(/clases/)` ya coincidía con la URL del formulario y no esperaba el guardado. Ahora espera `/torneos?tab=clases`.
+- **Tests:**
+  - Vitest: 552 verdes.
+  - Las 12 tandas, de a una: 252 pasan y 1 se saltea ("sin la 032").
+    - En la tanda 4, `errores.spec` falló una vez (teléfono bloqueado). Corrido solo y con la tanda entera, pasa: no tiene que ver con el cambio.
+    - La tanda 12 falló una vez por lo de `torneos.spec` de arriba. Después del arreglo pasa, y `torneos.spec` pasó 4 veces seguidas.
+  - En una corrida, Vitest falló en dos tests de integración contra la base (timeout de 14 s). Pasan al repetirlos y en la corrida completa siguiente.
+- **Base después:** bookings 17, filas E2E 0.
+
+---
+
 ## Revisión de stock y torneos: 032 y 033 aplicadas, arreglos y 034 (2026-12-01)
 
 **032 y 033: las aplicó el revisor.** Los archivos se igualaron a lo que quedó en la base:
@@ -658,7 +685,7 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - Si la RPC rechaza el guardado, la foto se borra.
 - Lo mismo vale para el flyer del torneo.
 
-**034 (`034_extras_pago_tarde.sql`) — SIN APLICAR. Va después de la 033.**
+**034 (`034_extras_pago_tarde.sql`) — APLICADA por el revisor sin cambios (2026-12-01).**
 - **El caso:** el hold vence con extras (vuelven al stock y la venta se anula) y después llega el pago de Mercado Pago. `confirm_order_payment` confirma el turno, pero los extras quedaban anulados.
 - **Con la 034, si el turno estaba `expired`:** `_booking_extras_restore` (solo la llama el servidor) revisa cada venta de la app que anuló el vencimiento.
   - **Si hay stock de todo:** se descuenta de nuevo (movimiento `reserva`) y la venta vuelve a valer. Si iba con la seña, entra a la Caja como Mercado Pago.
