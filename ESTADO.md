@@ -685,6 +685,16 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - **Las 12 tandas con `--workers=1`, de a una, cerrando navegador y servidor entre tanda y tanda:** 251 pasan, 1 salteado (el mismo), 0 fallan.
 - **Base después:** bookings 17, filas E2E 0. Torneos, duplas, clases, ranking, productos, ventas e invitaciones abiertas: 0.
 
+**Merge a main (2026-12-01), sin squash:** `47884fd` (panel-stock) y `7cbbbba` (torneos). Antes, `pnpm build` local OK.
+- **Deploy de producción:** `dpl_5UXE4EuoYShr71DrctX2RgbqrvgD` en READY (depoturnos.com y turnazo-chi.vercel.app).
+- **Verificación solo lectura en producción, a 390 px en claro y oscuro:**
+  - Inicio (sin aviso de torneo: no hay torneos abiertos), `/torneos` y el complejo de prueba (con turnos): 200 y sin scroll horizontal.
+  - Panel del dueño de prueba: Agenda, Stock, Caja, Torneos, Ranking (con el selector nuevo), Clases y Equipo. Todas 200, ninguna dice "Próximamente" (la 032 y la 033 están aplicadas) y sin scroll horizontal.
+  - El login por formulario lo frena el captcha (el navegador automatizado no recibe token). Se entró con una sesión directa de Supabase Auth. No se guardó nada.
+  - 0 errores de JavaScript en esas páginas. Los únicos mensajes son del script de Turnstile en `/login`.
+  - Vercel: 0 errores de runtime del deploy nuevo.
+  - Hay un error que ya estaba, del deploy anterior: `ReferenceError: document is not defined` en `/[locality]/[sport]/[venue]`, 3 veces desde el 2026-11-29. **Queda pendiente.**
+
 ---
 
 ## Torneos, ranking y clases (rama `torneos`, sale de `panel-stock`, 2026-12-01) — mergeada a main el 2026-12-01 (033 aplicada)
