@@ -1,7 +1,7 @@
 /**
  * Complejos con lugar (inicio y lista de complejos): el día (fila de días;
  * de noche pasa solo a mañana, ver listDaySlots), "¿A qué hora querés
- * jugar?" (Ahora · 18–20 · 20–22 · 22+ · una hora exacta) y debajo SOLO los
+ * jugar?" (chips: Cualquiera · Mañana · Tarde · Noche · Otra… = una hora exacta) y debajo SOLO los
  * complejos con turnos libres a esa hora, primero el que tiene más libres
  * (para repartir los turnos entre todos), con sus próximos horarios y precio.
  */
@@ -16,7 +16,7 @@ import { dayChip, dayTitle, dayWord, listDays } from '@/lib/list-day';
 import { MiniMapLink } from '@/components/mini-map';
 import { ClubLogo } from '@/components/club-logo';
 import { VenueDistance } from '@/components/venue-distance';
-import { FilterSelect } from '@/components/filter-select';
+import { HourChips } from '@/components/hour-chips';
 import { venueLogoUrl } from '@/lib/venue-logo';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -58,7 +58,7 @@ export function VenueResults({ venues, slots, when, today, date, rolled, localit
   return (
     <section aria-labelledby="dia-titulo">
       {/* Día: el título dice si pasó solo a mañana; con la fila se vuelve a hoy (?fecha= de hoy) */}
-      <h2 id="dia-titulo" data-testid="dia-titulo" className="mt-7 mb-3 text-lg font-extrabold text-ink">
+      <h2 id="dia-titulo" data-testid="dia-titulo" className="mt-2 mb-2 text-lg font-extrabold text-ink">
         {dayTitle(date, today, rolled)}
       </h2>
       <nav aria-label="Día" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
@@ -73,7 +73,7 @@ export function VenueResults({ venues, slots, when, today, date, rolled, localit
                   scroll={false}
                   aria-current={selected ? 'date' : undefined}
                   data-testid="dia"
-                  className={`flex h-16 w-14 flex-col items-center justify-center rounded-2xl border text-center
+                  className={`flex h-15 w-14 flex-col items-center justify-center rounded-2xl border text-center
                     ${selected ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface text-ink hover:border-primary'}`}
                 >
                   <span className="text-xs">{top}</span>
@@ -87,19 +87,9 @@ export function VenueResults({ venues, slots, when, today, date, rolled, localit
 
       {filters}
 
-      <FilterSelect
-        id="hora"
-        name="hora"
-        label="¿A qué hora querés jugar?"
-        allLabel="Cualquier hora"
-        options={times.map((t) => ({ value: t, label: t }))}
-        value={when.kind === 'time' ? when.hhmm : null}
-        basePath={basePath}
-        baseParams={baseParams}
-        testId="hora"
-      />
+      <HourChips when={when} times={times} basePath={basePath} baseParams={baseParams} />
 
-      <p className="mt-4 mb-3 text-sm text-ink-muted" data-testid="con-lugar">
+      <p className="mt-2 mb-2 text-sm text-ink-muted" data-testid="con-lugar">
         {venues.length === 0
           ? (noVenuesText ?? 'No hay complejos disponibles en esta localidad todavía.')
           : rows.length === 0

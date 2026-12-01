@@ -18,7 +18,7 @@ export function VenueSearch({ entries }: { entries: SearchEntry[] }) {
   const typed = query.trim().length > 0;
 
   return (
-    <div className="mb-5" role="search" data-testid="buscador">
+    <div className="group mb-3" role="search" data-testid="buscador">
       <label htmlFor={`${listId}-input`} className="sr-only">Buscar complejo, localidad o deporte</label>
       <div className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-line bg-surface px-3 shadow-sm
         focus-within:border-primary">
@@ -81,7 +81,7 @@ export function VenueSearch({ entries }: { entries: SearchEntry[] }) {
         </div>
       )}
 
-      <p id={`${listId}-ayuda`} className={`mt-2 text-xs text-ink-muted ${typed ? 'sr-only' : ''}`}>
+      <p id={`${listId}-ayuda`} className={`mt-2 text-xs text-ink-muted ${typed ? 'sr-only' : 'sr-only group-focus-within:not-sr-only'}`}>
         Por nombre del complejo y también por localidad o deporte (“futbol 5 tunuyan”).
       </p>
     </div>

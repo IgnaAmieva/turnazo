@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { forgetPlayer, rememberPlayer, usePlayerMemory } from '@/lib/player-memory';
 
 /** Guarda la localidad y el deporte que el jugador está mirando (sin UI). */
@@ -28,21 +28,28 @@ export function NotMeButton({ className = '', onForget }: { className?: string; 
   );
 }
 
-/** Inicio (V2a): "Hola, Juan" y "No soy yo" dentro de la portada, si hay datos recordados. */
-export function CoverGreeting() {
+/**
+ * Inicio (V2a): el título de la portada con "No soy yo" en la misma línea y
+ * "Hola, Juan" chiquito arriba, si hay datos recordados. Sin datos, solo el título.
+ */
+export function CoverGreeting({ children }: { children: ReactNode }) {
   const mem = usePlayerMemory();
-  if (!mem?.nombre && !mem?.localidad) return null;
+  const known = !!(mem?.nombre || mem?.localidad);
+  // Siempre la misma estructura (el título no se vuelve a montar cuando aparecen los datos recordados)
   return (
-    <div className="mb-1 flex items-center justify-between gap-3" data-testid="hola">
-      <p className="text-sm">{mem.nombre ? `Hola, ${mem.nombre.split(/\s+/)[0]}` : ''}</p>
-      <button
+    <div className="flex items-end justify-between gap-2" data-testid={known ? 'hola' : undefined}>
+      <div className="min-w-0">
+        {mem?.nombre && <p className="text-sm leading-tight">Hola, {mem.nombre.split(/\s+/)[0]}</p>}
+        {children}
+      </div>
+      {known && <button
         type="button"
         onClick={() => forgetPlayer()}
         data-testid="no-soy-yo"
-        className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-extrabold underline underline-offset-4 hover:opacity-80"
+        className="-mr-2 -mb-1 inline-flex min-h-11 shrink-0 items-center rounded-full px-2 text-sm font-extrabold underline underline-offset-4 hover:opacity-80"
       >
         No soy yo
-      </button>
+      </button>}
     </div>
   );
 }

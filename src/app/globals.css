@@ -43,6 +43,13 @@
   --map-water: #A8D8F8;
   --map-pin: #EA4335;
   --map-pin-edge: #A50E0E;
+  /* Tarjeta de cancha del inicio ("¿Jugamos hoy?"): polvo de ladrillo suave.
+     Alternativa "arena": --court-bg: #E6DAC0; */
+  --court-bg: #E9A07A;
+  --court-lines: rgba(255, 255, 255, 0.55);
+  --court-ink: #0B3D2E;
+  /* Franja de torneos dentro de la tarjeta: verde oscuro (--court-ink) con texto crema */
+  --court-strip-ink: #F6F3EA;
 }
 
 [data-theme="dark"] {
@@ -73,6 +80,13 @@
   --map-water: #17324E;
   --map-pin: #EA4335;
   --map-pin-edge: #A50E0E;
+  /* Tarjeta de cancha en oscuro: #C9784F daba 3,65:1 con el texto verde (no llega a AA);
+     #D98C65 es el primer ladrillo hacia el del modo claro que pasa (4,58:1). */
+  --court-bg: #D98C65;
+  --court-lines: rgba(255, 255, 255, 0.55);
+  --court-ink: #0B3D2E;
+  /* Franja de torneos dentro de la tarjeta: verde oscuro (--court-ink) con texto crema */
+  --court-strip-ink: #F6F3EA;
 }
 
 /* Sin JavaScript: seguir al celular. (Con JS el script ya puso data-theme.) */
@@ -105,6 +119,13 @@
     --map-water: #17324E;
     --map-pin: #EA4335;
     --map-pin-edge: #A50E0E;
+    /* Tarjeta de cancha en oscuro: #C9784F daba 3,65:1 con el texto verde (no llega a AA);
+       #D98C65 es el primer ladrillo hacia el del modo claro que pasa (4,58:1). */
+    --court-bg: #D98C65;
+    --court-lines: rgba(255, 255, 255, 0.55);
+    --court-ink: #0B3D2E;
+    /* Franja de torneos dentro de la tarjeta: verde oscuro (--court-ink) con texto crema */
+    --court-strip-ink: #F6F3EA;
   }
 }
 
@@ -182,6 +203,27 @@
   }
 }
 
+/*
+ * Tarjeta de cancha del inicio: fondo de polvo de ladrillo (--court-bg), texto
+ * verde oscuro y líneas blancas al 55% (--court-lines). Mismas variables en
+ * claro y oscuro (solo cambia el tono del ladrillo). La tarjeta lima de adentro no cambia.
+ */
+.court-card {
+  background-color: var(--court-bg);
+  color: var(--court-ink);
+}
+.court-card .court-lines,
+[data-theme="dark"] .court-card .court-lines {
+  color: var(--court-lines);
+  opacity: 1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .court-card .court-lines {
+    color: var(--court-lines);
+    opacity: 1;
+  }
+}
+
 /* Modo club (031): la página del club pone [data-club-mode] y se esconden el
    encabezado y el pie de la app (el logo lleva al inicio, con otros complejos). */
 body:has([data-club-mode]) [data-site-chrome] {
@@ -199,4 +241,57 @@ body:has([data-club-mode]) [data-site-chrome] {
 .copa-anim { animation: copa 2.4s ease-in-out infinite; transform-origin: 50% 85%; }
 @media (prefers-reduced-motion: reduce) {
   .copa-anim { animation: none; }
+}
+
+/*
+ * Apertura del inicio (src/components/splash.tsx, src/lib/splash.ts).
+ * Oculta salvo con <html class="splash">. Colores fijos de la marca (no cambian con el tema):
+ * siempre sobre el verde #0B3D2E, igual que el fondo del manifest (sin flash blanco).
+ * 0–0,4 s fútbol · 0,25–0,65 s tenis · 0,5–0,9 s pádel · 0,9–1,25 s logo · 1,25–1,5 s fundido.
+ */
+.splash-overlay { display: none; }
+html.splash .splash-overlay {
+  position: fixed; inset: 0; z-index: 2147483000;
+  display: flex; align-items: center; justify-content: center;
+  background: #0B3D2E;
+  animation: splash-out 0.25s ease-out 1.25s forwards;
+}
+.splash-stage { position: relative; width: 240px; height: 120px; }
+.splash-ball {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%) translateX(var(--x));
+  animation: splash-gather 0.2s cubic-bezier(.5,0,.75,0) 0.9s forwards;
+}
+.splash-drop {
+  animation: splash-drop 0.4s linear var(--d) both;
+}
+.splash-drop svg { display: block; }
+.splash-logo {
+  position: absolute; left: 50%; top: 50%;
+  display: flex; align-items: center; gap: 8px;
+  transform: translate(-50%, -50%) scale(0.6); opacity: 0;
+  animation: splash-logo 0.3s cubic-bezier(.2,.8,.2,1) 0.95s forwards;
+}
+.splash-word { font-size: 38px; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
+@keyframes splash-drop {
+  0%   { transform: translateY(-60vh); animation-timing-function: cubic-bezier(.5,0,1,1); }
+  55%  { transform: translateY(0); animation-timing-function: cubic-bezier(0,0,.5,1); }
+  78%  { transform: translateY(-28px); animation-timing-function: cubic-bezier(.5,0,1,1); }
+  100% { transform: translateY(0); }
+}
+@keyframes splash-gather {
+  /* se juntan en el pin del logo (a la izquierda de la palabra) */
+  to { transform: translate(-50%, -50%) translateX(-98px) scale(0.3); opacity: 0; }
+}
+@keyframes splash-logo {
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+@keyframes splash-out {
+  to { opacity: 0; visibility: hidden; }
+}
+/* Reducir movimiento: solo el logo, con un fundido de 0,4 s */
+@media (prefers-reduced-motion: reduce) {
+  .splash-ball { display: none; }
+  .splash-logo { transform: translate(-50%, -50%); opacity: 1; animation: none; }
+  html.splash .splash-overlay { animation: splash-out 0.4s ease-out 0s forwards; }
 }

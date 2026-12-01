@@ -624,6 +624,33 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
+## Inicio compacto (rama `inicio-compacto`, 2026-12-01) — MERGEADA
+
+Sin cambios de base ni migraciones.
+
+- **¿Dónde?:** la localidad (solo el nombre) y "Mi ubicación" en la misma fila, mitad y mitad, de 44 px.
+- **Hora:** chips Cualquiera · Mañana · Tarde · Noche (`?hora=manana|tarde|noche`).
+  - Mañana es hasta 12:59, Tarde de 13:00 a 18:59, Noche de 19:00 en adelante y la madrugada.
+  - "Otra" abre el desplegable de horario exacto (`?hora=HH:MM`).
+  - Los chips se ven de 36 px y se tocan en 44 px.
+  - Con una franja elegida, las tarjetas muestran solo los turnos de esa franja.
+- **Deportes y días:** tarjetas de deporte de 64 px (ícono a la izquierda, "N complejos" abajo); chips de días de 60 px.
+- **Tarjeta de cancha:** polvo de ladrillo (`--court-bg`), `#E9A07A` en claro y `#D98C65` en oscuro.
+  - `#C9784F` daba 3,65:1 con el texto verde y no llega a AA.
+  - Líneas blancas al 55%; "No soy yo" en la misma línea que "¿Jugamos hoy?".
+  - Se sacó la línea "Localidad · Deporte · cambiar".
+- **Franja de torneos** dentro de la tarjeta: muestra los que tienen la inscripción abierta o están en juego, de esa localidad y deporte.
+  - Textos: "Inscripción abierta" / "En juego · ver torneo".
+  - Rota cada 4 s, con puntitos y deslizando.
+  - "Ver →" lleva a la página pública `/torneos/[id]` (solo lectura, solo los nombres de las parejas, el cuadro todavía no existe en la base).
+  - Solo complejos aprobados y no ocultos; nunca el complejo de prueba, salvo con `SHOW_TEST_VENUE_TOURNAMENTS=1` (solo en local y en el servidor de Playwright; no existe en Vercel).
+- **Apertura:** 1,5 s, SVG + CSS (`src/lib/splash.ts`, `src/components/splash.tsx`).
+  - Solo la primera carga de la sesión en "/" (sessionStorage); tocar la pantalla la saltea.
+  - Con "reducir movimiento", solo el logo con un fundido de 0,4 s.
+  - Nunca con `navigator.webdriver` (tests).
+- **En 375×812** se ven el nombre y la dirección del primer complejo sin scrollear, aun con la franja de torneos.
+- **Tests:** `tests/e2e/inicio-compacto.spec.ts` (tanda 13) y unit de franjas y `activeState`.
+
 ## Precio de la suscripción: $40.000 por mes (rama `precio-40000`, 2026-12-01)
 
 - 2 meses gratis y al 3ro se cobra $40.000 por mes por complejo (antes $50.000).

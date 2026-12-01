@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addWin, categoryEnabled, categoryLabel, categoryRange, classSpotsLeft, daysLabel, daysPlural, isoDow,
+  ACTIVE_LABEL, activeState, addWin, categoryEnabled, categoryLabel, categoryRange, classSpotsLeft, daysLabel, daysPlural, isoDow,
   moveMessage, profeMessage, sortRanking, toggleCategory, tournamentDates, tournamentDays, tournamentState, winsLabel,
 } from "@/lib/torneos";
 import { buildCaja } from "@/lib/caja";
@@ -110,5 +110,23 @@ describe("caja: lo cobrado de torneos entra como 'Torneo'", () => {
     expect(caja.torneosInscripciones).toBe(1);
     expect(caja.total).toBe(30000);
     expect(caja.rows[0]).toMatchObject({ kind: "torneo", who: "Vos", method: "efectivo" });
+  });
+});
+
+describe("activeState (franja de torneos del inicio)", () => {
+  const t = { start_date: "2026-12-05", end_date: "2026-12-06", capacity: 16, closed: false };
+  it("antes de empezar: 'abierta' solo con lugar y sin cerrar", () => {
+    expect(activeState(t, 3, "2026-12-01")).toBe("abierta");
+    expect(activeState(t, 16, "2026-12-01")).toBeNull();
+    expect(activeState({ ...t, closed: true }, 3, "2026-12-01")).toBeNull();
+  });
+  it("del primer al último día: 'en-juego'; después, nada", () => {
+    expect(activeState(t, 16, "2026-12-05")).toBe("en-juego");
+    expect(activeState(t, 3, "2026-12-06")).toBe("en-juego");
+    expect(activeState(t, 3, "2026-12-07")).toBeNull();
+  });
+  it("etiquetas", () => {
+    expect(ACTIVE_LABEL.abierta).toBe("Inscripción abierta");
+    expect(ACTIVE_LABEL["en-juego"]).toBe("En juego · ver torneo");
   });
 });

@@ -40,7 +40,7 @@ test("23:10: el inicio, 'Lo antes posible' y la lista pasan solos a mañana", as
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.width).toBeGreaterThanOrEqual(44);
   }
-  await expect(list.getByTestId("hora")).toHaveValue("");   // "Cualquier hora"
+  await expect(list.getByTestId("hora-chip").first()).toHaveAttribute("aria-current", "true");   // "Cualquiera"
   await expect(list.getByTestId("con-lugar")).toContainText(/complejos? con lugar mañana/);
 
   // Los turnos y la tarjeta abren el complejo en el martes
@@ -63,7 +63,7 @@ test("con la fila de días se vuelve a hoy, aunque esté vacío", async ({ page 
   await expect(page.getByTestId("con-lugar")).toHaveText("Ningún complejo tiene lugar a las 20:00. Probá otra hora u otro día.");
 
   // Cambiar la hora con hoy elegido no vuelve a pasar a mañana
-  await page.getByTestId("hora").selectOption("");
+  await page.getByTestId("hora-chip").first().click();   // "Cualquiera"
   await expect(page).toHaveURL(new RegExp(`fecha=${LUNES}`));
   await expect(page.getByTestId("dia-titulo")).toHaveText(/^Hoy, /);
 });
@@ -80,7 +80,7 @@ test("21:00: todavía hay turnos que llegás a jugar → hoy, sin aviso", async 
   await page.goto(`${HOME}&_now=${lunesA(21, 0)}`);
   await expect(page.getByTestId("portada").getByRole("heading", { level: 1 })).toHaveText("¿Jugamos hoy?");
   await expect(page.getByTestId("dia-titulo")).toHaveText(/^Hoy, lunes /);
-  await expect(page.getByTestId("hora")).toHaveValue("");
+  await expect(page.getByTestId("hora-chip").first()).toHaveAttribute("aria-current", "true");
   await expect(page.getByTestId("lo-antes-posible")).not.toContainText("Mañana");
 });
 
