@@ -16,10 +16,7 @@ import { Sheet } from '@/components/panel/sheet';
 import { TurnstileSlot, useTurnstile } from '@/components/turnstile';
 import { registerTeamAction, type TorneoResult } from '@/app/actions/torneos';
 import { usePlayerMemory } from '@/lib/player-memory';
-import {
-  CATEGORIES, RAMAS, cat, categoryLabel, classSpotsLeft, daysLabel, hhmm, points, profeMessage, ramaLabel,
-  sortRanking, tournamentDates, winsLabel, type Rama,
-} from '@/lib/torneos';
+import { CATEGORIES, RAMAS, cat, categoryLabel, classSpotsLeft, daysLabel, hhmm, points, profeMessage, ramaLabel, sortRanking, tournamentDates, winsLabel, type Rama, torneoLabel, torneoCats } from '@/lib/torneos';
 import { buildWhatsAppUrl, formatArgentinePhone } from '@/lib/phone';
 import { venueLogoUrl } from '@/lib/venue-logo';
 import type { ClassRow, NextTournament, RankingPlayer, Tournament } from '@/lib/supabase/torneos-queries';
@@ -55,9 +52,9 @@ export function TournamentCard({ t, venueName }: { t: Tournament; venueName: str
           </div>
         </div>
         <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <span className="rounded-full bg-[#FDE68A] px-2.5 py-1 text-xs font-extrabold text-[#5b3d00]">{ramaLabel(t.rama)} {categoryLabel(t.cat_min, t.cat_max)}</span>
+          <span className="rounded-full bg-[#FDE68A] px-2.5 py-1 text-xs font-extrabold text-[#5b3d00]">{torneoLabel(t)}</span>
           <span className="font-extrabold" data-testid="torneo-lugares">{left > 0 ? `quedan ${left} lugar${left !== 1 ? 'es' : ''}` : 'Completo'}</span>
-          <span className="w-full opacity-90">{tournamentDates(t.start_date, t.end_date)} · {money(t.price)} la pareja</span>
+          <span className="w-full opacity-90">{tournamentDates(t.start_date, t.end_date)} · {money(t.price)} {t.sport === 'futbol' ? 'el equipo' : 'la pareja'}</span>
         </p>
         {canJoin ? (
           <button type="button" onClick={() => setOpen(true)} data-testid="anotarme"
@@ -76,7 +73,7 @@ function RegisterSheet({ t, venueName, onClose }: { t: Tournament; venueName: st
   const formRef = useRef<HTMLFormElement>(null);
   const captcha = useTurnstile(formRef, state, 'torneo');
   const mem = usePlayerMemory();
-  const cats = t.cat_min === t.cat_max ? [t.cat_min] : [t.cat_min, t.cat_max];
+  const cats = torneoCats(t);
   const errors = state?.fieldErrors ?? {};
 
   return (
@@ -93,17 +90,17 @@ function RegisterSheet({ t, venueName, onClose }: { t: Tournament; venueName: st
           <div className="pr-10">
             <p className="text-xs font-extrabold uppercase tracking-wide text-ink-muted">Torneo · {venueName}</p>
             <h2 className="text-xl font-extrabold">{t.name}</h2>
-            <p className="text-sm text-ink-muted">{ramaLabel(t.rama)} {categoryLabel(t.cat_min, t.cat_max)} · {money(t.price)} la pareja</p>
+            <p className="text-sm text-ink-muted">{torneoLabel(t)} · {money(t.price)} {t.sport === 'futbol' ? 'el equipo' : 'la pareja'}</p>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="mb-1 block text-sm font-bold">Vos</span>
-              <input name="player1" required maxLength={60} autoComplete="name" defaultValue={mem?.nombre ?? ''} className={field} data-testid="jugador1" />
+              <span className="mb-1 block text-sm font-bold">{t.sport === 'futbol' ? 'Nombre del equipo' : 'Vos'}</span>
+              <input name="player1" required maxLength={60} autoComplete={t.sport === 'futbol' ? 'off' : 'name'} defaultValue={t.sport === 'futbol' ? '' : mem?.nombre ?? ''} className={field} data-testid="jugador1" />
               {errors.player1 && <span role="alert" className="text-sm text-danger">{errors.player1}</span>}
             </label>
             <label className="block">
-              <span className="mb-1 block text-sm font-bold">Tu compañero/a</span>
-              <input name="player2" required maxLength={60} className={field} data-testid="jugador2" />
+              <span className="mb-1 block text-sm font-bold">{t.sport === 'futbol' ? 'Capitán' : 'Tu compañero/a'}</span>
+              <input name="player2" required maxLength={60} defaultValue={t.sport === 'futbol' ? mem?.nombre ?? '' : ''} className={field} data-testid="jugador2" />
               {errors.player2 && <span role="alert" className="text-sm text-danger">{errors.player2}</span>}
             </label>
           </div>
@@ -112,8 +109,8 @@ function RegisterSheet({ t, venueName, onClose }: { t: Tournament; venueName: st
             <input name="phone" type="tel" required autoComplete="tel" defaultValue={mem?.celular ? formatArgentinePhone(mem.celular) : ''} placeholder="2622 123456" className={field} data-testid="dupla-celular" />
             {errors.phone && <span role="alert" className="text-sm text-danger">{errors.phone}</span>}
           </label>
-          <fieldset>
-            <legend className="mb-1 text-sm font-bold">Categoría de la pareja</legend>
+          {cats.length > 0 && <fieldset>
+            <legend className="mb-1 text-sm font-bold">{t.sport === 'tenis' ? 'Nivel de la pareja' : 'Categoría de la pareja'}</legend>
             <div className="flex gap-2">
               {cats.map((c) => (
                 <label key={c} className="flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-xl border border-line font-extrabold has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-on-primary">
@@ -122,7 +119,7 @@ function RegisterSheet({ t, venueName, onClose }: { t: Tournament; venueName: st
                 </label>
               ))}
             </div>
-          </fieldset>
+          </fieldset>}
           {state?.error && <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger" data-testid="anotarme-error">{state.error}</p>}
           <TurnstileSlot boxRef={captcha.boxRef} status={captcha.status} errorKind={captcha.errorKind} retry={captcha.retry} />
           <button type="submit" disabled={pending || captcha.waiting} data-testid="anotarme-enviar"
@@ -268,7 +265,7 @@ export function TournamentNotice({ t, href, allHref }: { t: NextTournament; href
         <Cup size="text-5xl" />
         <p className="mt-2 text-xs font-extrabold uppercase tracking-wide text-accent">Torneo · {t.venue_name}</p>
         <h2 className="text-2xl font-extrabold leading-tight">{t.name}</h2>
-        <p className="mt-2 text-sm opacity-90">{ramaLabel(t.rama)} {categoryLabel(t.cat_min, t.cat_max)} · {tournamentDates(t.start_date, t.end_date)} · {money(t.price)} la pareja</p>
+        <p className="mt-2 text-sm opacity-90">{torneoLabel(t)} · {tournamentDates(t.start_date, t.end_date)} · {money(t.price)} {t.sport === 'futbol' ? 'el equipo' : 'la pareja'}</p>
         <p className="mt-2 font-extrabold text-accent">Quedan {left} lugar{left !== 1 ? 'es' : ''}</p>
         <Link href={href} onClick={dismiss} data-testid="aviso-anotarme"
           className="mt-4 flex min-h-12 items-center justify-center rounded-2xl bg-accent text-lg font-extrabold text-on-accent">Anotarme</Link>

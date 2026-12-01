@@ -28,7 +28,11 @@ const ERRORS: Record<string, string> = {
   not_member: "No tenés permiso en este complejo.",
   not_found: "Ya no está.",
   invalid_name: "Revisá el nombre.",
-  invalid_rama: "Elegí Masculino o Femenino.",
+  invalid_rama: "Elegí Masculino, Femenino o Mixto.",
+  invalid_sport: "Elegí el deporte.",
+  no_courts_for_sport: "El complejo no tiene canchas de ese deporte.",
+  invalid_team_size: "Elegí fútbol 5, 7 u 11.",
+  sport_locked: "Ya hay inscriptos: no se puede cambiar el deporte.",
   invalid_category: "Elegí una categoría, o dos seguidas.",
   invalid_dates: "Revisá las fechas (hasta 2 semanas).",
   past_date: "La fecha ya pasó.",
@@ -87,17 +91,23 @@ export async function saveTournamentAction(venueId: string, id: string | null, f
   const fieldErrors: Record<string, string> = {};
   const name = String(formData.get("name") ?? "").trim();
   if (name.length < 2 || name.length > 80) fieldErrors.name = "Poné el nombre (de 2 a 80 letras).";
+  const sport = String(formData.get("sport") ?? "padel");
+  if (sport !== "padel" && sport !== "tenis" && sport !== "futbol") fieldErrors.sport = ERRORS.invalid_sport;
   const rama = formData.get("rama");
-  if (rama !== "masculino" && rama !== "femenino") fieldErrors.rama = ERRORS.invalid_rama;
-  const cats = formData.getAll("categoria").map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 8);
+  if (rama !== "masculino" && rama !== "femenino" && rama !== "mixto") fieldErrors.rama = ERRORS.invalid_rama;
+  // Pádel: una categoría o dos seguidas (obligatorio). Tenis: opcional. Fútbol: sin categorías, equipos de 5, 7 u 11.
+  const cats = sport === "futbol" ? [] : formData.getAll("categoria").map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 8);
   const range = categoryRange(cats);
-  if (!range) fieldErrors.categoria = ERRORS.invalid_category;
+  if (sport === "padel" && !range) fieldErrors.categoria = ERRORS.invalid_category;
+  if (sport === "tenis" && cats.length > 0 && !range) fieldErrors.categoria = ERRORS.invalid_category;
+  const teamSize = sport === "futbol" ? Number(formData.get("team_size")) : null;
+  if (sport === "futbol" && ![5, 7, 11].includes(teamSize ?? 0)) fieldErrors.team_size = ERRORS.invalid_team_size;
   const start = String(formData.get("start_date") ?? "");
   const end = String(formData.get("end_date") || start);
   if (!ymd.safeParse(start).success) fieldErrors.start_date = "Elegí la fecha.";
   else if (!ymd.safeParse(end).success || end < start) fieldErrors.end_date = "El último día va después del primero.";
   const capacity = Number(String(formData.get("capacity") ?? "").replace(/\D/g, ""));
-  if (!Number.isInteger(capacity) || capacity < 2 || capacity > 256) fieldErrors.capacity = "De 2 a 256 parejas.";
+  if (!Number.isInteger(capacity) || capacity < 2 || capacity > 256) fieldErrors.capacity = `De 2 a 256 ${sport === "futbol" ? "equipos" : "parejas"}.`;
   const price = parsePrice(String(formData.get("price") ?? ""));
   if (price === null || price < 0 || price > 10_000_000) fieldErrors.price = ERRORS.invalid_price;
   if (Object.keys(fieldErrors).length) return { fieldErrors };
@@ -119,9 +129,9 @@ export async function saveTournamentAction(venueId: string, id: string | null, f
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("panel_save_tournament", {
-    p_venue_id: venueId, p_id: id, p_name: name, p_rama: rama as string,
-    p_cat_min: range!.min, p_cat_max: range!.max, p_start_date: start, p_end_date: end,
+  const { data, error } = await supabase.rpc("panel_save_tournament_v2", {
+    p_venue_id: venueId, p_id: id, p_sport: sport, p_name: name, p_rama: rama as string,
+    p_cat_min: range?.min ?? null, p_cat_max: range?.max ?? null, p_team_size: teamSize, p_start_date: start, p_end_date: end,
     p_capacity: capacity, p_price: price!, p_flyer_path: flyerPath, p_keep_flyer: formData.get("remove_flyer") !== "1",
   });
   const res = (data ?? {}) as { ok?: boolean; error?: string; id?: string; old_flyer?: string | null };
@@ -131,7 +141,7 @@ export async function saveTournamentAction(venueId: string, id: string | null, f
   }
   if (res.old_flyer) await admin.storage.from(LOGO_BUCKET).remove([res.old_flyer]);
   const auditErr = await audit(venueId, access.user.id, "tournament", res.id ?? null, id ? "update" : "create",
-    { name, rama, cat_min: range!.min, cat_max: range!.max, start, end, capacity, price });
+    { name, sport, rama, cat_min: range?.min ?? null, cat_max: range?.max ?? null, team_size: teamSize, start, end, capacity, price });
   if (auditErr) return { error: auditErr };
   done(venueId);
   return { ok: true, id: res.id };
@@ -169,16 +179,18 @@ export async function closeTournamentAction(venueId: string, id: string, closed:
 // Inscriptos
 // ---------------------------------------------------------------------------
 
-function teamFields(formData: FormData): { error?: TorneoResult; p1: string; p2: string; phone: string; category: number } {
+function teamFields(formData: FormData): { error?: TorneoResult; p1: string; p2: string; phone: string; category: number | null } {
   const p1 = String(formData.get("player1") ?? "").trim();
   const p2 = String(formData.get("player2") ?? "").trim();
   const ph = phone(formData.get("phone"));
-  const category = Number(formData.get("category"));
+  // Sin categoría (fútbol, tenis sin nivel): la base la ignora; si el torneo tiene, la pide
+  const rawCat = formData.get("category");
+  const category = rawCat === null || rawCat === "" ? null : Number(rawCat);
   const fieldErrors: Record<string, string> = {};
   if (p1.length < 2 || p1.length > 60) fieldErrors.player1 = "Poné el nombre.";
   if (p2.length < 2 || p2.length > 60) fieldErrors.player2 = "Poné el nombre.";
   if (!ph) fieldErrors.phone = "Revisá el celular.";
-  if (!Number.isInteger(category) || category < 1 || category > 8) fieldErrors.category = "Elegí la categoría.";
+  if (category !== null && (!Number.isInteger(category) || category < 1 || category > 8)) fieldErrors.category = "Elegí la categoría.";
   return { error: Object.keys(fieldErrors).length ? { fieldErrors } : undefined, p1, p2, phone: ph ?? "", category };
 }
 

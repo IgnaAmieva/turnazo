@@ -103,6 +103,9 @@ export default function StockScreen({ venueId, venueName, products, bookings }: 
         <div className="min-w-0">
           <p className="truncate text-xs text-ink-muted">{venueName}</p>
           <h1 className="text-2xl font-extrabold">Stock</h1>
+          <p className="mt-0.5 text-sm text-ink-muted" data-testid="stock-aclaracion">
+            Para registrar lo que vendés en el mostrador (bebidas, alquiler de paletas, etc.) y que quede en la caja.
+          </p>
         </div>
         <button type="button" onClick={() => setEditing('new')} data-testid="nuevo-producto"
           className="min-h-11 shrink-0 rounded-full bg-primary px-4 text-sm font-extrabold text-on-primary hover:opacity-95">

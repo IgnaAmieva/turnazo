@@ -16,7 +16,7 @@
 export const CLUB_RESERVED = [
   'actions', 'admin', 'api', 'apple-icon', 'app', 'assets', 'auth', 'ayuda', 'buscar', 'c', 'calendario',
   'club', 'clubes', 'complejo', 'complejos', 'contacto', 'cuenta', 'depoturnos', 'favicon', 'file',
-  'globe', 'home', 'icon', 'icons', 'inicio', 'login', 'logout', 'manifest', 'mi-turno', 'next',
+  'globe', 'home', 'icon', 'icons', 'inicio', 'login', 'logout', 'manifest', 'mi-turno', 'mis-turnos', 'next',
   'nuevo', 'offline', 'pago', 'pagos', 'panel', 'perfil', 'privacidad', 'registro', 'reservar',
   'reservas', 'robots', 'salir', 'sitemap', 'soporte', 'static', 'sw', 'terminos', 'torneo', 'torneos', 'turnazo', 'turnos',
   'vercel', 'window', 'www',

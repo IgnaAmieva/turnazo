@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getOpenTournaments } from "@/lib/supabase/torneos-queries";
 import { todayInMendoza } from "@/lib/slots";
-import { categoryLabel, ramaLabel, tournamentDates } from "@/lib/torneos";
+import { categoryLabel, ramaLabel, tournamentDates, torneoLabel } from "@/lib/torneos";
 import { Cup } from "@/components/torneos-public";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +32,7 @@ export default async function TorneosPublicPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs text-ink-muted">{t.venue_name} · {tournamentDates(t.start_date, t.end_date)}</span>
                     <span className="block truncate text-lg font-extrabold text-ink">{t.name}</span>
-                    <span className="block text-sm text-ink">{ramaLabel(t.rama)} {categoryLabel(t.cat_min, t.cat_max)} · <strong>quedan {left}</strong></span>
+                    <span className="block text-sm text-ink">{torneoLabel(t)} · <strong>quedan {left}</strong></span>
                   </span>
                   <span aria-hidden="true" className="text-xl text-ink">→</span>
                 </Link>

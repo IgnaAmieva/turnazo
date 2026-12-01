@@ -8,8 +8,9 @@ export const metadata: Metadata = { title: "Nuevo entrenamiento" };
 
 export default async function NuevaClasePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const venue = (await getPanelVenues()).find((v) => v.id === id);
+  const [venues, allCourts] = await Promise.all([getPanelVenues(), getVenueCourts(id)]);
+  const venue = venues.find((v) => v.id === id);
   if (!venue) notFound();
-  const courts = (await getVenueCourts(id)).filter((c) => c.active).map((c) => ({ id: c.id, name: c.name }));
+  const courts = allCourts.filter((c) => c.active).map((c) => ({ id: c.id, name: c.name, sport_name: c.sport_name }));
   return <ClassForm venueId={id} venueName={venue.name} courts={courts} klass={null} />;
 }

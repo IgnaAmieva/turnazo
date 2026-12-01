@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { PUBLIC_TAG } from "@/lib/supabase/public-db";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -191,6 +192,7 @@ export async function createVenueAction(
   if (locAuditErr) return auditError(locAuditErr);
 
   revalidatePath("/panel/complejos");
+  updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
   redirect("/panel/complejos");
 }
 
@@ -263,6 +265,7 @@ export async function updateVenueAction(
   }
 
   revalidatePath(`/panel/complejos/${venueId}`);
+  updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
   revalidatePath("/panel/complejos");
   redirect("/panel/complejos");
 }
@@ -378,6 +381,7 @@ async function uploadVenueImage(kind: VenueImageKind, venueId: string, formData:
   if (auditErr) return auditError(auditErr);
 
   revalidatePath(`/panel/complejos/${venueId}`);
+  updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
   return {};
 }
 
@@ -413,6 +417,7 @@ async function removeVenueImage(kind: VenueImageKind, venueId: string): Promise<
   if (auditErr) return auditError(auditErr);
 
   revalidatePath(`/panel/complejos/${venueId}`);
+  updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
   return {};
 }
 
@@ -525,6 +530,7 @@ export async function updatePaymentSettingsAction(
   if (auditErr) return auditError(auditErr);
 
   revalidatePath(`/panel/complejos/${venueId}`);
+  updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
   return {};
 }
 
@@ -579,6 +585,7 @@ export async function updateCancellationPolicyAction(
   if (auditErr) return auditError(auditErr);
 
   revalidatePath(`/panel/complejos/${venueId}`);
+  updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
   return {};
 }
 
@@ -701,6 +708,7 @@ export async function createCourtAction(
   if (auditErr) return auditError(auditErr);
 
   revalidatePath(`/panel/complejos/${venueId}/canchas`);
+  updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
   // Paso 2 de 3 (precios), con el aviso "Cancha cargada"
   redirect(`/panel/complejos/${venueId}/canchas/${court.id}?paso=precios`);
 }
@@ -759,6 +767,7 @@ export async function updateCourtAction(
   if (auditErr) return auditError(auditErr);
 
   revalidatePath(`/panel/complejos/${venueId}/canchas/${courtId}`);
+  updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
   return null;
 }
 
@@ -822,6 +831,7 @@ export async function saveCourtHoursAction(
   if (auditErr) return auditError(auditErr);
 
   revalidatePath(`/panel/complejos/${venueId}/canchas/${courtId}`);
+  updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
   return null;
 }
 
@@ -885,6 +895,7 @@ export async function saveCourtPricesAction(
   if (auditErr) return auditError(auditErr);
 
   revalidatePath(`/panel/complejos/${venueId}/canchas/${courtId}`);
+  updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
   return null;
 }
 

@@ -13,6 +13,7 @@ import { DAY_LETTERS, classSpotsLeft, daysLabel, hhmm } from '@/lib/torneos';
 import { formatArgentinePhone } from '@/lib/phone';
 import { pesos } from '@/lib/caja';
 import type { ClassRow } from '@/lib/supabase/torneos-queries';
+import { SportIcon } from '@/components/sport-art';
 
 export default function ClassesList({ venueId, classes }: { venueId: string; classes: ClassRow[] }) {
   const router = useRouter();
@@ -41,7 +42,10 @@ export default function ClassesList({ venueId, classes }: { venueId: string; cla
             <li key={c.id} className="rounded-2xl border border-line bg-surface p-4" data-testid="clase">
               <Link href={`/panel/complejos/${venueId}/torneos/clases/${c.id}`} className="block">
                 <span className="block text-xs font-extrabold uppercase tracking-wide text-[#2563eb] dark:text-[#93c5fd]">Entrenamiento · {hhmm(c.start_time)} a {hhmm(c.end_time)}</span>
-                <span className="block text-lg font-extrabold">{c.name}</span>
+                <span className="flex items-center gap-2 text-lg font-extrabold">
+                  <span data-testid="clase-deporte" data-deporte={c.sport_slug} className="shrink-0"><SportIcon slug={c.sport_slug} className="h-6 w-6" /></span>
+                  {c.name}
+                </span>
                 <span className="block text-sm text-ink-muted">{daysLabel(c.days)} · {c.court_name} · Prof. {c.coach_name} · {pesos(c.price)}</span>
               </Link>
               <div className="mt-3 flex items-center justify-between gap-2">
@@ -63,7 +67,7 @@ export default function ClassesList({ venueId, classes }: { venueId: string; cla
 }
 
 export function ClassForm({ venueId, venueName, courts, klass }: {
-  venueId: string; venueName: string; courts: { id: string; name: string }[]; klass: ClassRow | null;
+  venueId: string; venueName: string; courts: { id: string; name: string; sport_name?: string }[]; klass: ClassRow | null;
 }) {
   const router = useRouter();
   const c = klass;
@@ -144,7 +148,7 @@ export function ClassForm({ venueId, venueName, courts, klass }: {
       <label className="block">
         <span className="mb-1 block text-sm font-bold">Cancha</span>
         <select name="court_id" required defaultValue={c?.court_id ?? courts[0]?.id} className={field} data-testid="clase-cancha">
-          {courts.map((ct) => <option key={ct.id} value={ct.id}>{ct.name}</option>)}
+          {courts.map((ct) => <option key={ct.id} value={ct.id}>{ct.sport_name ? `${ct.name} · ${ct.sport_name}` : ct.name}</option>)}
         </select>
       </label>
       <div className="grid grid-cols-2 gap-3">

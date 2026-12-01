@@ -2,27 +2,32 @@
  * Torneos, ranking y clases (033). Sin la 033 todo vuelve null / vacío y la
  * app sigue igual.
  */
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isMissing032 } from "@/lib/supabase/panel-access";
-import { activeState, type ActiveState, type Rama, type Wins } from "@/lib/torneos";
+import { activeState, type ActiveState, type Rama, type TorneoSport, type Wins } from "@/lib/torneos";
 
 export type Tournament = {
-  id: string; venue_id: string; name: string; rama: Rama; cat_min: number; cat_max: number;
+  id: string; venue_id: string; name: string; rama: Rama; cat_min: number | null; cat_max: number | null;
+  /** 038: deporte y jugadores por equipo (solo fútbol) */
+  sport: TorneoSport; team_size: number | null;
   start_date: string; end_date: string; capacity: number; price: number; flyer_path: string | null; closed: boolean;
   taken: number;
 };
 export type Team = {
-  id: string; tournament_id: string; player1: string; player2: string; phone: string; category: number;
+  id: string; tournament_id: string; player1: string; player2: string; phone: string; category: number | null;
   paid_at: string | null; paid_method: string | null; paid_amount: number | null; created_by: string | null; created_at: string;
 };
 export type RankingPlayer = { id: string; rama: Rama; name: string; category: number; points: number; wins: Wins };
 export type ClassRow = {
   id: string; venue_id: string; court_id: string; court_name: string; name: string; days: number[];
+  /** Deporte de la cancha de la clase (futbol | padel | tenis) */
+  sport_slug: string;
   start_time: string; end_time: string; capacity: number; taken: number; price: number; coach_name: string; coach_phone: string;
 };
 
-const T_COLS = "id, venue_id, name, rama, cat_min, cat_max, start_date, end_date, capacity, price, flyer_path, closed";
+const T_COLS = "id, venue_id, name, rama, cat_min, cat_max, sport, team_size, start_date, end_date, capacity, price, flyer_path, closed";
 
 type Db = Awaited<ReturnType<typeof createClient>> | ReturnType<typeof createAdminClient>;
 
@@ -70,13 +75,13 @@ export async function getRanking(venueId: string, admin = false): Promise<Rankin
 export async function getClasses(venueId: string, admin = false): Promise<ClassRow[] | null> {
   const db = admin ? createAdminClient() : await createClient();
   const { data, error } = await db.from("classes")
-    .select("id, venue_id, court_id, name, days, start_time, end_time, capacity, taken, price, coach_name, coach_phone, courts(name)")
+    .select("id, venue_id, court_id, name, days, start_time, end_time, capacity, taken, price, coach_name, coach_phone, courts(name, sports(slug))")
     .eq("venue_id", venueId).is("deleted_at", null).order("start_time");
   if (isMissing032(error)) return null;
   if (error) return [];
   return (data ?? []).map((c) => {
-    const { courts, ...rest } = c as typeof c & { courts: { name: string } | null };
-    return { ...rest, price: Number(rest.price), court_name: courts?.name ?? "" } as ClassRow;
+    const { courts, ...rest } = c as typeof c & { courts: { name: string; sports: { slug: string } | null } | null };
+    return { ...rest, price: Number(rest.price), court_name: courts?.name ?? "", sport_slug: courts?.sports?.slug ?? "" } as ClassRow;
   });
 }
 
@@ -118,9 +123,8 @@ export async function getOpenTournaments(today: string, venueId?: string | null,
   const rows = await withSpots(admin, data.map(({ venues: _v, ...t }) => t as Omit<Tournament, "taken">));
   return rows.filter((t) => t.taken < t.capacity).map((t) => {
     const v = (data.find((d) => d.id === t.id) as unknown as { venues: { id: string; name: string; localities: { slug: string } | null; courts: { active: boolean; sports: { slug: string } | null }[] } }).venues;
-    const sport = v.courts?.find((c) => c.active && c.sports?.slug === "padel")?.sports?.slug
-      ?? v.courts?.find((c) => c.active && c.sports)?.sports?.slug ?? "padel";
-    return { ...t, venue_name: v.name, venue_path: `/${v.localities?.slug ?? ""}/${sport}/${v.id}` };
+    // El torneo es de un deporte (038): el complejo se abre en ese deporte
+    return { ...t, venue_name: v.name, venue_path: `/${v.localities?.slug ?? ""}/${t.sport}/${v.id}` };
   });
 }
 
@@ -159,7 +163,9 @@ export async function getActiveTournaments(localityId: string, sportSlug: string
   const { data, error } = await q;
   if (error || !data?.length) return [];
   type V = { name: string; courts: { active: boolean; sports: { slug: string } | null }[] | null };
-  const ofSport = data.filter((d) => ((d as unknown as { venues: V }).venues.courts ?? []).some((c) => c.active && c.sports?.slug === sportSlug));
+  // Solo los torneos de ese deporte (038), en complejos con canchas activas de ese deporte
+  const ofSport = data.filter((d) => (d as unknown as { sport: string }).sport === sportSlug
+    && ((d as unknown as { venues: V }).venues.courts ?? []).some((c) => c.active && c.sports?.slug === sportSlug));
   const rows = await withSpots(admin, ofSport.map(({ venues: _v, ...t }) => t as Omit<Tournament, "taken">));
   const out: ActiveTournament[] = [];
   for (const t of rows) {
@@ -175,11 +181,11 @@ export type PublicTournament = {
   tournament: Tournament;
   venue: { id: string; name: string; address: string; path: string };
   /** Solo los nombres y la categoría: nunca teléfonos ni pagos. */
-  teams: { player1: string; player2: string; category: number }[];
+  teams: { player1: string; player2: string; category: number | null }[];
 };
 
 /** Página pública del torneo (solo lectura). null si no existe, se borró o el complejo no está visible. */
-export async function getPublicTournament(id: string): Promise<PublicTournament | null> {
+export const getPublicTournament = cache(async (id: string): Promise<PublicTournament | null> => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const admin = createAdminClient();
   const { data, error } = await admin.from("tournaments")
@@ -194,11 +200,10 @@ export async function getPublicTournament(id: string): Promise<PublicTournament 
   const { data: teams } = await admin.from("tournament_teams")
     .select("player1, player2, category")
     .eq("tournament_id", id).is("removed_at", null).order("category").order("created_at");
-  const sport = rawVenue.courts?.find((c) => c.active && c.sports?.slug === "padel")?.sports?.slug
-    ?? rawVenue.courts?.find((c) => c.active && c.sports)?.sports?.slug ?? "padel";
+  const sport = tournament.sport;
   return {
     tournament,
     venue: { id: rawVenue.id, name: rawVenue.name, address: rawVenue.address, path: `/${rawVenue.localities?.slug ?? ""}/${sport}/${rawVenue.id}` },
     teams: (teams ?? []) as PublicTournament["teams"],
   };
-}
+});

@@ -1,19 +1,24 @@
 import { redirect } from 'next/navigation';
 import PanelNav from './_nav';
-import { isSuperadmin } from '@/lib/supabase/admin-queries';
-import { createClient } from '@/lib/supabase/server';
+import { isCurrentUserSuperadmin } from '@/lib/supabase/admin-queries';
 import { acceptMyInvites, getPanelUser, getPanelVenues } from '@/lib/supabase/panel-access';
 import PwaInstallGuide from '@/components/panel/pwa-install-guide';
 import ServiceWorkerRegistrar from '@/components/panel/service-worker-registrar';
 import SavedToast from '@/components/panel/saved-toast';
+import { isPlayerUser } from '@/lib/player-account';
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const user = await getPanelUser();
   if (!user) redirect('/login');
+  // Cuenta de jugador (036): no tiene panel; va a sus turnos
+  if (isPlayerUser(user)) redirect('/mis-turnos');
 
-  // Invitaciones del equipo (032): si alguien me invitó con este mail, entro directo
-  await acceptMyInvites();
-  const [superadmin, venues] = await Promise.all([isSuperadmin(await createClient()), getPanelVenues()]);
+  // Invitaciones del equipo (032): si alguien me invitó con este mail, entro directo.
+  // Todo a la vez; si justo aceptó una invitación, se vuelve a cargar (para que aparezca ese complejo).
+  const [accepted, superadmin, venues] = await Promise.all([acceptMyInvites(), isCurrentUserSuperadmin(), getPanelVenues()]);
+  if (accepted > 0) redirect('/panel/agenda');
+  // El superadmin sin complejos propios no tiene nada que hacer en el panel del dueño: va a su sección
+  if (superadmin && venues.length === 0) redirect('/admin');
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row bg-bg text-ink">

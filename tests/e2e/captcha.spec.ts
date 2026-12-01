@@ -108,7 +108,7 @@ test("si Cloudflare carga pero no puede verificar (navegador sospechoso): mensaj
 });
 
 test("login y registro tienen captcha; sin token no se entra", async ({ page }) => {
-  await page.goto("/registro");
+  await page.goto("/registro?tipo=complejo");
   await expect(page.locator("form [data-captcha-slot]")).toHaveCount(1);
 
   await page.goto("/login");

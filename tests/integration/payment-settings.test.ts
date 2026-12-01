@@ -14,7 +14,7 @@ import { updatePaymentSettingsAction } from "@/app/actions/panel";
 
 // The action runs outside a Next request: no cookies and no cache to revalidate.
 // createClient() returns a client holding the test owner's session instead.
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), unstable_cache: (fn: unknown) => fn }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ownerClient,
 }));

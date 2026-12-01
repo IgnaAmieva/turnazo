@@ -3,7 +3,7 @@
  * Solo devuelven datos del complejo propio.
  */
 import { createClient } from "@/lib/supabase/server";
-import { getPanelVenues, getVenueRole } from "@/lib/supabase/panel-access";
+import { getPanelVenues, getVenueRole, getPanelUser } from "@/lib/supabase/panel-access";
 
 // ---------------------------------------------------------------------------
 // Complejos
@@ -16,7 +16,7 @@ export async function getOwnerVenues() {
 
 export async function getOwnerVenue(venueId: string) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getPanelUser(); // una sola vez por pedido (React cache)
   if (!user) return null;
 
   const { data, error } = await supabase
@@ -110,6 +110,12 @@ export type AgendaBooking = {
   /** Lo acreditado por Mercado Pago (pagos 'approved'); se devuelve si el dueño cancela */
   online_paid: number;
   cancel_token: string | null;
+  /** Bloqueo de una clase (033): se muestra con el ícono del deporte de la cancha */
+  class_id: string | null;
+  /** Deporte de la cancha (futbol | padel | tenis) */
+  sport_slug: string;
+  /** Turno fijo (037): la serie semanal a la que pertenece */
+  recurring_id: string | null;
 };
 
 export type AgendaCourtHour = {
@@ -123,6 +129,7 @@ export type AgendaCourt = {
   name: string;
   slot_minutes: number;
   sport_name: string;
+  sport_slug: string;
   sport_id: string;
   hours: AgendaCourtHour[];
 };
@@ -138,7 +145,7 @@ export type AgendaData = {
 
 export async function getAgendaData(venueId: string, date: string): Promise<AgendaData | null> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getPanelUser(); // una sola vez por pedido (React cache)
   if (!user) return null;
 
   // Mendoza is UTC-3 year-round. The day [date] starts at 03:00 UTC and ends at 03:00 UTC next day.
@@ -150,7 +157,15 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
 
   // Dueño o encargado de este complejo (032). Leer el complejo no alcanza:
   // cualquiera lee los aprobados (venues_public_read).
-  if (!(await getVenueRole(venueId))) return null;
+  // A la vez: turnos fijos (037) hasta 12 semanas adelante, así la agenda los muestra
+  // (la función verifica que sea del equipo y no repite días ya creados ni cancelados)
+  const [role] = await Promise.all([
+    getVenueRole(venueId),
+    supabase.rpc("panel_recurring_topup", { p_venue_id: venueId }).then(({ error }) => {
+      if (error) console.error("[agenda] panel_recurring_topup", error.code);
+    }),
+  ]);
+  if (!role) return null;
 
   // Complejo, canchas y reservas a la vez (antes, tres pasos seguidos)
   const [{ data: venue }, { data: rawCourts }, { data: rawBookings }] = await Promise.all([
@@ -161,13 +176,13 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
       .single(),
     supabase
       .from("courts")
-      .select("id, name, slot_minutes, sport_id, sports(name), court_hours(weekday, open_time, close_time)")
+      .select("id, name, slot_minutes, sport_id, sports(name, slug), court_hours(weekday, open_time, close_time)")
       .eq("venue_id", venueId)
       .eq("active", true)
       .order("name"),
     supabase
       .from("bookings")
-      .select("id, court_id, customer_name, customer_phone, period, status, kind, price_total, amount_paid, payment_status, cancel_token, payments(amount, status)")
+      .select("id, court_id, customer_name, customer_phone, period, status, kind, price_total, amount_paid, payment_status, cancel_token, class_id, recurring_id, payments(amount, status)")
       .eq("venue_id", venueId)
       .filter("period", "ov", rangeFilter)
       .in("status", ["confirmed", "hold", "completed", "no_show", "cancelled"]),
@@ -179,6 +194,7 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
     name:         c.name,
     slot_minutes: c.slot_minutes,
     sport_name:   (c.sports as { name: string } | null)?.name ?? "",
+    sport_slug:   (c.sports as { slug: string } | null)?.slug ?? "",
     sport_id:     c.sport_id,
     hours:        (c.court_hours as AgendaCourtHour[]) ?? [],
   }));
@@ -207,6 +223,9 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
         .filter((p) => p.status === "approved")
         .reduce((sum, p) => sum + Number(p.amount), 0),
       cancel_token:   b.cancel_token,
+      class_id:       b.class_id ?? null,
+      recurring_id:   b.recurring_id ?? null,
+      sport_slug:     courts.find((c) => c.id === b.court_id)?.sport_slug ?? "",
     };
   });
 
@@ -226,7 +245,7 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
 
 export async function getBlockedPhones(venueId: string) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getPanelUser(); // una sola vez por pedido (React cache)
   if (!user) return [];
 
   // Dueño o encargado de este complejo (032)
@@ -248,7 +267,7 @@ export async function getBlockedPhones(venueId: string) {
 
 export async function getMpConnectionStatus(venueId: string) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getPanelUser(); // una sola vez por pedido (React cache)
   if (!user) return null;
 
   // authenticated can SELECT mp_user_id, mp_email, expires_at (column GRANT)

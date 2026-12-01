@@ -233,17 +233,17 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-test("portadas sin foto: la del inicio es la tarjeta de cancha (ladrillo, líneas blancas); la del complejo, en oscuro cancha crema con líneas verdes", async ({ page }) => {
+test("portadas sin foto: la del inicio es la tarjeta de cancha (azul pádel, líneas blancas al 60%); la del complejo, en oscuro cancha crema con líneas verdes", async ({ page }) => {
   const lines = async (url: string, testId: string) => page.goto(url).then(() =>
     page.getByTestId(testId).locator("svg.court-lines").evaluate((s) => [getComputedStyle(s).color, getComputedStyle(s).opacity]));
   const bg = (testId: string) => page.getByTestId(testId).evaluate((el) => getComputedStyle(el).backgroundColor);
   await page.emulateMedia({ colorScheme: "dark" });
-  expect(await lines(`${HOME}&_now=${NOW}`, "portada")).toEqual(["rgba(255, 255, 255, 0.55)", "1"]);
-  expect(await bg("portada")).toBe("rgb(217, 140, 101)");
+  expect(await lines(`${HOME}&_now=${NOW}`, "portada")).toEqual(["rgba(255, 255, 255, 0.6)", "1"]);
+  expect(await bg("portada")).toBe("rgb(42, 95, 158)");
   expect(await lines(`${VENUE_PATH}?_now=${NOW}`, "portada-complejo")).toEqual(["rgb(20, 82, 63)", "0.3"]);
   expect(await bg("portada-complejo")).toBe("rgb(246, 243, 234)");
   await page.emulateMedia({ colorScheme: "light" });
-  expect(await lines(`${HOME}&_now=${NOW}`, "portada")).toEqual(["rgba(255, 255, 255, 0.55)", "1"]);
-  expect(await bg("portada")).toBe("rgb(233, 160, 122)");
+  expect(await lines(`${HOME}&_now=${NOW}`, "portada")).toEqual(["rgba(255, 255, 255, 0.6)", "1"]);
+  expect(await bg("portada")).toBe("rgb(46, 109, 180)");
   expect(await lines(`${VENUE_PATH}?_now=${NOW}`, "portada-complejo")).toEqual(["rgb(246, 243, 234)", "0.16"]);
 });

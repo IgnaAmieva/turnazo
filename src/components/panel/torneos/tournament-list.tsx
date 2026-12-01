@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { categoryLabel, ramaLabel, shortDate, STATE_LABEL, tournamentDates, tournamentState } from '@/lib/torneos';
+import { categoryLabel, ramaLabel, shortDate, STATE_LABEL, tournamentDates, tournamentState, torneoLabel, unitLabel } from '@/lib/torneos';
+import { SportIcon } from '@/components/sport-art';
 import { pesos } from '@/lib/caja';
 import type { Tournament } from '@/lib/supabase/torneos-queries';
 
@@ -27,13 +28,15 @@ export default function TournamentList({ venueId, tournaments, today }: { venueI
               <span className={`rounded-full px-2 py-0.5 font-extrabold ${s === 'abierta' ? 'bg-accent text-on-accent' : 'bg-warning-soft text-warning'}`}>{STATE_LABEL[s]}</span>
               <span className="text-ink-muted">{tournamentDates(t.start_date, t.end_date)}</span>
             </span>
-            <span className="mt-2 block text-lg font-extrabold">{t.name}</span>
+            <span className="mt-2 flex items-center gap-2 text-lg font-extrabold">
+              <span data-testid="torneo-deporte" data-deporte={t.sport} className="shrink-0"><SportIcon slug={t.sport} className="h-5 w-5" /></span>{t.name}
+            </span>
             <span className="mt-1 flex flex-wrap gap-1.5 text-xs font-extrabold">
-              <span className="rounded-full bg-primary px-2 py-0.5 text-on-primary">{ramaLabel(t.rama)} {categoryLabel(t.cat_min, t.cat_max)}</span>
-              <span className="rounded-full bg-surface-2 px-2 py-0.5">{pesos(t.price)} la pareja</span>
+              <span className="rounded-full bg-primary px-2 py-0.5 text-on-primary">{torneoLabel(t)}</span>
+              <span className="rounded-full bg-surface-2 px-2 py-0.5">{pesos(t.price)} {t.sport === 'futbol' ? 'el equipo' : 'la pareja'}</span>
             </span>
             <span className="mt-3 flex justify-between text-xs text-ink-muted">
-              <span>{t.taken} de {t.capacity} parejas</span>
+              <span>{t.taken} de {t.capacity} {unitLabel(t.sport)}</span>
               {t.taken < t.capacity && <span>quedan {t.capacity - t.taken}</span>}
             </span>
             <span className="mt-1 block h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
@@ -46,7 +49,7 @@ export default function TournamentList({ venueId, tournaments, today }: { venueI
         <li key={t.id}>
           <Link href={`/panel/complejos/${venueId}/torneos/${t.id}`} className="block rounded-2xl border border-line bg-surface-2 p-4 opacity-80">
             <span className="block text-xs text-ink-muted">Terminado · {shortDate(t.end_date)}</span>
-            <span className="block font-extrabold">{t.name} · {t.rama === 'femenino' ? 'Fem.' : 'Masc.'} {categoryLabel(t.cat_min, t.cat_max)}</span>
+            <span className="block font-extrabold">{t.name} · {torneoLabel(t)}</span>
           </Link>
         </li>
       ))}

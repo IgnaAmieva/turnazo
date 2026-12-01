@@ -1,7 +1,8 @@
 'use server';
 
 import { headers } from 'next/headers';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import { PUBLIC_TAG } from "@/lib/supabase/public-db";
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { triggerPushSend } from '@/lib/push';
@@ -74,6 +75,7 @@ export async function setVenueStatusAction(_prev: AdminActionState, formData: Fo
   }
 
   revalidatePath('/admin', 'layout');
+  updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
   return { ok: true, action, newStatus: res.new_status, whatsappUrl };
 }
 
@@ -130,6 +132,7 @@ export async function creditSubscriptionAction(_prev: SubscriptionAdminState, fo
   if (res.error) return { error: SUB_ERRORS[res.error] ?? 'No se pudo guardar. Probá de nuevo.' };
 
   revalidatePath('/admin', 'layout');
+  updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
   const until = res.paid_until
     ? new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Mendoza', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(res.paid_until))
     : null;
@@ -182,5 +185,6 @@ export async function setSubscriptionPriceAction(_prev: SubscriptionAdminState, 
   if (res.error) return { error: SUB_ERRORS[res.error] ?? 'No se pudo guardar. Probá de nuevo.' };
 
   revalidatePath('/admin', 'layout');
+  updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
   return { ok: true, message: `Precio guardado: ${formatArs(price)} por mes.${mpNote}` };
 }

@@ -1,5 +1,6 @@
 'use server';
 
+import { linkBookingToPlayer } from '@/lib/player-link';
 import { redirect } from 'next/navigation';
 import { addExtrasToBooking, parseExtras } from '@/lib/extras-server';
 import { z } from 'zod';
@@ -129,6 +130,9 @@ export async function startPaymentAction(
     console.error('[pago] respuesta inválida de create_booking_hold', { booking_id: bookingId ?? null, missing });
     return failAndRelease(bookingId, 'mp_order_failed');
   }
+
+  // Cuenta de jugador con la sesión iniciada: el turno queda en "Mis turnos" (036)
+  await linkBookingToPlayer(bookingId, cancelToken);
 
   // 2. Token del dueño (OAuth). Sin token no hay cobro: liberar el horario.
   const token = await getMpToken(data.venue_id);

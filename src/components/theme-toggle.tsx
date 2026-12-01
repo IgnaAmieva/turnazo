@@ -18,7 +18,8 @@ function readMode(): ThemeMode {
 }
 
 /** Cicla Automático → Claro → Oscuro. La elección queda guardada en el dispositivo. */
-export default function ThemeToggle() {
+/** compact: en pantallas de menos de 400 px, solo el ícono (el nombre queda para lectores de pantalla). */
+export default function ThemeToggle({ compact = false }: { compact?: boolean } = {}) {
   // En el servidor no se sabe el modo: se muestra recién en el navegador.
   const mode = useSyncExternalStore(subscribe, readMode, () => null);
 
@@ -28,12 +29,12 @@ export default function ThemeToggle() {
       onClick={() => mode && window.__setThemeMode?.(NEXT[mode])}
       aria-label={mode ? `Tema: ${LABEL[mode]}. Tocá para cambiar.` : 'Cambiar tema'}
       data-testid="theme-toggle"
-      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full
-        border border-line px-3 text-sm text-ink-muted hover:text-ink
-        focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full
+        border border-line ${compact ? 'px-3 max-[399px]:px-0' : 'px-3'} text-sm text-ink-muted hover:text-ink
+        focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
     >
       <ThemeIcon mode={mode} />
-      <span>{mode ? LABEL[mode] : ' '}</span>
+      <span className={compact ? 'max-[399px]:sr-only' : undefined}>{mode ? LABEL[mode] : ' '}</span>
     </button>
   );
 }

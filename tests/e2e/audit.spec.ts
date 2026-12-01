@@ -98,10 +98,8 @@ test("cancel booking writes audit_log row (entity=booking, action=cancel)", asyn
   await expect(page.getByRole("button", { name: /cancelar turno/i })).toBeVisible({ timeout: 3_000 });
   await page.getByRole("button", { name: /cancelar turno/i }).click();
   await page.getByRole("button", { name: "Confirmar cancelación" }).click(); // pide confirmar (rediseño D2)
-  await page.waitForTimeout(2_000);
-
-  const after      = await countAuditRows(request, "cancel", "booking");
-  expect(after).toBeGreaterThan(before);
+  // La fila llega cuando termina la acción del servidor: se espera hasta 15 s (no 2 s fijos)
+  await expect.poll(() => countAuditRows(request, "cancel", "booking"), { timeout: 15_000 }).toBeGreaterThan(before);
 });
 
 // ---------------------------------------------------------------------------
@@ -118,10 +116,8 @@ test("mark paid writes audit_log row (entity=booking, action=mark_paid)", async 
   await page.getByText(SLOTS.markPaid.name).first().click();
   await expect(page.getByRole("button", { name: /^cobrado/i })).toBeVisible({ timeout: 3_000 });
   await page.getByRole("button", { name: /^cobrado/i }).click();
-  await page.waitForTimeout(2_000);
-
-  const after      = await countAuditRows(request, "mark_paid", "booking");
-  expect(after).toBeGreaterThan(before);
+  // La fila llega cuando termina la acción del servidor: se espera hasta 15 s (no 2 s fijos)
+  await expect.poll(() => countAuditRows(request, "mark_paid", "booking"), { timeout: 15_000 }).toBeGreaterThan(before);
 });
 
 // ---------------------------------------------------------------------------
@@ -138,10 +134,8 @@ test("mark no-show writes audit_log row (entity=booking, action=mark_no_show)", 
   await page.getByText(SLOTS.noShow.name).first().click();
   await expect(page.getByRole("button", { name: /marcar que no vino/i })).toBeVisible({ timeout: 3_000 });
   await page.getByRole("button", { name: /marcar que no vino/i }).click();
-  await page.waitForTimeout(2_000);
-
-  const after      = await countAuditRows(request, "mark_no_show", "booking");
-  expect(after).toBeGreaterThan(before);
+  // La fila llega cuando termina la acción del servidor: se espera hasta 15 s (no 2 s fijos)
+  await expect.poll(() => countAuditRows(request, "mark_no_show", "booking"), { timeout: 15_000 }).toBeGreaterThan(before);
 });
 
 // ---------------------------------------------------------------------------
@@ -159,10 +153,8 @@ test("block phone writes audit_log row (entity=blocked_phone, action=create)", a
   await expect(page.getByRole("button", { name: /bloquear este número/i })).toBeVisible({ timeout: 3_000 });
   await page.getByRole("button", { name: /bloquear este número/i }).click();
   await page.getByRole("button", { name: "Confirmar bloqueo" }).click(); // pide confirmar (rediseño D2)
-  await page.waitForTimeout(2_000);
-
-  const after      = await countAuditRows(request, "create", "blocked_phone");
-  expect(after).toBeGreaterThan(before);
+  // La fila llega cuando termina la acción del servidor: se espera hasta 15 s (no 2 s fijos)
+  await expect.poll(() => countAuditRows(request, "create", "blocked_phone"), { timeout: 15_000 }).toBeGreaterThan(before);
 });
 
 // ---------------------------------------------------------------------------
@@ -187,8 +179,6 @@ test("create manual block writes audit_log row (entity=booking, action=create_bl
   await page.locator('input[name="end"]').fill(endVal);
   await page.locator('input[name="note"]').fill("Audit Test Block");
   await page.getByRole("button", { name: /guardar bloqueo/i }).click();
-  await page.waitForTimeout(2_000);
-
-  const after      = await countAuditRows(request, "create_block", "booking");
-  expect(after).toBeGreaterThan(before);
+  // La fila llega cuando termina la acción del servidor: se espera hasta 15 s (no 2 s fijos)
+  await expect.poll(() => countAuditRows(request, "create_block", "booking"), { timeout: 15_000 }).toBeGreaterThan(before);
 });

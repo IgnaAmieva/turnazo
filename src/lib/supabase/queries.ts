@@ -5,23 +5,25 @@
 import { createClient } from "@/lib/supabase/server";
 import { cache } from "react";
 import { formatLabel } from "@/lib/court-format";
+import { publicCache, publicDb } from "@/lib/supabase/public-db";
 
 // ---------------------------------------------------------------------------
 // Localidades
 // ---------------------------------------------------------------------------
 
-export const getLocalities = cache(async () => {
-  const supabase = await createClient();
+export const getLocalities = cache(publicCache(async () => {
+  const supabase = publicDb();
   const { data, error } = await supabase
     .from("localities")
     .select("id, name, slug")
     .order("name");
   if (error) throw error;
   return data;
-});
+}, "getLocalities"));
 
-export const getLocalityBySlug = cache(async (slug: string) => {
-  const supabase = await createClient();
+
+export const getLocalityBySlug = cache(publicCache(async (slug: string) => {
+  const supabase = publicDb();
   const { data, error } = await supabase
     .from("localities")
     .select("id, name, slug")
@@ -29,24 +31,26 @@ export const getLocalityBySlug = cache(async (slug: string) => {
     .single();
   if (error) return null;
   return data;
-});
+}, "getLocalityBySlug"));
+
 
 // ---------------------------------------------------------------------------
 // Deportes
 // ---------------------------------------------------------------------------
 
-export const getSports = cache(async () => {
-  const supabase = await createClient();
+export const getSports = cache(publicCache(async () => {
+  const supabase = publicDb();
   const { data, error } = await supabase
     .from("sports")
     .select("id, name, slug, default_slot_minutes")
     .order("name");
   if (error) throw error;
   return data;
-});
+}, "getSports"));
 
-export const getSportBySlug = cache(async (slug: string) => {
-  const supabase = await createClient();
+
+export const getSportBySlug = cache(publicCache(async (slug: string) => {
+  const supabase = publicDb();
   const { data, error } = await supabase
     .from("sports")
     .select("id, name, slug, default_slot_minutes")
@@ -54,7 +58,8 @@ export const getSportBySlug = cache(async (slug: string) => {
     .single();
   if (error) return null;
   return data;
-});
+}, "getSportBySlug"));
+
 
 // ---------------------------------------------------------------------------
 // Complejos (venues)
@@ -167,11 +172,11 @@ export type CourtWithSchedule = {
  * canchas se piden a la vez (las canchas se filtran por el slug del deporte);
  * React cache: generateMetadata y la página comparten el resultado.
  */
-export const getVenueWithCourts = cache(async (
+export const getVenueWithCourts = cache(publicCache(async (
   venueId: string,
   sportSlug: string
 ): Promise<VenueWithCourts | null> => {
-  const supabase = await createClient();
+  const supabase = publicDb();
 
   const [sport, { data: venue, error: venueErr }, { data: courts, error: courtsErr }] = await Promise.all([
     getSportBySlug(sportSlug),
@@ -218,7 +223,8 @@ export const getVenueWithCourts = cache(async (
       prices: (c.court_prices as { weekday: number; from_time: string; to_time: string; price: number }[]) ?? [],
     })),
   };
-});
+}, "getVenueWithCourts"));
+
 
 // ---------------------------------------------------------------------------
 // Disponibilidad (períodos ocupados) vía RPC pública
@@ -229,7 +235,7 @@ export async function getCourtAvailability(
   dateFrom: string,
   dateTo: string
 ): Promise<{ period: string }[]> {
-  const supabase = await createClient();
+  const supabase = publicDb(); // anon, sin cookies; sin caché: siempre fresca
   const { data, error } = await supabase.rpc("get_court_availability", {
     p_court_id: courtId,
     p_from: dateFrom,
@@ -248,14 +254,18 @@ export async function getCourtAvailability(
  * localidad, los deportes con la cantidad de complejos que tienen canchas de
  * ese deporte. Tres consultas a la vez (antes eran dos pasos seguidos).
  */
-export async function getLocalitiesAndSportsWithCounts() {
-  const supabase = await createClient();
-
+const getCountRows = publicCache(async () => {
+  const supabase = publicDb();
   const [{ data: localities }, { data: sports }, { data: venueRows }] = await Promise.all([
     supabase.from("localities").select("id, name, slug, lat, lng").order("name"),
     supabase.from("sports").select("id, name, slug, default_slot_minutes").order("name"),
     supabase.from("venues").select("id, locality_id, courts(sport_id)").eq("status", "approved").eq("billing_hidden", false),
   ]);
+  return { localities, sports, venueRows };
+}, "getCountRows");
+
+export async function getLocalitiesAndSportsWithCounts() {
+  const { localities, sports, venueRows } = await getCountRows();
 
   const venuesByLocality = new Map<string, number>();
   // localidad → deporte → complejos
@@ -294,8 +304,8 @@ export type SearchEntry = {
 };
 
 /** Aprobados y no ocultos por pago, con al menos una cancha activa de ese deporte. */
-export const getSearchIndex = cache(async (): Promise<SearchEntry[]> => {
-  const supabase = await createClient();
+export const getSearchIndex = cache(publicCache(async (): Promise<SearchEntry[]> => {
+  const supabase = publicDb();
   const { data, error } = await supabase
     .from("venues")
     .select("id, name, logo_path, localities(slug, name), courts(active, format, sports(slug, name))")
@@ -325,4 +335,5 @@ export const getSearchIndex = cache(async (): Promise<SearchEntry[]> => {
     }
   }
   return out;
-});
+}, "getSearchIndex"));
+

@@ -100,15 +100,22 @@ test("deportes: tarjetas de 64 px, ícono a la izquierda del nombre y 'N complej
   }
 });
 
-for (const [scheme, bg] of [["light", "rgb(233, 160, 122)"], ["dark", "rgb(217, 140, 101)"]] as const) {
-  test(`tarjeta de cancha en polvo de ladrillo con texto AA (${scheme})`, async ({ page }) => {
+for (const [scheme, bg] of [["light", "rgb(46, 109, 180)"], ["dark", "rgb(42, 95, 158)"]] as const) {
+  test(`tarjeta de cancha azul pádel con título blanco AA (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await noNotice(page);
     await page.goto(HOME);
     const cover = page.getByTestId("portada");
     await expect(cover).toHaveCSS("background-color", bg);
-    await expect(cover.getByRole("heading", { level: 1 })).toHaveCSS("color", "rgb(11, 61, 46)");
+    await expect(cover.getByRole("heading", { level: 1 })).toHaveCSS("color", "rgb(255, 255, 255)");
     expect(await contrastOf(cover.getByRole("heading", { level: 1 }))).toBeGreaterThanOrEqual(4.5);
+    // "No soy yo" (con datos recordados): blanco, AA
+    await page.evaluate(() => localStorage.setItem("turnazo-jugador", JSON.stringify({ nombre: "Ana Prueba" })));
+    await page.reload();
+    await expect(cover.getByTestId("no-soy-yo")).toHaveCSS("color", "rgb(255, 255, 255)");
+    expect(await contrastOf(cover.getByTestId("no-soy-yo"))).toBeGreaterThanOrEqual(4.5);
+    // La franja de torneos sigue verde (--court-ink)
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--court-ink").trim().toUpperCase())).toBe("#0B3D2E");
   });
 }
 

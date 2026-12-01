@@ -14,5 +14,5 @@ export default async function EditarClasePage({ params }: { params: Promise<{ id
   const [courts, classes] = await Promise.all([getVenueCourts(id), getClasses(id)]);
   const klass = classes?.find((c) => c.id === cid);
   if (!klass) notFound();
-  return <ClassForm venueId={id} venueName={venue.name} courts={courts.filter((c) => c.active || c.id === klass.court_id).map((c) => ({ id: c.id, name: c.name }))} klass={klass} />;
+  return <ClassForm venueId={id} venueName={venue.name} courts={courts.filter((c) => c.active || c.id === klass.court_id).map((c) => ({ id: c.id, name: c.name, sport_name: c.sport_name }))} klass={klass} />;
 }

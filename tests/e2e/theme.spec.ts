@@ -58,7 +58,7 @@ test("D1: en oscuro el contenido público también cambia (no solo el encabezado
   });
   expect(colors.h2).toBe("rgb(246, 243, 234)");    // #F6F3EA
   expect(colors.bg).toBe("rgb(11, 61, 46)");       // #0B3D2E
-  expect(colors.cover).toBe("rgb(217, 140, 101)"); // tarjeta de cancha del inicio en oscuro: ladrillo #D98C65 (--court-bg)
+  expect(colors.cover).toBe("rgb(42, 95, 158)");  // tarjeta de cancha del inicio en oscuro: azul pádel #2A5F9E (--court-bg)
 });
 
 test("el botón mide al menos 44 px", async ({ page }) => {
