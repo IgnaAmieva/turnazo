@@ -1,6 +1,6 @@
 # Estado del proyecto — Turnazo
 
-Última actualización: 2026-11-30 (`suscripcion` y `legales` en producción; rama `club-link` SIN MERGEAR, con la 031 escrita y sin aplicar; migraciones aplicadas hasta la 030)
+Última actualización: 2026-12-01 (`club-link` en main; migraciones aplicadas hasta la 031)
 
 ---
 
@@ -624,11 +624,11 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
-## Link del club, buscador y portada (rama `club-link`, 2026-11-30) — SIN MERGEAR
+## Link del club, buscador y portada (rama `club-link`, 2026-11-30) — MERGEADO 2026-12-01
 
 Diseño de referencia: `diseno/club-buscador-portada.png`.
 
-**Migración 031 (`031_club_link.sql`) — ESCRITA, SIN APLICAR.** La aplica el revisor.
+**Migración 031 (`031_club_link.sql`) — APLICADA por el revisor (2026-12-01)**, con `search_path = ''` en las tres funciones y los triggers sin EXECUTE para anon/authenticated (`club_slug_reserved` sigue ejecutable). El archivo quedó igual a lo aplicado.
 - Agrega `venues.club_slug`:
   - De 3 a 40 caracteres: minúsculas, números y guiones; sin "--".
   - Índice único entre complejos.
@@ -677,7 +677,11 @@ Diseño de referencia: `diseno/club-buscador-portada.png`.
   - `theme.spec` (D1): miraba el h1 del inicio, que ahora está sobre la portada crema. Ahora mira el h2 "¿Qué querés jugar?" y además verifica que la portada sea crema.
   - `recordar.spec`: falló a las 23:15 de Mendoza porque el inicio, sin turnos hoy, dice "¿Jugamos mañana?", que es lo correcto. No tenía hora fija; ahora usa `?_now=MORNING_NOW`. No viene de esta rama.
 - **12 tandas con `--workers=1`:** verdes. La 5 y la 10 las repetí enteras después de esas correcciones: 13 pasan con 4 salteados, y 11 pasan. Base después: 17 reservas, 0 de E2E.
-- **Pendiente:** cuando el revisor aplique la 031, correr `club-link.spec` (los 4 que se saltean) y la tanda 5.
+- **Con la 031 aplicada:** pasan los 8 de `club-link.spec` y la tanda 5 entera (17). Tuve que corregir tres cosas del test, no de la app:
+  - El botón de tema del encabezado está en el HTML aunque esté oculto; el test ahora cuenta solo el visible.
+  - Los links a `/reservar?…&club=` de los turnos son parte del club.
+  - Un turno de prueba caía 21:30 un sábado, cuando la cancha cierra a las 22.
+- Al terminar, el complejo de prueba quedó con `club_slug` en NULL.
 
 ## Legales (rama `legales`, 2026-11-30) — MERGEADA
 

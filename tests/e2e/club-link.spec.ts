@@ -57,9 +57,13 @@ async function player(browser: Browser, mobile = false): Promise<Page> {
 
 /** Ningún link de la página saca del complejo: solo /<club>…, los legales, Mi turno/pago del club o afuera (mapas, WhatsApp). */
 async function expectOnlyClubLinks(page: Page) {
-  const hrefs = await page.locator("a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
+  // Fuera del encabezado y el pie de la app (están en el HTML pero ocultos en modo club)
+  const hrefs = await page.locator("a[href]").evaluateAll((as) =>
+    as.filter((a) => !a.closest("[data-site-chrome]")).map((a) => a.getAttribute("href") ?? ""));
   const outside = hrefs.filter((h) =>
     !(h.startsWith(`/${CLUB}`) || h.startsWith("/terminos") || h.startsWith("/privacidad") ||
+      // /reservar sin JavaScript: lleva el club y la página lo verifica contra el complejo
+      /\/reservar\?.*[?&]club=e2e-padelero(&|$)/.test(h) ||
       /^\/(turnos|pago)\/[^/?]+(\/calendario)?(\?club=e2e-padelero)?$/.test(h) || /^https?:\/\//.test(h) || h.startsWith("mailto:")));
   expect(outside, "links que salen del complejo").toEqual([]);
   await expect(page.locator("[data-site-chrome]").first()).toBeHidden();
@@ -164,7 +168,9 @@ test("modo club: solo ese complejo, sin flecha a la lista ni otros complejos; 'R
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Complejo Padelero Tunuyán");
   await expect(page.locator('[data-modo="club"]')).toHaveCount(1);
   await expect(page.getByTestId("volver")).toHaveCount(0);
-  await expect(page.getByTestId("theme-toggle")).toBeVisible();
+  // El encabezado de la app está en el HTML pero oculto: un solo botón de tema a la vista
+  await expect(page.locator("header[data-site-chrome]")).toBeHidden();
+  await expect(page.locator('[data-testid="theme-toggle"]:visible')).toHaveCount(1);
   await expectOnlyClubLinks(page);
 
   // Cambiar de día y de cancha sigue en /<club>
@@ -198,7 +204,7 @@ test("modo club: reservar → Mi turno → cancelar, todo dentro del complejo", 
 
 test("modo club: el pago y /reservar también; un ?club= de otro complejo no cambia nada", async ({ browser, request }) => {
   test.skip(!has031, "031 sin aplicar");
-  const id = await createTestBooking(request, FECHA, 21, 30, "E2E Club Pago", PHONE);
+  const id = await createTestBooking(request, FECHA, 20, 0, "E2E Club Pago", PHONE);
   expect(id).toBeTruthy();
   const res = await request.get(`${SUPABASE_URL}/rest/v1/bookings?id=eq.${id}&select=cancel_token,court_id`, { headers: serviceHeaders() });
   const [{ cancel_token: token, court_id: court }] = (await res.json()) as { cancel_token: string; court_id: string }[];

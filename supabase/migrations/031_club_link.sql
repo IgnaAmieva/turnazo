@@ -41,7 +41,7 @@ CREATE OR REPLACE FUNCTION public.club_slug_reserved(p_slug text)
 RETURNS boolean
 LANGUAGE sql
 STABLE
-SET search_path = public
+SET search_path = ''
 AS $$
   SELECT p_slug = ANY (ARRAY[
     'actions','admin','api','apple-icon','app','assets','auth','ayuda','buscar','c','calendario',
@@ -59,7 +59,7 @@ CREATE OR REPLACE FUNCTION public.venues_club_slug_guard()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 BEGIN
   IF NEW.club_slug IS NOT NULL AND public.club_slug_reserved(NEW.club_slug) THEN
@@ -79,7 +79,7 @@ CREATE OR REPLACE FUNCTION public.slug_vs_club_guard()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.venues v WHERE v.club_slug = NEW.slug) THEN
@@ -102,6 +102,10 @@ CREATE TRIGGER trg_sports_slug_vs_club
 REVOKE ALL ON FUNCTION public.club_slug_reserved(text) FROM public;
 REVOKE ALL ON FUNCTION public.venues_club_slug_guard() FROM public;
 REVOKE ALL ON FUNCTION public.slug_vs_club_guard() FROM public;
+-- Aplicada por el revisor: search_path vacío; los triggers sin EXECUTE para anon/authenticated
+REVOKE ALL ON FUNCTION public.venues_club_slug_guard() FROM anon, authenticated;
+REVOKE ALL ON FUNCTION public.slug_vs_club_guard() FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.club_slug_reserved(text) TO anon, authenticated;
 
 GRANT SELECT (club_slug) ON public.venues TO anon, authenticated;
 GRANT UPDATE (club_slug) ON public.venues TO authenticated;
