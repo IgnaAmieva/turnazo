@@ -157,8 +157,16 @@ test.describe("con la 033", () => {
     await expect(page.getByTestId("debe")).toHaveCount(2);
 
     await page.getByTestId("dupla").filter({ hasText: "Díaz" }).click();
+    // Tres botones iguales: Pagó efectivo / Pagó transferencia (y "Marcar que debe" cuando ya pagó)
+    await expect(page.getByTestId("marcar-pago")).toHaveText("Pagó efectivo");
+    await expect(page.getByTestId("marcar-pago-transferencia")).toHaveText("Pagó transferencia");
+    await expect(page.getByTestId("marcar-debe")).toHaveCount(0);
     await page.getByTestId("marcar-pago").click();
     await expect(page.getByTestId("pago")).toHaveCount(1);
+    await page.getByTestId("dupla").filter({ hasText: "Díaz" }).click();
+    await expect(page.getByTestId("marcar-pago")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("marcar-debe")).toBeVisible();
+    await page.keyboard.press("Escape");
 
     await page.goto(`${PANEL}/caja`);
     await expect(page.getByTestId("caja-torneos")).toContainText("$30.000");
@@ -177,7 +185,10 @@ test.describe("con la 033", () => {
     const sheet = page.getByTestId("hoja-dupla");
     await sheet.getByTestId("mover-5").click();
     await expect(sheet.getByTestId("no-juega")).toContainText("La 5ª no juega en este torneo");
+    await expect(sheet.getByTestId("mover")).toBeDisabled();
+    await expect(sheet.getByTestId("elegi-que-hacemos")).toHaveText("Elegí qué hacemos con la pareja");
     await sheet.getByTestId("sacarlos").check();
+    await expect(sheet.getByTestId("elegi-que-hacemos")).toHaveCount(0);
     await sheet.getByTestId("mover").click();
     await expect(sheet.getByTestId("movida")).toBeVisible();
     await expect(sheet.getByTestId("avisar-cambio")).toHaveAttribute("href", /wa\.me\/5492622000888/);

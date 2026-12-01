@@ -201,11 +201,18 @@ export function PublicRanking({ players }: { players: RankingPlayer[] }) {
   return (
     <section className="mt-8" aria-labelledby="ranking-titulo" data-testid="ranking-publico">
       <h2 id="ranking-titulo" className="text-xl font-extrabold text-ink">Ranking</h2>
-      <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-        {ramas.map((r) => (
-          <button key={r.value} type="button" aria-pressed={rama === r.value} onClick={() => { setRama(r.value); setCategory(null); }}
-            className={`${chip} ${rama === r.value ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface text-ink'}`}>{r.short}</button>
-        ))}
+      {ramas.length > 1 && (
+        <div className="mt-2 grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1" role="group" aria-label="Rama">
+          {ramas.map((r) => (
+            <button key={r.value} type="button" aria-pressed={rama === r.value} onClick={() => { setRama(r.value); setCategory(null); }}
+              className={`min-h-11 rounded-xl font-extrabold ${rama === r.value ? 'bg-primary text-on-primary' : 'text-ink-muted'}`}>{r.label}</button>
+          ))}
+        </div>
+      )}
+      <p className="mb-1.5 mt-3 text-sm font-extrabold text-ink" id="ranking-pub-cat">
+        Categoría{ramas.length === 1 ? <span className="font-normal text-ink-muted"> · {ramas[0].label}</span> : null}
+      </p>
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-labelledby="ranking-pub-cat">
         <button type="button" aria-pressed={category === null} onClick={() => setCategory(null)}
           className={`${chip} ${category === null ? 'border-primary bg-accent text-on-accent' : 'border-line bg-surface text-ink'}`}>Todas</button>
         {cats.map((c) => (

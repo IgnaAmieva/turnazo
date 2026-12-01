@@ -96,6 +96,16 @@ export function buildPushPayload(type: string, payload: Record<string, unknown>)
         url: "/panel/agenda",
         tag: `mismatch-${payload.booking_id}`,
       };
+    // 034: el pago llegó después de que venció la reserva y no había stock de los extras
+    case "extras_sin_stock": {
+      const missing = Array.isArray(payload.missing) ? (payload.missing as { name: string; qty: number }[]) : [];
+      return {
+        title: "Pagó tarde: faltan extras",
+        body:  `${payload.customer_name ?? "Un cliente"} pagó después de que venció su reserva y no hay ${missing.map((m) => `${m.qty} ${m.name}`).join(", ") || "sus extras"}. Avisale desde la agenda.`,
+        url: "/panel/agenda",
+        tag: `extras-${payload.booking_id}`,
+      };
+    }
     case "payment_received":
       return {
         title: "Pago recibido",

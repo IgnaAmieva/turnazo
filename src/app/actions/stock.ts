@@ -195,3 +195,18 @@ export async function undoSaleAction(venueId: string, saleId: string): Promise<S
   done(venueId);
   return { ok: true };
 }
+
+/** "Listo" en el aviso de extras sin stock (034): se borra el aviso. */
+export async function dismissExtrasAvisoAction(venueId: string, avisoId: string): Promise<StockResult> {
+  const access = await requireVenueRole(venueId);
+  if ("error" in access) return { error: access.error };
+  if (!z.string().guid().safeParse(avisoId).success) return { error: "Ese aviso ya no está." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("notification_outbox").delete()
+    .eq("id", avisoId).eq("venue_id", venueId).eq("type", "extras_sin_stock");
+  if (error) return { error: "No se pudo cerrar el aviso. Intentá de nuevo." };
+  const auditErr = await audit(venueId, access.user.id, "notification", avisoId, "dismiss", { type: "extras_sin_stock" });
+  if (auditErr) return { error: auditErr };
+  revalidatePath(`/panel/complejos/${venueId}/agenda`);
+  return { ok: true };
+}

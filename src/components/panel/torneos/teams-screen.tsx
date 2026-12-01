@@ -175,22 +175,27 @@ function TeamSheet({ venueId, venueName, tournament: t, team, others, today, onC
             <h2 className="text-xl font-extrabold">{team.player1} / {team.player2}</h2>
             <p className="text-sm text-ink-muted">{formatArgentinePhone(team.phone)} · {team.paid_at ? `Pagó${team.paid_method ? ` (${team.paid_method})` : ''}` : 'Debe'}</p>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <a href={buildWhatsAppUrl(team.phone, `¡Hola ${team.player1.split(' ')[0]}! Te escribimos de ${venueName} por el torneo ${t.name}.`)}
-              target="_blank" rel="noopener noreferrer"
-              className="flex min-h-12 items-center justify-center rounded-2xl border border-line font-extrabold">💬 WhatsApp</a>
-            {team.paid_at ? (
+          <a href={buildWhatsAppUrl(team.phone, `¡Hola ${team.player1.split(' ')[0]}! Te escribimos de ${venueName} por el torneo ${t.name}.`)}
+            target="_blank" rel="noopener noreferrer"
+            className="flex min-h-12 items-center justify-center rounded-2xl border border-line font-extrabold">💬 WhatsApp</a>
+          {/* Cobro: botones iguales, uno por forma de pago; si ya pagó, el usado queda marcado y aparece "Marcar que debe" */}
+          <div className={`grid gap-2 ${team.paid_at ? 'grid-cols-3' : 'grid-cols-2'}`} data-testid="cobro-dupla">
+            {(['efectivo', 'transferencia'] as const).map((m) => {
+              const used = !!team.paid_at && team.paid_method === m;
+              return (
+                <button key={m} type="button" disabled={pending || !!team.paid_at} aria-pressed={used} onClick={() => paid(true, m)}
+                  data-testid={m === 'efectivo' ? 'marcar-pago' : 'marcar-pago-transferencia'}
+                  className="min-h-14 rounded-2xl border border-line bg-surface px-2 text-sm font-extrabold leading-tight
+                    aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent disabled:[&:not([aria-pressed=true])]:opacity-50">
+                  {used ? '✓ ' : ''}Pagó {m}
+                </button>
+              );
+            })}
+            {team.paid_at && (
               <button type="button" disabled={pending} onClick={() => paid(false)} data-testid="marcar-debe"
-                className="min-h-12 rounded-2xl border border-line font-extrabold">Marcar que debe</button>
-            ) : (
-              <button type="button" disabled={pending} onClick={() => paid(true, 'efectivo')} data-testid="marcar-pago"
-                className="min-h-12 rounded-2xl bg-accent font-extrabold text-on-accent">Marcar pagó</button>
+                className="min-h-14 rounded-2xl border border-line bg-surface px-2 text-sm font-extrabold leading-tight">Marcar que debe</button>
             )}
           </div>
-          {!team.paid_at && (
-            <button type="button" disabled={pending} onClick={() => paid(true, 'transferencia')} data-testid="marcar-pago-transferencia"
-              className="-mt-2 min-h-11 w-full text-sm font-bold underline underline-offset-4">Pagó por transferencia</button>
-          )}
 
           <fieldset>
             <legend className="mb-2 font-extrabold">Mover de categoría</legend>
@@ -232,6 +237,9 @@ function TeamSheet({ venueId, venueName, tournament: t, team, others, today, onC
               className="min-h-12 w-full rounded-2xl bg-accent text-lg font-extrabold text-on-accent disabled:opacity-50">
               {pending ? 'Moviendo…' : !plays && choice === 'sacar' ? 'Sacarlos del torneo' : `Mover a ${cat(category)}`}
             </button>
+          )}
+          {category !== team.category && !plays && !choice && (
+            <p className="-mt-2 text-center text-sm text-ink-muted" data-testid="elegi-que-hacemos">Elegí qué hacemos con la pareja</p>
           )}
         </div>
       )}

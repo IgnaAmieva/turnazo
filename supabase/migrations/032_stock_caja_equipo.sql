@@ -330,13 +330,14 @@ DROP POLICY IF EXISTS notif_outbox_owner_insert ON public.notification_outbox;
 DROP POLICY IF EXISTS notif_outbox_owner_read   ON public.notification_outbox;
 DROP POLICY IF EXISTS notif_outbox_member_delete ON public.notification_outbox;
 CREATE POLICY notif_outbox_member_delete ON public.notification_outbox
-  FOR DELETE TO authenticated USING (public.is_venue_member(venue_id));
+  FOR DELETE TO authenticated USING (public.is_venue_owner(venue_id) OR (public.is_venue_member(venue_id) AND type NOT LIKE 'subscription%'));
 DROP POLICY IF EXISTS notif_outbox_member_insert ON public.notification_outbox;
 CREATE POLICY notif_outbox_member_insert ON public.notification_outbox
   FOR INSERT TO authenticated WITH CHECK (public.is_venue_member(venue_id));
 DROP POLICY IF EXISTS notif_outbox_member_read ON public.notification_outbox;
+-- El encargado no ve (ni borra) los avisos de suscripción: son del dueño
 CREATE POLICY notif_outbox_member_read ON public.notification_outbox
-  FOR SELECT TO authenticated USING (public.is_venue_member(venue_id));
+  FOR SELECT TO authenticated USING (public.is_venue_owner(venue_id) OR (public.is_venue_member(venue_id) AND type NOT LIKE 'subscription%'));
 
 DROP POLICY IF EXISTS audit_log_owner_insert ON public.audit_log;
 DROP POLICY IF EXISTS audit_log_owner_read   ON public.audit_log;
@@ -344,8 +345,10 @@ DROP POLICY IF EXISTS audit_log_member_insert ON public.audit_log;
 CREATE POLICY audit_log_member_insert ON public.audit_log
   FOR INSERT TO authenticated WITH CHECK (profile_id = auth.uid() AND (venue_id IS NULL OR public.is_venue_member(venue_id)));
 DROP POLICY IF EXISTS audit_log_member_read ON public.audit_log;
+-- El encargado no ve la auditoría de suscripción ni la del equipo (invitaciones, miembros)
 CREATE POLICY audit_log_member_read ON public.audit_log
-  FOR SELECT TO authenticated USING (public.is_venue_member(venue_id));
+  FOR SELECT TO authenticated USING (public.is_venue_owner(venue_id) OR (public.is_venue_member(venue_id)
+    AND entity <> ALL (ARRAY['subscription', 'venue_invite', 'venue_member'])));
 
 DROP POLICY IF EXISTS recurring_owner_all ON public.recurring_bookings;
 DROP POLICY IF EXISTS recurring_member_all ON public.recurring_bookings;

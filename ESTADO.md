@@ -97,7 +97,7 @@
 - `courts.notes` (200 caracteres como máximo, CHECK);
 - grants por columna (lectura anon/authenticated; escritura del dueño en format y notes). Nadie salvo el servidor escribe localities.
 
-**Próxima migración:** `028_*.sql`
+**Aplicadas después (ver secciones de abajo):** 028 a 033. **Escrita, SIN APLICAR:** `034_extras_pago_tarde.sql`. **Próxima migración:** `035_*.sql`
 
 ### Propuesta: localidades nuevas (falta decidir; NO implementado)
 Cuando un dueño registra un complejo fuera de las localidades cargadas:
@@ -624,7 +624,70 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
-## Torneos, ranking y clases (rama `torneos`, sale de `panel-stock`, 2026-12-01) — SIN MERGEAR
+## Revisión de stock y torneos: 032 y 033 aplicadas, arreglos y 034 (2026-12-01)
+
+**032 y 033: las aplicó el revisor.** Los archivos se igualaron a lo que quedó en la base:
+- **032:**
+  - `notif_outbox_member_read/delete`: `is_venue_owner(venue_id) OR (is_venue_member(venue_id) AND type NOT LIKE 'subscription%')`.
+  - `audit_log_member_read`: `is_venue_owner(venue_id) OR (is_venue_member(venue_id) AND entity <> ALL ('subscription', 'venue_invite', 'venue_member'))`.
+  - Es decir, el encargado no ve los avisos de suscripción ni la auditoría de suscripción y equipo.
+- **033:** REVOKE de `anon` en todas las RPC. En las internas (`_tournament_add_team`, `_class_fill_blocks`, `_class_clear_blocks`) y en `tournament_register` también se revoca `authenticated`. Se verificó leyendo `pg_proc.proacl`.
+
+**`types.ts` regenerado desde la base** (`generate_typescript_types`).
+- Después se le suma `| null` a los argumentos de las RPC.
+- Postgres acepta null y el código lo usa: `p_id: null` = nuevo, `p_stock: null` = "siempre hay", y otros casos.
+- Los tipos que se escribían a mano ya lo hacían.
+- Hay que repetir este paso cada vez que se regenera.
+
+**Pantallas arregladas:**
+- **Inscriptos:** tres botones iguales: "Pagó efectivo", "Pagó transferencia" y, si ya pagó, "Marcar que debe". La forma con la que pagó queda marcada con ✓. WhatsApp va arriba, en su propio botón.
+- **Ranking (panel y público):** la rama es un selector de dos opciones (Masculino | Femenino) arriba. Debajo, separado, el título "Categoría" y las categorías. En el público, si solo hay una rama, no aparece el selector y se ve "Categoría · Masculino".
+- **Equipo:** el mail de la invitación va completo en su propio renglón (corta en varias líneas si hace falta). Debajo: Pendiente · Enviada hace… · Cancelar.
+- **Crear torneo:** el botón fijo ahora tiene fondo y borde propios y queda arriba de la barra del panel. Los campos tienen margen abajo para que, al tocarlos, queden por encima del botón.
+- **Mover de categoría:** mientras el botón está gris, debajo dice "Elegí qué hacemos con la pareja".
+- **Vender:** la forma de pago son tres botones a la vista (Efectivo · Transferencia · A la cuenta), sin desplegable. La lista tiene espacio abajo para que la cuenta no tape el último producto.
+
+**Bug encontrado al correr `torneos.spec` con la 033 aplicada:** "+ Jugador" en Ranking no abría la hoja.
+- Es un link a `?nuevo=1` en la misma página y la pantalla no se vuelve a montar.
+- Ahora la hoja se abre cuando cambia la prop.
+- Al cerrar la hoja se saca `nuevo=1`, así se puede volver a tocar.
+
+**Foto de producto con el encargado: anda, no hace falta migración.**
+- El storage `venue-logos` sigue siendo solo del dueño.
+- La foto la sube el servidor con la cuenta de servicio, después de `requireVenueRole` (dueño o encargado), dentro de `<venue>/productos/`.
+- Si la RPC rechaza el guardado, la foto se borra.
+- Lo mismo vale para el flyer del torneo.
+
+**034 (`034_extras_pago_tarde.sql`) — SIN APLICAR. Va después de la 033.**
+- **El caso:** el hold vence con extras (vuelven al stock y la venta se anula) y después llega el pago de Mercado Pago. `confirm_order_payment` confirma el turno, pero los extras quedaban anulados.
+- **Con la 034, si el turno estaba `expired`:** `_booking_extras_restore` (solo la llama el servidor) revisa cada venta de la app que anuló el vencimiento.
+  - **Si hay stock de todo:** se descuenta de nuevo (movimiento `reserva`) y la venta vuelve a valer. Si iba con la seña, entra a la Caja como Mercado Pago.
+  - **Si falta algo o el producto se borró:** la venta queda anulada y se avisa al dueño (`notification_outbox` tipo `extras_sin_stock`).
+- `confirm_order_payment` es la misma de la 032, más ese paso. También devuelve `extras: {restored, failed}`.
+- No cambia tablas. Es re-ejecutable.
+- **Probada en PGlite:** 23 verificaciones, con la 034 cargada dos veces. Casos:
+  - hay stock;
+  - el kiosco vendió mientras tanto;
+  - el producto se borró;
+  - el webhook llega repetido (no descuenta dos veces);
+  - pago a tiempo (igual que antes);
+  - permisos.
+- **El aviso al dueño:** push "Pagó tarde: faltan extras" y una tarjeta amarilla arriba de la Agenda con qué falta (y cuánto hay).
+  - Si se pagó con la seña, dice cuánto devolver.
+  - Tiene "💬 Avisarle" (WhatsApp con el mensaje listo) y "Listo", que borra el aviso y deja registro en audit_log.
+- **Sin la 034** la tarjeta no aparece nunca, porque nadie crea ese tipo de aviso.
+
+**Tests (rama `torneos`, solo contra el complejo de prueba):**
+- **Vitest:** 52 archivos, 552 tests verdes. Nuevo: `extras-pago-tarde.test.ts`.
+- **Typecheck limpio. Lint:** solo los 3 errores que ya estaban.
+- **E2E:** `panel-stock.spec` + `torneos.spec` con la 032 y la 033 aplicadas: 19 pasan.
+  - El único salteado es "sin la 032", que ya no puede correr.
+- **Las 12 tandas con `--workers=1`, de a una, cerrando navegador y servidor entre tanda y tanda:** 251 pasan, 1 salteado (el mismo), 0 fallan.
+- **Base después:** bookings 17, filas E2E 0. Torneos, duplas, clases, ranking, productos, ventas e invitaciones abiertas: 0.
+
+---
+
+## Torneos, ranking y clases (rama `torneos`, sale de `panel-stock`, 2026-12-01) — mergeada a main el 2026-12-01 (033 aplicada)
 
 Diseños: `diseno/torneos-ranking.png` y `diseno/calendario-torneos-entrenamientos.png`. Capturas a 390 px, en claro y oscuro: `diseno/capturas-noche/` (48 archivos, ver abajo).
 
@@ -713,7 +776,7 @@ Diseños: `diseno/torneos-ranking.png` y `diseno/calendario-torneos-entrenamient
 - Base después del corte: bookings 17, filas E2E 0.
 - Se cerró el servidor de desarrollo que quedó colgado en :3001.
 
-## Panel: barra, stock, caja y equipo (rama `panel-stock`, 2026-12-01) — SIN MERGEAR
+## Panel: barra, stock, caja y equipo (rama `panel-stock`, 2026-12-01) — mergeada a main el 2026-12-01 (032 aplicada)
 
 Diseños: `diseno/panel-navegacion.png` y `diseno/stock-caja-equipo.png` (v2). Pedido central: "que sea MUY fácil e intuitivo".
 

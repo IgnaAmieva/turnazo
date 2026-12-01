@@ -161,3 +161,35 @@ export async function getAppProducts(venueId: string): Promise<{ products: Pick<
     extrasPayment: (venue as { extras_payment?: string } | null)?.extras_payment === "sena" ? "sena" : "complejo",
   };
 }
+
+/** Aviso de la 034: un pago llegó después de que venció la reserva y no había stock para sus extras. */
+export type ExtrasSinStock = {
+  id: string;
+  customer_name: string;
+  customer_phone: string;
+  start: string;
+  total: number;
+  paid_online: boolean;
+  missing: { name: string; qty: number; stock: number }[];
+};
+
+export async function getExtrasSinStock(venueId: string): Promise<ExtrasSinStock[]> {
+  if (!(await getVenueRole(venueId))) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("notification_outbox")
+    .select("id, payload, created_at").eq("venue_id", venueId).eq("type", "extras_sin_stock")
+    .order("created_at", { ascending: false }).limit(20);
+  if (error) return [];
+  return (data ?? []).map((r) => {
+    const p = (r.payload ?? {}) as Record<string, unknown>;
+    return {
+      id: r.id,
+      customer_name: String(p.customer_name ?? "Un cliente"),
+      customer_phone: String(p.customer_phone ?? ""),
+      start: String(p.start ?? r.created_at),
+      total: Number(p.total ?? 0),
+      paid_online: p.paid_online === true,
+      missing: Array.isArray(p.missing) ? (p.missing as ExtrasSinStock["missing"]) : [],
+    };
+  });
+}

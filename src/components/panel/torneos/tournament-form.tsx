@@ -53,7 +53,7 @@ export default function TournamentForm({ venueId, venueName, tournament, today }
   });
 
   return (
-    <form action={submit} className="mx-auto max-w-xl space-y-5 pb-8" data-testid="torneo-form">
+    <form action={submit} className="mx-auto max-w-xl space-y-5 pb-8 [&_input]:scroll-mb-44 [&_label]:scroll-mb-44" data-testid="torneo-form">
       <div>
         <p className="truncate text-xs text-ink-muted">{venueName}</p>
         <h1 className="text-2xl font-extrabold">{t ? `Editar ${t.name}` : 'Nuevo torneo'}</h1>
@@ -155,7 +155,8 @@ export default function TournamentForm({ venueId, venueName, tournament, today }
 
       {error && <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm font-bold text-danger">{error}</p>}
 
-      <div className="sticky bottom-20 md:bottom-0">
+      {/* Botón fijo con fondo propio; los campos tienen margen abajo para que, al tocarlos, queden arriba del botón */}
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-10 -mx-4 border-t border-line bg-bg px-4 pb-3 pt-3 md:bottom-0" data-testid="publicar-barra">
         <button type="submit" disabled={pending || !range} data-testid="publicar-torneo"
           className="min-h-14 w-full rounded-2xl bg-accent text-lg font-extrabold text-on-accent disabled:opacity-60">
           {pending ? 'Guardando…' : t ? 'Guardar cambios' : 'Publicar torneo'}

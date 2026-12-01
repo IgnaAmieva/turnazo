@@ -821,24 +821,24 @@ $$;
 -- Permisos de ejecución
 -- ---------------------------------------------------------------------------
 
-REVOKE ALL ON FUNCTION public.tournament_spots(uuid[]) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.panel_save_tournament(uuid, uuid, text, text, integer, integer, date, date, integer, numeric, text, boolean) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.panel_delete_tournament(uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.panel_close_tournament(uuid, boolean) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public._tournament_add_team(uuid, text, text, text, integer, uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.panel_add_team(uuid, text, text, text, integer) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.tournament_register(uuid, text, text, text, integer) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.panel_team_paid(uuid, boolean, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.panel_move_team(uuid, integer, uuid, boolean) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.panel_remove_team(uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.panel_save_ranking_player(uuid, uuid, text, text, integer, integer, jsonb) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.panel_delete_ranking_player(uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public._class_fill_blocks(uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public._class_clear_blocks(uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.panel_save_class(uuid, uuid, uuid, text, smallint[], time, time, integer, integer, numeric, text, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.panel_class_taken(uuid, integer) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.panel_delete_class(uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.panel_class_topup(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.tournament_spots(uuid[]) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.panel_save_tournament(uuid, uuid, text, text, integer, integer, date, date, integer, numeric, text, boolean) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.panel_delete_tournament(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.panel_close_tournament(uuid, boolean) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public._tournament_add_team(uuid, text, text, text, integer, uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.panel_add_team(uuid, text, text, text, integer) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.tournament_register(uuid, text, text, text, integer) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.panel_team_paid(uuid, boolean, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.panel_move_team(uuid, integer, uuid, boolean) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.panel_remove_team(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.panel_save_ranking_player(uuid, uuid, text, text, integer, integer, jsonb) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.panel_delete_ranking_player(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public._class_fill_blocks(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public._class_clear_blocks(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.panel_save_class(uuid, uuid, uuid, text, smallint[], time, time, integer, integer, numeric, text, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.panel_class_taken(uuid, integer) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.panel_delete_class(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.panel_class_topup(uuid) FROM PUBLIC, anon;
 
 GRANT EXECUTE ON FUNCTION public.tournament_spots(uuid[]) TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.panel_save_tournament(uuid, uuid, text, text, integer, integer, date, date, integer, numeric, text, boolean) TO authenticated;

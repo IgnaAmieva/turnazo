@@ -18,18 +18,29 @@ export default function RankingScreen({ venueId, players, startNew }: { venueId:
   const [category, setCategory] = useState<number | null>(null);
   const [editing, setEditing] = useState<RankingPlayer | 'new' | null>(startNew ? 'new' : null);
   const [toast, setToast] = useState<string | null>(null);
+  // "+ Jugador" es un link a ?nuevo=1 en esta misma página: la pantalla no se vuelve a montar,
+  // así que la hoja se abre cuando cambia la prop (ajuste de estado durante el render)
+  const [seenStartNew, setSeenStartNew] = useState(startNew);
+  if (startNew !== seenStartNew) {
+    setSeenStartNew(startNew);
+    if (startNew) setEditing('new');
+  }
+  const base = `/panel/complejos/${venueId}/torneos?tab=ranking`;
 
   const rows = useMemo(() => sortRanking(players.filter((p) => p.rama === rama && (category === null || p.category === category))), [players, rama, category]);
   const chip = 'flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-extrabold';
 
   return (
     <div data-testid="ranking">
-      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
+      {/* Rama: selector de dos opciones; Categoría: chips aparte, con su título */}
+      <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1" role="group" aria-label="Rama">
         {RAMAS.map((r) => (
           <button key={r.value} type="button" aria-pressed={rama === r.value} onClick={() => setRama(r.value)} data-testid={`filtro-${r.value}`}
-            className={`${chip} ${rama === r.value ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface'}`}>{r.short}</button>
+            className={`min-h-11 rounded-xl font-extrabold ${rama === r.value ? 'bg-primary text-on-primary' : 'text-ink-muted'}`}>{r.label}</button>
         ))}
-        <span className="w-px shrink-0 bg-line" aria-hidden="true" />
+      </div>
+      <p className="mb-1.5 text-sm font-extrabold" id="ranking-cat">Categoría</p>
+      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-labelledby="ranking-cat">
         <button type="button" aria-pressed={category === null} onClick={() => setCategory(null)}
           className={`${chip} ${category === null ? 'border-primary bg-accent text-on-accent' : 'border-line bg-surface'}`}>Todas</button>
         {CATEGORIES.map((c) => (
@@ -63,8 +74,8 @@ export default function RankingScreen({ venueId, players, startNew }: { venueId:
 
       {editing && (
         <PlayerSheet key={editing === 'new' ? 'nuevo' : editing.id} venueId={venueId} player={editing === 'new' ? null : editing} defaultRama={rama}
-          onClose={() => setEditing(null)}
-          onDone={(m) => { setEditing(null); router.replace(`/panel/complejos/${venueId}/torneos?tab=ranking`); router.refresh(); setToast(m); setTimeout(() => setToast(null), 4000); }} />
+          onClose={() => { setEditing(null); if (startNew) router.replace(base); }}
+          onDone={(m) => { setEditing(null); router.replace(base); router.refresh(); setToast(m); setTimeout(() => setToast(null), 4000); }} />
       )}
       {toast && <UndoToast message={toast} testId="aviso-ranking" />}
     </div>

@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { getAgendaData } from "@/lib/supabase/panel-queries";
 import { generateSlots, mendozaToUtc, todayInMendoza, weekdayInMendoza } from "@/lib/slots";
 import AgendaDay, { type FreeSlot } from "@/components/panel/agenda-day";
+import ExtrasSinStockAviso from "@/components/panel/extras-sin-stock-aviso";
+import { getExtrasSinStock } from "@/lib/supabase/stock-queries";
 import {
   cancelBookingPanelAction,
   markPaidAction,
@@ -25,7 +27,7 @@ export default async function AgendaPage({ params, searchParams }: Props) {
   const today = todayInMendoza(now);
   const date  = fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : today;
 
-  const data = await getAgendaData(venueId, date);
+  const [data, extrasAvisos] = await Promise.all([getAgendaData(venueId, date), getExtrasSinStock(venueId)]);
   if (!data) notFound();
 
   // Turnos libres del día (los de hoy, solo los que todavía no empezaron; un día pasado, ninguno)
@@ -48,6 +50,8 @@ export default async function AgendaPage({ params, searchParams }: Props) {
   );
 
   return (
+    <>
+    <ExtrasSinStockAviso venueId={venueId} venueName={data.venueName} avisos={extrasAvisos} />
     <AgendaDay
       venueId={venueId}
       venueName={data.venueName}
@@ -65,5 +69,6 @@ export default async function AgendaPage({ params, searchParams }: Props) {
       onCreateBlock={createManualBlockAction}
       onCreateBooking={createBookingPanelAction}
     />
+    </>
   );
 }
