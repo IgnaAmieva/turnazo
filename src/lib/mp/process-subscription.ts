@@ -37,12 +37,23 @@ async function venueByPreapproval(admin: Admin, preapprovalId: string): Promise<
   return data?.venue_id ?? null;
 }
 
+/**
+ * MP avisa del cobro mensual a los ~2 s del débito, a veces antes de que
+ * GET /authorized_payments/{id} lo devuelva (404). Pasó con el primer cobro de
+ * futmates el 2026-12-01: dos avisos con 404 a las 20:14 y recién el de las
+ * 20:32 entró. Antes de responder 500 (MP reintenta mucho después) se
+ * reintenta acá un par de veces.
+ */
+export const AUTHORIZED_PAYMENT_RETRY_MS = [1500, 3000];
+const sleep = (ms: number) => new Promise<void>((res) => setTimeout(res, ms));
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function processSubscriptionEvent(
   topic: SubscriptionTopic,
   id: string,
   admin: Admin = createAdminClient(),
+  wait: (ms: number) => Promise<void> = sleep,
 ): Promise<SubscriptionOutcome> {
   const tag = `[mp/subscription/${topic}]`;
 
@@ -76,7 +87,13 @@ export async function processSubscriptionEvent(
   }
 
   // subscription_authorized_payment
-  const r = await getAuthorizedPayment(id);
+  let r = await getAuthorizedPayment(id);
+  for (const ms of AUTHORIZED_PAYMENT_RETRY_MS) {
+    if (r.ok || r.status !== 404) break;
+    console.warn(tag, "cobro todavía no visible en MP (404), reintento en", ms, "ms");
+    await wait(ms);
+    r = await getAuthorizedPayment(id);
+  }
   if (!r.ok) {
     console.error(tag, "get authorized payment", r.status, r.code);
     return { outcome: "error", detail: r.code };

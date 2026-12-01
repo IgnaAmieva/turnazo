@@ -289,6 +289,41 @@ describe("processSubscriptionEvent", () => {
     expect(admin.rpc).not.toHaveBeenCalled();
   });
 
+  it("cobro que MP todavía no muestra (404 a los 2 s del débito) → reintenta y lo registra", async () => {
+    const { processSubscriptionEvent, AUTHORIZED_PAYMENT_RETRY_MS } = await import("@/lib/mp/process-subscription");
+    fetchMock
+      .mockResolvedValueOnce(json(404, { message: "not found" }))
+      .mockResolvedValueOnce(json(200, { id: 58, preapproval_id: "pre1", external_reference: VENUE, transaction_amount: 100, payment: { id: 1002, status: "approved" } }));
+    const admin = fakeAdmin({ ok: true });
+    const waits: number[] = [];
+    const r = await processSubscriptionEvent("subscription_authorized_payment", "58", admin.client, async (ms) => { waits.push(ms); });
+    expect(r).toEqual({ outcome: "processed", detail: "approved" });
+    expect(waits).toEqual([AUTHORIZED_PAYMENT_RETRY_MS[0]]);
+    expect(admin.rpc).toHaveBeenCalledWith("subscription_record_mp_payment", expect.objectContaining({ p_mp_payment_id: "1002", p_amount: 100 }));
+  });
+
+  it("404 que no se resuelve → error después de los reintentos (MP vuelve a avisar)", async () => {
+    const { processSubscriptionEvent, AUTHORIZED_PAYMENT_RETRY_MS } = await import("@/lib/mp/process-subscription");
+    for (let i = 0; i <= AUTHORIZED_PAYMENT_RETRY_MS.length; i++) fetchMock.mockResolvedValueOnce(json(404, { message: "not found" }));
+    const admin = fakeAdmin({ ok: true });
+    const waits: number[] = [];
+    const r = await processSubscriptionEvent("subscription_authorized_payment", "59", admin.client, async (ms) => { waits.push(ms); });
+    expect(r.outcome).toBe("error");
+    expect(waits).toEqual(AUTHORIZED_PAYMENT_RETRY_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(AUTHORIZED_PAYMENT_RETRY_MS.length + 1);
+    expect(admin.rpc).not.toHaveBeenCalled();
+  });
+
+  it("otro error de MP (500) no se reintenta acá", async () => {
+    const { processSubscriptionEvent } = await import("@/lib/mp/process-subscription");
+    fetchMock.mockResolvedValueOnce(json(500, {}));
+    const admin = fakeAdmin({ ok: true });
+    const waits: number[] = [];
+    const r = await processSubscriptionEvent("subscription_authorized_payment", "60", admin.client, async (ms) => { waits.push(ms); });
+    expect(r.outcome).toBe("error");
+    expect(waits).toEqual([]);
+  });
+
   it("MP caído → error (el webhook responde 500 y MP reintenta)", async () => {
     const { processSubscriptionEvent } = await import("@/lib/mp/process-subscription");
     fetchMock.mockResolvedValueOnce(json(500, {}));
