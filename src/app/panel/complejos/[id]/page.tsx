@@ -12,6 +12,11 @@ import { VenueLogoSection } from "@/components/panel/venue-logo-section";
 import { VenueCoverSection } from "@/components/panel/venue-cover-section";
 import Link from "next/link";
 import { Suspense } from "react";
+import { headers } from "next/headers";
+import { ClubLinkSection } from "@/components/panel/club-link-section";
+import { updateClubSlugAction } from "@/app/actions/club-link";
+import { suggestClubSlug } from "@/lib/club-link";
+import { originFrom } from "@/lib/mi-turno";
 
 export default async function EditarComplejoPage({
   params,
@@ -27,6 +32,9 @@ export default async function EditarComplejoPage({
   if (!venue) notFound();
 
   const boundAction = updateVenueAction.bind(null, id);
+  // Link propio (031): la sección aparece recién cuando la columna existe (031 aplicada)
+  const hasClubLink = "club_slug" in venue;
+  const origin = originFrom(await headers());
 
   return (
     <div>
@@ -66,6 +74,19 @@ export default async function EditarComplejoPage({
           Suscripción
         </Link>
       </div>
+
+      {/* Link propio del complejo (031), para Instagram */}
+      {hasClubLink && (
+        <div className="mb-6">
+          <ClubLinkSection
+            key={venue.club_slug ?? "sin-link"}
+            current={venue.club_slug ?? null}
+            suggestion={suggestClubSlug(venue.name)}
+            origin={origin}
+            action={updateClubSlugAction.bind(null, id)}
+          />
+        </div>
+      )}
 
       {/* Logo del club (portada e historias) */}
       <div className="mb-6">

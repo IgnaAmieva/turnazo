@@ -1,4 +1,5 @@
 import { SlotLink } from '@/components/booking-sheet';
+import { withClub } from '@/lib/club-link';
 import {
   generateSlots,
   weekdayInMendoza,
@@ -28,6 +29,8 @@ interface Props {
   venueId: string;
   localitySlug: string;
   sportSlug: string;
+  /** Modo club (031): el link sin JavaScript a /reservar lleva ?club= */
+  clubSlug?: string | null;
   /** Override for current UTC time — used in dev/test via ?_now= param. */
   nowUtc?: Date;
 }
@@ -39,6 +42,7 @@ export default function CourtCalendar({
   venueId,
   localitySlug,
   sportSlug,
+  clubSlug,
   nowUtc,
 }: Props) {
   const weekday = weekdayInMendoza(date);
@@ -120,7 +124,7 @@ export default function CourtCalendar({
           );
         }
 
-        const href = `/${localitySlug}/${sportSlug}/${venueId}/reservar?cancha=${court.id}&inicio=${startIso}&fin=${endIso}&fecha=${date}`;
+        const href = withClub(`/${localitySlug}/${sportSlug}/${venueId}/reservar?cancha=${court.id}&inicio=${startIso}&fin=${endIso}&fecha=${date}`, clubSlug);
 
         return (
           <SlotLink

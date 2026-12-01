@@ -4,6 +4,7 @@
  */
 import { createClient } from "@/lib/supabase/server";
 import { cache } from "react";
+import { formatLabel } from "@/lib/court-format";
 
 // ---------------------------------------------------------------------------
 // Localidades
@@ -275,3 +276,53 @@ export async function getLocalitiesAndSportsWithCounts() {
       (sports ?? []).map((s) => ({ ...s, venueCount: bySport.get(localityId)?.get(s.id)?.size ?? 0 })),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Buscador del inicio: complejos publicados, uno por deporte
+// ---------------------------------------------------------------------------
+
+export type SearchEntry = {
+  id: string;
+  name: string;
+  logoPath: string | null;
+  localitySlug: string;
+  localityName: string;
+  sportSlug: string;
+  sportName: string;
+  /** Formatos de fútbol de sus canchas ("Fútbol 5"), para buscar "futbol 5" */
+  formats: string[];
+};
+
+/** Aprobados y no ocultos por pago, con al menos una cancha activa de ese deporte. */
+export const getSearchIndex = cache(async (): Promise<SearchEntry[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("venues")
+    .select("id, name, logo_path, localities(slug, name), courts(active, format, sports(slug, name))")
+    .eq("status", "approved")
+    .eq("billing_hidden", false)
+    .order("name");
+  if (error) throw error;
+
+  const out: SearchEntry[] = [];
+  for (const v of data ?? []) {
+    const loc = v.localities as unknown as { slug: string; name: string } | null;
+    if (!loc) continue;
+    const bySport = new Map<string, { name: string; formats: Set<string> }>();
+    for (const c of (v.courts ?? []) as unknown as { active: boolean; format: string | null; sports: { slug: string; name: string } | null }[]) {
+      if (!c.active || !c.sports) continue;
+      const entry = bySport.get(c.sports.slug) ?? { name: c.sports.name, formats: new Set<string>() };
+      const label = formatLabel(c.format);
+      if (label) entry.formats.add(label);
+      bySport.set(c.sports.slug, entry);
+    }
+    for (const [sportSlug, s] of bySport) {
+      out.push({
+        id: v.id, name: v.name, logoPath: v.logo_path,
+        localitySlug: loc.slug, localityName: loc.name,
+        sportSlug, sportName: s.name, formats: [...s.formats],
+      });
+    }
+  }
+  return out;
+});

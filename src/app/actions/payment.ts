@@ -11,6 +11,8 @@ import { PAYMENT_ERROR_MESSAGES, GENERIC_BOOKING_ERROR } from '@/lib/booking-mes
 import { APP_TIMEZONE } from '@/lib/constants';
 import type { BookingActionState } from '@/app/actions/booking';
 import { checkBookingAbuse, allowReconcile } from '@/lib/abuse';
+import { clubParam, withClub } from '@/lib/club-link';
+import { resolveClubForVenue } from '@/lib/supabase/club-queries';
 
 // ---------------------------------------------------------------------------
 // Schema
@@ -135,7 +137,8 @@ export async function startPaymentAction(
     title:             data.payment_type === 'deposit' ? 'Seña de turno' : 'Pago de turno',
     payerEmail:        data.customer_email,
     payerName:         data.customer_name,
-    backUrl:           `${appUrl.replace(/\/$/, '')}/pago/${cancelToken}`,
+    // Modo club (031): la vuelta de Mercado Pago sigue dentro del complejo
+    backUrl:           withClub(`${appUrl.replace(/\/$/, '')}/pago/${cancelToken}`, clubParam(formData.get('club'))),
     expiresIn:         HOLD_DURATION_ISO,
   });
 
@@ -248,7 +251,7 @@ export async function reconcilePaymentAction(token: string): Promise<PaymentStat
  * por hold_limit_reached, y lo lleva de vuelta a la pantalla de reserva del
  * mismo complejo/cancha/horario.
  */
-export async function cancelHoldAction(token: string): Promise<void> {
+export async function cancelHoldAction(token: string, club: string | null = null): Promise<void> {
   if (!token || token.length > 128) redirect('/');
 
   const admin = createAdminClient();
@@ -279,11 +282,13 @@ export async function cancelHoldAction(token: string): Promise<void> {
     }
   }
 
-  redirect(await reservarUrl(booking.venue_id, booking.court_id, booking.period as string));
+  // Modo club (031): vuelve a la página del club con el mismo turno elegido
+  const verified = await resolveClubForVenue(booking.venue_id, club);
+  redirect(await reservarUrl(booking.venue_id, booking.court_id, booking.period as string, verified));
 }
 
 /** Arma /{localidad}/{deporte}/{venue}/reservar?cancha=&inicio=&fin=&fecha= a partir de la reserva. */
-async function reservarUrl(venueId: string, courtId: string, period: string): Promise<string> {
+async function reservarUrl(venueId: string, courtId: string, period: string, club: string | null = null): Promise<string> {
   const admin = createAdminClient();
   const [{ data: venue }, { data: court }] = await Promise.all([
     admin.from('venues').select('localities(slug)').eq('id', venueId).maybeSingle(),
@@ -291,14 +296,14 @@ async function reservarUrl(venueId: string, courtId: string, period: string): Pr
   ]);
   const localitySlug = (venue?.localities as { slug: string } | null)?.slug;
   const sportSlug    = (court?.sports as { slug: string } | null)?.slug;
-  if (!localitySlug || !sportSlug) return '/';
+  if (!localitySlug || !sportSlug) return club ? `/${club}` : '/';
 
   // tstzrange: ["2026-11-12T11:00:00+00:00","2026-11-12T12:30:00+00:00")
   const inner = period.replace(/^[\[(]/, '').replace(/[\])]$/, '');
   const comma = inner.indexOf(',');
   const start = new Date(inner.slice(0, comma).trim().replace(/"/g, ''));
   const end   = new Date(inner.slice(comma + 1).trim().replace(/"/g, ''));
-  if (isNaN(start.getTime()) || isNaN(end.getTime())) return `/${localitySlug}/${sportSlug}/${venueId}`;
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) return club ? `/${club}` : `/${localitySlug}/${sportSlug}/${venueId}`;
 
   const fecha = new Intl.DateTimeFormat('en-CA', {
     timeZone: APP_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -310,5 +315,9 @@ async function reservarUrl(venueId: string, courtId: string, period: string): Pr
     fin:    end.toISOString(),
     fecha,
   });
+  if (club) {
+    // La página del club abre la hoja con ese turno (?cancha=&inicio=&fecha=)
+    return `/${club}?${new URLSearchParams({ deporte: sportSlug, fecha, cancha: courtId, inicio: start.toISOString() }).toString()}`;
+  }
   return `/${localitySlug}/${sportSlug}/${venueId}/reservar?${qs.toString()}`;
 }

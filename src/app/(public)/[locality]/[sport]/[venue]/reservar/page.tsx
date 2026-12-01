@@ -13,6 +13,8 @@ import { buildPaymentOptions } from '@/lib/payment-options';
 import Breadcrumbs from '@/components/breadcrumbs';
 import { createBookingAction, type BookingActionState } from '@/app/actions/booking';
 import { startPaymentAction } from '@/app/actions/payment';
+import { resolveClubForVenue } from '@/lib/supabase/club-queries';
+import { ClubChrome } from '@/components/club-chrome';
 
 type Props = {
   params: Promise<{ locality: string; sport: string; venue: string }>;
@@ -21,12 +23,14 @@ type Props = {
     inicio?: string;
     fin?: string;
     fecha?: string;
+    /** Modo club (031) */
+    club?: string;
   }>;
 };
 
 export default async function ReservarPage({ params, searchParams }: Props) {
   const { locality: lSlug, sport: sSlug, venue: venueId } = await params;
-  const { cancha, inicio, fin, fecha } = await searchParams;
+  const { cancha, inicio, fin, fecha, club: clubRaw } = await searchParams;
 
   // Validar que todos los parámetros estén presentes
   if (!cancha || !inicio || !fin || !fecha) notFound();
@@ -48,6 +52,11 @@ export default async function ReservarPage({ params, searchParams }: Props) {
   ]);
 
   if (!locality || !sport || !venue) notFound();
+
+  // Modo club (031): todo vuelve a /{club}, nunca a la lista ni al inicio
+  const club = await resolveClubForVenue(venue.id, clubRaw);
+  const clubSport = club ? `deporte=${sSlug}&` : '';
+  const venueHref = club ? `/${club}?${clubSport}fecha=${fecha}` : `/${lSlug}/${sSlug}/${venueId}?fecha=${fecha}`;
 
   // Encontrar la cancha
   const court = venue.courts.find((c) => c.id === cancha);
@@ -89,11 +98,11 @@ export default async function ReservarPage({ params, searchParams }: Props) {
     return createBookingAction(bound, prevState, formData);
   }
 
-  return (
-    <div className="max-w-lg mx-auto px-4 py-6">
+  const page = (
+    <>
       <Breadcrumbs
-        back={`/${lSlug}/${sSlug}/${venueId}?fecha=${fecha}`}
-        items={[
+        back={venueHref}
+        items={club ? [{ href: venueHref, label: venue.name }] : [
           { href: '/', label: 'Inicio' },
           { href: `/${lSlug}`, label: locality.name },
           { href: `/${lSlug}/${sSlug}`, label: sport.name },
@@ -137,7 +146,7 @@ export default async function ReservarPage({ params, searchParams }: Props) {
         <div className="rounded-2xl bg-warning-soft border border-warning/40 p-5 text-center">
           <p className="text-warning font-medium mb-3">Este horario ya pasó.</p>
           <Link
-            href={`/${lSlug}/${sSlug}/${venueId}`}
+            href={venueHref}
             className="inline-flex min-h-11 items-center text-sm text-brand underline underline-offset-2"
           >
             Volver al complejo
@@ -155,9 +164,16 @@ export default async function ReservarPage({ params, searchParams }: Props) {
         <BookingForm
           action={bookingAction}
           options={paymentOptions}
-          otherTimesHref={`/${lSlug}/${sSlug}/${venueId}?fecha=${fecha}`}
+          otherTimesHref={venueHref}
+          club={club}
         />
       )}
+    </>
+  );
+
+  return (
+    <div className="max-w-lg mx-auto px-4 py-6">
+      {club ? <ClubChrome>{page}</ClubChrome> : page}
     </div>
   );
 }

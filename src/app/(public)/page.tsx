@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getLocalitiesAndSportsWithCounts } from "@/lib/supabase/queries";
+import { getLocalitiesAndSportsWithCounts, getSearchIndex } from "@/lib/supabase/queries";
+import { VenueSearch } from "@/components/venue-search";
 import { getVenuesForList, listDaySlots, earliestFreeSlot, slotHref, type FreeSlot } from "@/lib/free-slots";
 import { dayWord, parseListDate } from "@/lib/list-day";
 import { parseWhen, whenParams } from "@/lib/franjas";
@@ -32,7 +33,10 @@ const plural = (n: number) => `${n} complejo${n !== 1 ? "s" : ""}`;
  */
 export default async function HomePage({ searchParams }: Props) {
   const params = await searchParams;
-  const { localities: all, sportsFor } = await getLocalitiesAndSportsWithCounts();
+  const [{ localities: all, sportsFor }, searchIndex] = await Promise.all([
+    getLocalitiesAndSportsWithCounts(),
+    getSearchIndex(),
+  ]);
   // Solo localidades con al menos un complejo aprobado
   const localities = all.filter((l) => l.venueCount > 0);
   const locality = localities.find((l) => l.slug === params.localidad) ?? localities[0] ?? null;
@@ -81,6 +85,9 @@ export default async function HomePage({ searchParams }: Props) {
       {explicit && sport && (
         <RememberSearch localidad={{ slug: locality.slug, nombre: locality.name }} deporte={{ slug: sport.slug, nombre: sport.name }} />
       )}
+
+      {/* Buscador, arriba de todo: por complejo, localidad o deporte */}
+      <VenueSearch entries={searchIndex} />
 
       {/* Portada: saludo, "¿Jugamos hoy?" y el próximo turno libre */}
       <section className="cover relative overflow-hidden rounded-3xl p-5 shadow-sm" data-testid="portada">

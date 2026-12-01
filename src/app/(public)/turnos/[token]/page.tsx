@@ -9,6 +9,9 @@ import { getBookingByToken, directionsUrl, originFrom } from '@/lib/mi-turno';
 import CancelForm from './cancel-form';
 import { SaveLink, TurnoActions } from './turno-actions';
 import { cancelBookingAction, type CancelActionState } from '@/app/actions/booking';
+import { resolveClubForToken } from '@/lib/supabase/club-queries';
+import { withClub } from '@/lib/club-link';
+import { ClubChrome } from '@/components/club-chrome';
 
 /** Estados que no son confirmado ni cancelado, en palabras del jugador. */
 const STATUS_LABEL: Record<string, string> = {
@@ -24,11 +27,16 @@ const STATUS_LABEL: Record<string, string> = {
 
 type Props = {
   params: Promise<{ token: string }>;
+  searchParams: Promise<{ club?: string }>;
 };
 
-export default async function TurnoPage({ params }: Props) {
+export default async function TurnoPage({ params, searchParams }: Props) {
   const { token } = await params;
-  const booking = await getBookingByToken(token);
+  const [booking, club] = await Promise.all([
+    getBookingByToken(token),
+    // Modo club (031): solo si el ?club= es el link del complejo de ESTA reserva
+    resolveClubForToken(token, (await searchParams).club),
+  ]);
 
   // Inline server action — captures token from closure so no hidden input needed
   async function cancelAction(prevState: CancelActionState, formData: FormData) {
@@ -56,7 +64,7 @@ export default async function TurnoPage({ params }: Props) {
   const dateLabel  = dateRaw.charAt(0).toUpperCase() + dateRaw.slice(1);
 
   // M4: link para guardar, WhatsApp, calendario y cómo llegar
-  const turnoUrl = `${originFrom(await headers())}/turnos/${token}`;
+  const turnoUrl = withClub(`${originFrom(await headers())}/turnos/${token}`, club);
   const mapsHref = isConfirmedStatus(booking.status) ? await directionsUrl(token, booking) : '';
   // Lo que se comparte NO lleva el link del turno: con él se puede cancelar.
   const shareText = [
@@ -81,10 +89,12 @@ export default async function TurnoPage({ params }: Props) {
         ? `La devolución de ${paidLabel} está en proceso. Puede demorar unos minutos.`
         : `Lo que pagaste (${paidLabel}) no se devolvió automáticamente. Consultá con el complejo.`;
 
-  return (
-    <div className="max-w-lg mx-auto px-4 py-6">
-      {/* Breadcrumb */}
-      <Breadcrumbs back="/" items={[{ href: "/", label: "Inicio" }]} current="Mi turno" />
+  const content = (
+    <>
+      {/* Breadcrumb: en modo club, vuelve al complejo (nunca al inicio con otros complejos) */}
+      {club
+        ? <Breadcrumbs back={`/${club}`} items={[{ href: `/${club}`, label: booking.venue_name }]} current="Mi turno" />
+        : <Breadcrumbs back="/" items={[{ href: "/", label: "Inicio" }]} current="Mi turno" />}
 
       {/* Badge de estado */}
       <div className="mb-6">
@@ -173,6 +183,12 @@ export default async function TurnoPage({ params }: Props) {
           {refundNote && <p className="text-ink text-sm mt-1">{refundNote}</p>}
         </div>
       )}
+    </>
+  );
+
+  return (
+    <div className="max-w-lg mx-auto px-4 py-6">
+      {club ? <ClubChrome>{content}</ClubChrome> : content}
     </div>
   );
 }

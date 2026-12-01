@@ -46,8 +46,10 @@ const sameSlot = (a: SheetSlot | null, b: SheetSlot) => a !== null && a.courtId 
  * V2c: tocar un turno lo ELIGE (queda en lima) y la barra fija de abajo
  * ("Hoy 19:00 · Cancha 1 · $10.000" + "Reservar") abre la hoja de M2.
  */
-export function BookingSheetProvider({ venue, initialSlot = null, children }: {
+export function BookingSheetProvider({ venue, initialSlot = null, club = null, children }: {
   venue: SheetVenue;
+  /** Modo club (031): se manda con la reserva (?club= en Mi turno y en el pago) */
+  club?: string | null;
   /** Turno elegido desde el inicio o la lista (?cancha=&inicio=): la hoja arranca abierta. */
   initialSlot?: SheetSlot | null;
   children: ReactNode;
@@ -66,7 +68,7 @@ export function BookingSheetProvider({ venue, initialSlot = null, children }: {
     <SheetContext.Provider value={{ selected, select: setSelected, open: (s) => { setSelected(s); setOpenSlot(s); } }}>
       {children}
       {selected && <ReserveBar slot={selected} onReserve={() => setOpenSlot(selected)} />}
-      {openSlot && <BookingSheet key={`${openSlot.courtId}-${openSlot.start}`} venue={venue} slot={openSlot}
+      {openSlot && <BookingSheet key={`${openSlot.courtId}-${openSlot.start}`} venue={venue} slot={openSlot} club={club}
         onClose={() => setOpenSlot(null)} onSlotGone={() => { setOpenSlot(null); setSelected(null); }} />}
     </SheetContext.Provider>
   );
@@ -143,8 +145,8 @@ function formatDay(date: string) {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-function BookingSheet({ venue, slot, onClose, onSlotGone }: {
-  venue: SheetVenue; slot: SheetSlot; onClose: () => void;
+function BookingSheet({ venue, slot, club, onClose, onSlotGone }: {
+  venue: SheetVenue; slot: SheetSlot; club: string | null; onClose: () => void;
   /** El turno ya no se puede reservar: además de cerrar, se deja de tenerlo elegido. */
   onSlotGone: () => void;
 }) {
@@ -218,6 +220,7 @@ function BookingSheet({ venue, slot, onClose, onSlotGone }: {
               action={action}
               options={options}
               variant="sheet"
+              club={club}
               onOtherTimes={() => { onSlotGone(); router.refresh(); }}
               onClose={onClose}
             />

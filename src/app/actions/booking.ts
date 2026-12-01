@@ -9,6 +9,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { refundPayment } from '@/lib/mp/refunds';
 import { RPC_ERROR_MESSAGES, GENERIC_BOOKING_ERROR } from '@/lib/booking-messages';
 import { checkBookingAbuse } from '@/lib/abuse';
+import { clubParam, withClub } from '@/lib/club-link';
 
 // ---------------------------------------------------------------------------
 // Schema de validación
@@ -101,7 +102,8 @@ export async function createBookingAction(
   const cancelToken = res.cancel_token as string;
   // El RPC ya insertó en notification_outbox; disparar envío inmediato (best-effort)
   void triggerPushSend();
-  redirect('/turnos/' + cancelToken);
+  // Modo club (031): Mi turno sigue dentro del complejo (la página verifica que el link sea de este complejo)
+  redirect(withClub('/turnos/' + cancelToken, clubParam(formData.get('club'))));
 }
 
 // ---------------------------------------------------------------------------
