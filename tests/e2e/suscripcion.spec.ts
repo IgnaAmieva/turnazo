@@ -58,7 +58,7 @@ test.afterAll(async ({ request }) => {
 
 test("prueba: días que quedan, mail precargado y Activar sin token de plataforma", async ({ page }) => {
   await setSub({ ...CLEAN, status: "trial", paid_until: days(20.5), trial_ends_at: days(20.5) });
-  await page.goto(`/panel/complejos/${VENUE_ID}`);
+  await page.goto(`/panel/complejos/${VENUE_ID}/cobros`);
   await page.getByTestId("link-suscripcion").click();
   await expect(page).toHaveURL(new RegExp(`${PAGE}$`));
   await expect(page.getByTestId("suscripcion")).toHaveAttribute("data-estado", "trial");

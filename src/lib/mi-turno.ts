@@ -58,3 +58,17 @@ export function originFrom(h: Headers): string {
   const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') || host.startsWith('127.') ? 'http' : 'https');
   return `${proto}://${host}`;
 }
+
+/** Extras (032) que el jugador sumó al reservar. Sin la 032, ninguno. */
+export type BookingExtrasDetail = { items: { name: string; qty: number; amount: number }[]; total: number; inDeposit: boolean };
+export async function getBookingExtras(token: string): Promise<BookingExtrasDetail | null> {
+  if (!token || token.length > 128) return null;
+  const admin = createAdminClient();
+  const { data: b, error } = await admin.from('bookings').select('id, extras_total, extras_in_deposit').eq('cancel_token', token).maybeSingle();
+  if (error || !b || !Number(b.extras_total)) return null;
+  const { data: sales } = await admin.from('sales').select('id, sale_items(name, qty, unit_price)')
+    .eq('booking_id', b.id).eq('source', 'app').is('voided_at', null);
+  const items = (sales ?? []).flatMap((s) => ((s as { sale_items?: { name: string; qty: number; unit_price: number }[] }).sale_items ?? [])
+    .map((i) => ({ name: i.name, qty: i.qty, amount: Number(i.unit_price) * i.qty })));
+  return { items, total: Number(b.extras_total), inDeposit: !!b.extras_in_deposit };
+}

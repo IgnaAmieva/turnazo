@@ -1,22 +1,29 @@
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
 import PanelNav from './_nav';
 import { isSuperadmin } from '@/lib/supabase/admin-queries';
+import { createClient } from '@/lib/supabase/server';
+import { acceptMyInvites, getPanelUser, getPanelVenues } from '@/lib/supabase/panel-access';
 import PwaInstallGuide from '@/components/panel/pwa-install-guide';
 import ServiceWorkerRegistrar from '@/components/panel/service-worker-registrar';
 import SavedToast from '@/components/panel/saved-toast';
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
+  const user = await getPanelUser();
   if (!user) redirect('/login');
-  const superadmin = await isSuperadmin(supabase);
+
+  // Invitaciones del equipo (032): si alguien me invitó con este mail, entro directo
+  await acceptMyInvites();
+  const [superadmin, venues] = await Promise.all([isSuperadmin(await createClient()), getPanelVenues()]);
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row bg-bg text-ink">
-      <PanelNav email={user.email ?? ''} isSuperadmin={superadmin} />
-      <main className="flex-1 min-w-0 overflow-auto p-4 md:p-6">
+      <PanelNav
+        email={user.email ?? ''}
+        isSuperadmin={superadmin}
+        venues={venues.map(({ id, name, role }) => ({ id, name, role }))}
+      />
+      {/* En el celular la barra va abajo: lugar para que no tape lo último */}
+      <main className="flex-1 min-w-0 overflow-auto p-4 pb-28 md:p-6 md:pb-6">
         {children}
       </main>
       <PwaInstallGuide />

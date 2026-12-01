@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 import Breadcrumbs from "@/components/breadcrumbs";
 import { formatTimeMendoza, formatDateMendoza } from '@/lib/slots';
 import { formatArgentinePhone } from '@/lib/phone';
-import { getBookingByToken, directionsUrl, originFrom } from '@/lib/mi-turno';
+import { getBookingByToken, getBookingExtras, directionsUrl, originFrom } from '@/lib/mi-turno';
 import CancelForm from './cancel-form';
 import { SaveLink, TurnoActions } from './turno-actions';
 import { cancelBookingAction, type CancelActionState } from '@/app/actions/booking';
@@ -32,10 +32,11 @@ type Props = {
 
 export default async function TurnoPage({ params, searchParams }: Props) {
   const { token } = await params;
-  const [booking, club] = await Promise.all([
+  const [booking, club, extras] = await Promise.all([
     getBookingByToken(token),
     // Modo club (031): solo si el ?club= es el link del complejo de ESTA reserva
     resolveClubForToken(token, (await searchParams).club),
+    getBookingExtras(token),
   ]);
 
   // Inline server action — captures token from closure so no hidden input needed
@@ -74,7 +75,11 @@ export default async function TurnoPage({ params, searchParams }: Props) {
     mapsHref && `Cómo llegar: ${mapsHref}`,
   ].filter(Boolean).join('\n');
 
-  const debeEnCancha = booking.price_total - booking.amount_paid;
+  // Extras (032): si fueron con la seña, lo pagado los incluye; si no, se suman a lo que falta
+  const extrasTotal = extras?.total ?? 0;
+  const debeEnCancha = extras?.inDeposit
+    ? Math.max(0, booking.price_total - (booking.amount_paid - extrasTotal))
+    : booking.price_total - booking.amount_paid + extrasTotal;
 
   const isConfirmed = booking.status === 'confirmed';
   const isCancelled = booking.status === 'cancelled';
@@ -139,13 +144,20 @@ export default async function TurnoPage({ params, searchParams }: Props) {
         <div className="pt-3 border-t border-line">
           <p className="text-sm text-ink">
             <span className="font-medium">Total:</span>{' '}
-            ${booking.price_total.toLocaleString('es-AR')}
+            ${(booking.price_total + extrasTotal).toLocaleString('es-AR')}
+            {extrasTotal > 0 && <span className="text-ink-muted"> (turno ${booking.price_total.toLocaleString('es-AR')} + extras ${extrasTotal.toLocaleString('es-AR')})</span>}
           </p>
+          {extras && extras.items.length > 0 && (
+            <p className="text-sm text-ink mt-0.5" data-testid="mi-turno-extras">
+              <span className="font-medium">Te tienen listo:</span>{' '}
+              {extras.items.map((i) => `${i.qty > 1 ? `${i.qty} × ` : ''}${i.name}`).join(', ')}
+            </p>
+          )}
           {booking.amount_paid > 0 ? (
             <p className="text-sm text-brand font-medium mt-0.5">
               {booking.payment_status === 'refunded'
                 ? `Devuelto: ${paidLabel}`
-                : booking.amount_paid >= booking.price_total
+                : debeEnCancha <= 0
                   ? 'Pagado ✓'
                   : `Seña pagada: ${paidLabel} · Pagás en la cancha: $${debeEnCancha.toLocaleString('es-AR')}`}
             </p>

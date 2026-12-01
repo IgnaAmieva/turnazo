@@ -624,6 +624,101 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
+## Panel: barra, stock, caja y equipo (rama `panel-stock`, 2026-12-01) — SIN MERGEAR
+
+Diseños: `diseno/panel-navegacion.png` y `diseno/stock-caja-equipo.png` (v2). Pedido central: "que sea MUY fácil e intuitivo".
+
+**Migración 032 (`032_stock_caja_equipo.sql`) — SIN APLICAR (la aplica el revisor).** Probada en local con PGlite (Postgres en memoria, en el scratchpad; nunca contra Supabase): ~55 escenarios, corrida dos veces seguidas (es re-ejecutable: cada `CREATE POLICY` va precedido de `DROP POLICY IF EXISTS`).
+- **Equipo:**
+  - `venue_members` (dueño = `owner`, encargado = `manager`), con backfill desde `venues.owner_id`.
+  - `venue_invites` (una pendiente por mail y complejo).
+  - Funciones `is_venue_owner` / `is_venue_member` (SECURITY DEFINER, `search_path = ''`).
+  - Trigger: el que crea un complejo queda como `owner`.
+  - RPC: `panel_team`, `panel_member_names`, `panel_invite_member`, `panel_revoke_invite`, `panel_remove_member` (al dueño no se lo puede sacar) y `accept_my_invites` (usa el mail confirmado de `auth.users`; corre al entrar al panel).
+- **Seguridad: revisión de todo lo que usaba `owner_id`.** Lo que el encargado tiene que poder hacer pasó a `is_venue_member(venue_id)`:
+  - Políticas `bookings_member_all`, `blocked_phones_member_all`, `notif_outbox_member_*`, `audit_log_member_insert/read`, `recurring_member_all`, `payments_member_read`.
+  - Lecturas nuevas de `venues`, `courts`, `court_hours` y `court_prices`, solo para miembros.
+  - RPC `panel_create_booking`, `panel_create_block`, `panel_cancel_booking`, `panel_mark_no_show`, `panel_mark_paid` y `enforce_billing_visibility`.
+
+  **Sigue siendo solo del dueño:** UPDATE/INSERT/DELETE de venues, courts, horarios y precios; suscripción; Mercado Pago (tokens y conexión); equipo.
+
+  **Todas las políticas de miembro van `TO authenticated`.** Sin eso, Postgres las evalúa también para el público (anon), que no puede ejecutar `is_venue_member`, y leer venues, courts o products da "permission denied": se caería el sitio público. Lo encontró la prueba de PGlite (nueva: "anon lee venues/courts/products sin error"; falla sin el arreglo y pasa con él).
+
+  Todo se filtra por el `venue_id` de la fila, así que un encargado ve solo SU complejo. PGlite lo verifica con dos complejos y un encargado de uno solo: no lee ni escribe nada del otro, y un ex encargado no ve nada.
+- **Stock y ventas:**
+  - `products`: `stock NULL` = "siempre hay"; foto; "mostrar en la app"; borrado suave.
+  - `sales` + `sale_items`, con el nombre y el precio congelados.
+  - `stock_movements`, con quién y por qué.
+  - **Las tablas son de solo lectura para `authenticated`: todo se escribe por RPC.** `panel_save_product`, `panel_delete_product`, `panel_restore_product` (10 min), `panel_sell` (bloquea las filas y da error `out_of_stock` con el producto) y `panel_undo_sale` (10 min).
+- **Extras al reservar:**
+  - `booking_add_extras` (solo `service_role`): el jugador nunca toca el stock.
+  - `venues.extras_payment`: `complejo` | `sena`.
+  - Con "seña", la seña sube y `confirm_order_payment` no cuenta los extras para decidir si el turno quedó pagado.
+  - Trigger: si el turno se cancela o vence, los extras vuelven al stock.
+- **Caja:** `bookings.paid_method/paid_by/paid_at` (lo carga `panel_mark_paid`, que ahora recibe `p_method`); `created_by` en turnos, bloqueos y ventas.
+
+**Sin la 032 la app sigue andando:**
+- Stock, Caja y Equipo muestran "Muy pronto vas a poder usar esta sección".
+- La reserva no muestra "¿Sumás algo?".
+- "Cobrado" vuelve a llamar a `panel_mark_paid` sin el método.
+- `isMissing032()` reconoce los códigos 42P01, PGRST205, PGRST202, 42883 y 42703.
+
+**1. Barra del panel:** Agenda · Stock · Torneos · Caja · Más.
+- **Celular:** abajo, fija, con los ítems de 44 px o más. Arriba queda solo el logo y el complejo (si hay más de uno, se cambia desde ahí).
+- **Compu:** a la izquierda, con las secciones y además lo de "Más", el correo, el tema, el aviso push y cerrar sesión.
+- **"Más"** (`/panel/complejos/[id]/mas`): Canchas y precios, Equipo, Mi complejo (con el link del club), Cobros y suscripción, Teléfonos bloqueados, Mis complejos y Superadmin.
+- **El encargado** ve solo Teléfonos bloqueados. Si entra por URL a algo del dueño, ve "Esto lo maneja el dueño del complejo".
+- **Torneos:** "Próximamente".
+- **Cobros y suscripción** (nuevo): Mercado Pago, cobro de reservas, extras al reservar, cancelaciones y el link a la suscripción. Todo eso salió de "Mi complejo".
+
+**2. Stock y venta en la misma pantalla** (`/stock`, `components/panel/stock-screen.tsx`).
+- Lista con foto, precio y "quedan X" (o "siempre hay" / "Agotado"), más el buscador (sin tildes).
+- Aviso "⚠ Quedan pocas: …" con lo que está en 3 o menos.
+- "Vender" en cada producto suma a la cuenta de abajo: total, forma de pago (efectivo / transferencia / a la cuenta de un turno de hoy) y "Cobrar".
+- Al cobrar, el stock se descuenta en la base y aparece "Deshacer" durante 8 segundos, sin "¿Está seguro?". Borrar un producto funciona igual.
+- Tocar el producto abre la hoja para editarlo:
+  - Foto, nombre y precio. El precio acepta "$ 2.800" o "2.800,50".
+  - Cantidad con − / + y los atajos +6, +12 y +24.
+  - "Siempre hay", "Mostrar en la app al reservar" y Borrar.
+
+**3. Extras del jugador:**
+- En la hoja de reserva (y en `/reservar`) aparece "¿Sumás algo? Te lo tienen listo", con los productos marcados para la app que tienen stock.
+- Muestra "Turno $X + extras $Y" y aclara si se pagan con el pago online o en el complejo.
+- Se descuentan al confirmar (o al crear el hold, si va a Mercado Pago).
+- Mi turno muestra "Te tienen listo: 2 × Agua" y el total con los extras.
+
+**4. Caja** (`/caja`): "Cuánto entró".
+- Hoy / Semana (desde el lunes) / Mes / Elegir fechas (hasta un año).
+- Total con Canchas y Kiosco por separado, y totales por forma de pago.
+- "Falta cobrar", desplegable: turnos ya jugados sin cobrar y lo anotado a la cuenta.
+- Detalle con hora, qué, cómo pagó y quién lo cargó ("Vos", el nombre o "App").
+- "Descargar Excel": `.xlsx` real, sin dependencias (`lib/xlsx.ts`).
+- Sin cierre de caja: se suma sola.
+- En la agenda, "Cobrado" pregunta efectivo (botón grande) o transferencia.
+
+**5. Equipo** (`/equipo`, solo el dueño).
+- Lista de miembros con su rol y de invitaciones pendientes. Botones "Sacar" y "Cancelar".
+- "+ Invitar por mail": como no hay servicio de mail, después de invitar aparecen "Mandar mail" (mailto) y "Mandar por WhatsApp", con el mensaje listo. La persona entra o se registra con ese mail y ve el complejo.
+- Recuadro "Qué puede hacer cada uno".
+
+**Tests:**
+- Vitest: 535 (antes 504). Nuevos: `caja.test.ts` y `money-xlsx-nav.test.ts`.
+- E2E: `panel-stock.spec.ts` (nuevo). `panel-movil.spec.ts` se reescribió para la barra de abajo y "Cobrado efectivo/transferencia". `payment-settings`, `cancellation` y `suscripcion` apuntan a `/cobros`.
+- Los flujos de stock, caja, equipo y extras **se saltean hasta que se aplique la 032**. Mientras tanto se prueba el aviso "falta la 032".
+
+**Pendiente / para mirar:**
+- Los avisos push siguen yendo solo al dueño, no al encargado.
+- Después de aplicar la 032: correr `panel-stock.spec.ts` sin salteados y regenerar `types.ts`.
+
+**Corrida completa (2026-12-01):**
+- Vitest: 50 archivos, 535 tests, todos verdes. Typecheck limpio. Lint: solo los 3 errores que ya estaban (payment-status-panel, push-subscribe-button, pwa-install-guide).
+- E2E: 12 tandas con `--workers=1`, solo contra el complejo de prueba. 227 pasaron y 6 fallaron en la primera vuelta; los 6 se arreglaron y se volvieron a correr en verde: `panel`, `settings`, `cancha`, `panel-movil`, `panel-stock` y `audit` (este último era un tropiezo de tiempos y pasó sin cambios).
+- Lo que encontraron los E2E y se arregló:
+  - La barra de abajo tapaba los botones fijos ("Siguiente" del alta de cancha, la barra de la agenda y la cuenta del stock). Ahora quedan arriba de la barra en el celular.
+  - Caja: el embed `courts(name)` desde `bookings` era ambiguo por la FK compuesta de la 021 (PGRST201). Ahora usa `courts!bookings_court_id_fkey(name)`.
+  - `Sheet`: el efecto de foco dependía de `onClose` y le robaba el foco al campo al re-renderizar. Ahora corre solo al abrir.
+- Base después de correr todo: bookings 17 (igual que antes), filas E2E 0.
+
 ## Link del club, buscador y portada (rama `club-link`, 2026-11-30) — MERGEADO 2026-12-01
 
 Diseño de referencia: `diseno/club-buscador-portada.png`.
