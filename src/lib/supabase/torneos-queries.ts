@@ -5,7 +5,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isMissing032 } from "@/lib/supabase/panel-access";
-import type { Rama, Wins } from "@/lib/torneos";
+import { activeState, type ActiveState, type Rama, type Wins } from "@/lib/torneos";
 
 export type Tournament = {
   id: string; venue_id: string; name: string; rama: Rama; cat_min: number; cat_max: number;
@@ -127,4 +127,78 @@ export async function getOpenTournaments(today: string, venueId?: string | null,
 /** El aviso al entrar: el torneo abierto más cercano. */
 export async function getNextOpenTournament(today: string, venueId?: string | null): Promise<NextTournament | null> {
   return (await getOpenTournaments(today, venueId, 10))[0] ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Franja de torneos del inicio y página pública del torneo
+// ---------------------------------------------------------------------------
+
+/**
+ * El complejo de prueba nunca se publicita (franja del inicio ni página del
+ * torneo). Solo para las capturas y los tests locales se puede prender con
+ * SHOW_TEST_VENUE_TOURNAMENTS=1 (no existe en Vercel).
+ */
+export const TEST_VENUE_ID = "b2c3d4e5-0000-0000-0000-000000000001";
+const hideTestVenue = () => process.env.SHOW_TEST_VENUE_TOURNAMENTS !== "1";
+
+export type ActiveTournament = Tournament & { venue_name: string; state: ActiveState };
+
+/**
+ * Torneos activos (inscripción abierta o en juego) de complejos visibles
+ * (aprobados y sin ocultar) de esa localidad que tienen canchas activas de ese
+ * deporte. Solo campos públicos del torneo. Sin la 033, [].
+ */
+export async function getActiveTournaments(localityId: string, sportSlug: string, today: string): Promise<ActiveTournament[]> {
+  const admin = createAdminClient();
+  let q = admin.from("tournaments")
+    .select(`${T_COLS}, venues!inner(id, name, status, billing_hidden, locality_id, courts(active, sports(slug)))`)
+    .is("deleted_at", null).gte("end_date", today)
+    .eq("venues.status", "approved").eq("venues.billing_hidden", false).eq("venues.locality_id", localityId)
+    .order("start_date").limit(20);
+  if (hideTestVenue()) q = q.neq("venue_id", TEST_VENUE_ID);
+  const { data, error } = await q;
+  if (error || !data?.length) return [];
+  type V = { name: string; courts: { active: boolean; sports: { slug: string } | null }[] | null };
+  const ofSport = data.filter((d) => ((d as unknown as { venues: V }).venues.courts ?? []).some((c) => c.active && c.sports?.slug === sportSlug));
+  const rows = await withSpots(admin, ofSport.map(({ venues: _v, ...t }) => t as Omit<Tournament, "taken">));
+  const out: ActiveTournament[] = [];
+  for (const t of rows) {
+    const state = activeState(t, t.taken, today);
+    if (!state) continue;
+    const v = (ofSport.find((d) => d.id === t.id) as unknown as { venues: V }).venues;
+    out.push({ ...t, venue_name: v.name, state });
+  }
+  return out;
+}
+
+export type PublicTournament = {
+  tournament: Tournament;
+  venue: { id: string; name: string; address: string; path: string };
+  /** Solo los nombres y la categoría: nunca teléfonos ni pagos. */
+  teams: { player1: string; player2: string; category: number }[];
+};
+
+/** Página pública del torneo (solo lectura). null si no existe, se borró o el complejo no está visible. */
+export async function getPublicTournament(id: string): Promise<PublicTournament | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const admin = createAdminClient();
+  const { data, error } = await admin.from("tournaments")
+    .select(`${T_COLS}, venues!inner(id, name, address, status, billing_hidden, localities(slug), courts(active, sports(slug)))`)
+    .eq("id", id).is("deleted_at", null)
+    .eq("venues.status", "approved").eq("venues.billing_hidden", false)
+    .maybeSingle();
+  if (error || !data) return null;
+  if (hideTestVenue() && data.venue_id === TEST_VENUE_ID) return null;
+  const { venues: rawVenue, ...t } = data as typeof data & { venues: { id: string; name: string; address: string; localities: { slug: string } | null; courts: { active: boolean; sports: { slug: string } | null }[] | null } };
+  const [tournament] = await withSpots(admin, [t as Omit<Tournament, "taken">]);
+  const { data: teams } = await admin.from("tournament_teams")
+    .select("player1, player2, category")
+    .eq("tournament_id", id).is("removed_at", null).order("category").order("created_at");
+  const sport = rawVenue.courts?.find((c) => c.active && c.sports?.slug === "padel")?.sports?.slug
+    ?? rawVenue.courts?.find((c) => c.active && c.sports)?.sports?.slug ?? "padel";
+  return {
+    tournament,
+    venue: { id: rawVenue.id, name: rawVenue.name, address: rawVenue.address, path: `/${rawVenue.localities?.slug ?? ""}/${sport}/${rawVenue.id}` },
+    teams: (teams ?? []) as PublicTournament["teams"],
+  };
 }

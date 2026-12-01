@@ -78,6 +78,8 @@ test("mapa chiquito: link a Google Maps con el pin real (44 px, pestaña nueva);
 
 test("'¿A qué hora querés jugar?': los horarios reales del día; con turnos de 90 min, 18:30 · 20:00 · 21:30", async ({ page }) => {
   await page.goto(`${LIST}?_now=${NOW}`);
+  await expect(page.getByTestId("hora-chip")).toHaveText(["Cualquiera", "Mañana", "Tarde", "Noche"]);
+  await page.getByTestId("hora-otra").click();
   const hour = page.getByTestId("hora");
   await expect(hour).toHaveValue("");
   const options = await hour.locator("option").allInnerTexts();
@@ -114,7 +116,7 @@ for (const scheme of ["light", "dark"] as const) {
   test(`contraste AA en la hora, tarjetas y turnos (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto(`${LIST}?_now=${NOW}`);
-    expect(await contrastOf(page.getByTestId("hora"))).toBeGreaterThanOrEqual(4.5);
+    for (const ch of await page.getByTestId("hora-chip").all()) expect(await contrastOf(ch.locator("span").first())).toBeGreaterThanOrEqual(4.5);
     const c = card(page);
     for (const el of [c.getByRole("link").first(), c.getByTestId("etiquetas"), c.locator("p").first()]) {
       expect(await contrastOf(el)).toBeGreaterThanOrEqual(4.5);

@@ -114,18 +114,23 @@ export function WhereBar({ localities, current, sport, explicit, keep }: Props) 
     }
   }
 
+  // Localidad y "Mi ubicación" en la misma fila, mitad y mitad, 44 px y el mismo estilo.
+  // Si ya hay permiso (o no hay GPS), el botón no está y la localidad ocupa toda la fila.
+  const showLocate = geo === 'prompt' || geo === 'unknown';
+  // Borde como anillo de adentro (no ocupa lugar): así el desplegable mide los 44 px completos
+  const box = 'h-11 min-w-0 rounded-2xl bg-surface shadow-sm ring-1 ring-inset ring-line';
   return (
-    <div className="flex flex-wrap items-stretch gap-2">
-      <label className="relative flex min-h-12 min-w-0 flex-1 basis-56 items-center rounded-2xl border border-line bg-surface shadow-sm focus-within:border-primary">
+    <div className={`grid gap-2 ${showLocate ? 'grid-cols-2' : 'grid-cols-1'}`} data-testid="donde-fila">
+      <label className={`relative flex items-center focus-within:ring-primary ${box}`}>
         <span className="sr-only">Localidad</span>
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3 h-5 w-5 text-ink" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-2.5 h-[18px] w-[18px] text-ink" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" />
         </svg>
         <select
           data-testid="donde"
           value={current}
           onChange={(e) => go(e.target.value, 'push')}
-          className="h-full min-h-12 w-full appearance-none rounded-2xl bg-transparent pl-10 pr-10 text-base font-extrabold text-ink focus:outline-none"
+          className="h-full w-full min-w-0 appearance-none truncate rounded-2xl bg-transparent pl-8 pr-7 text-sm font-extrabold text-ink focus:outline-none"
         >
           {options.map((l) => (
             <option key={l.slug} value={l.slug}>
@@ -133,20 +138,24 @@ export function WhereBar({ localities, current, sport, explicit, keep }: Props) 
             </option>
           ))}
         </select>
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute right-3 h-5 w-5 text-ink" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute right-2 h-4 w-4 text-ink" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="m6 9 6 6 6-6" />
         </svg>
       </label>
       {/* Visible desde el primer render (sin saltos de diseño); se va si ya hay permiso o no hay GPS */}
-      {(geo === 'prompt' || geo === 'unknown') && (
+      {showLocate && (
         <button
           type="button"
           onClick={useMyLocation}
           disabled={locating}
           data-testid="usar-ubicacion"
-          className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-line bg-surface px-4 text-sm font-extrabold text-ink hover:border-primary disabled:opacity-60"
+          aria-label="Usar mi ubicación"
+          className={`inline-flex items-center justify-center gap-1.5 px-3 text-sm font-extrabold text-ink hover:ring-primary disabled:opacity-60 ${box}`}
         >
-          {locating ? 'Buscando…' : 'Usar mi ubicación'}
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="3.5" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" /><circle cx="12" cy="12" r="7" />
+          </svg>
+          <span className="truncate">{locating ? 'Buscando…' : 'Mi ubicación'}</span>
         </button>
       )}
     </div>

@@ -33,13 +33,13 @@ export function CoverGreeting() {
   const mem = usePlayerMemory();
   if (!mem?.nombre && !mem?.localidad) return null;
   return (
-    <div className="mb-1 flex items-center justify-between gap-3" data-testid="hola">
+    <div className="-mt-1 flex h-8 items-center justify-between gap-3" data-testid="hola">
       <p className="text-sm">{mem.nombre ? `Hola, ${mem.nombre.split(/\s+/)[0]}` : ''}</p>
       <button
         type="button"
         onClick={() => forgetPlayer()}
         data-testid="no-soy-yo"
-        className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-extrabold underline underline-offset-4 hover:opacity-80"
+        className="-my-1.5 -mr-2 inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-extrabold underline underline-offset-4 hover:opacity-80"
       >
         No soy yo
       </button>

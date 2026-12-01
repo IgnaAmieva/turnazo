@@ -186,3 +186,25 @@ export function moveMessage(o: {
   }
   return `${hola} Como son de ${cat(o.category)}, esta vez no pueden jugar el torneo ${o.from}. Les avisamos cuando haya uno de su categoría.`;
 }
+
+// ---------------------------------------------------------------------------
+// Franja de torneos en la tarjeta de cancha del inicio
+// ---------------------------------------------------------------------------
+
+export type ActiveState = "abierta" | "en-juego";
+
+/**
+ * ¿El torneo está "activo" para publicitarlo? En juego desde el primer día
+ * hasta el último; antes, solo si la inscripción está abierta (sin cerrar y
+ * con lugar). Si no, null (no se muestra).
+ */
+export function activeState(t: { start_date: string; end_date: string; capacity: number; closed: boolean }, taken: number, today: string): ActiveState | null {
+  if (t.end_date < today) return null;
+  if (t.start_date <= today) return "en-juego";
+  return !t.closed && taken < t.capacity ? "abierta" : null;
+}
+
+export const ACTIVE_LABEL: Record<ActiveState, string> = {
+  abierta: "Inscripción abierta",
+  "en-juego": "En juego · ver resultados",
+};

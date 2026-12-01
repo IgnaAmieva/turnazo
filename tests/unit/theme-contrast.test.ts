@@ -41,6 +41,8 @@ const PAIRS: [string, string][] = [
   ["on-accent", "accent"],
   ["danger", "surface"], ["danger", "danger-soft"], ["danger", "bg"],
   ["warning", "surface"], ["warning", "warning-soft"], ["warning", "bg"],
+  ["court-ink", "court-bg"], // tarjeta de cancha del inicio (polvo de ladrillo)
+  ["court-strip-ink", "court-ink"], // franja de torneos dentro de la tarjeta
 ];
 
 describe.each([["claro", light], ["oscuro", dark]] as const)("modo %s", (_name, palette) => {

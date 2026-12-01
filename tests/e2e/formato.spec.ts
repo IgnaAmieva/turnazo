@@ -66,6 +66,7 @@ test.describe("público", () => {
     await expect(card).toBeVisible();
     await expect(tipo).toHaveValue("futbol_5");
     // Cambiar la hora conserva el tipo de cancha (cancha de 60 min desde las 08:00 → 20:00 existe)
+    await page.getByTestId("hora-otra").click();   // "Otra" abre el horario exacto
     await page.getByTestId("hora").selectOption("20:00");
     await expect(page).toHaveURL(/formato=futbol_5/);
     await expect(page).toHaveURL(/hora=20%3A00/);

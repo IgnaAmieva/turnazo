@@ -6,7 +6,10 @@ import { getVenuesForList, listDaySlots, earliestFreeSlot, slotHref, type FreeSl
 import { dayWord, parseListDate } from "@/lib/list-day";
 import { parseWhen, whenParams } from "@/lib/franjas";
 import { formatTimeMendoza, todayInMendoza } from "@/lib/slots";
-import { getNextOpenTournament } from "@/lib/supabase/torneos-queries";
+import { getActiveTournaments, getNextOpenTournament } from "@/lib/supabase/torneos-queries";
+import { TournamentStrip } from "@/components/tournament-strip";
+import { Splash } from "@/components/splash";
+import { tournamentDates } from "@/lib/torneos";
 import { TournamentNotice } from "@/components/torneos-public";
 import { CoverGreeting, RememberSearch } from "@/components/player-memory-ui";
 import { CourtLines, SportIcon } from "@/components/sport-art";
@@ -75,8 +78,12 @@ export default async function HomePage({ searchParams }: Props) {
     ? await Promise.all([listDaySlots(venues, today, chosen, now), earliestFreeSlot(venues, now)])
     : [{ date: today, rolled: false, slots: [] as FreeSlot[] }, null];
 
-  // Aviso al entrar: el torneo abierto más cercano (033; sin la 033, ninguno)
-  const nextTournament = await getNextOpenTournament(today);
+  // Aviso al entrar: el torneo abierto más cercano (033; sin la 033, ninguno).
+  // Franja de la tarjeta: torneos activos de esa localidad y deporte (nunca del complejo de prueba).
+  const [nextTournament, active] = await Promise.all([
+    getNextOpenTournament(today),
+    sport ? getActiveTournaments(locality.id, sport.slug, today) : Promise.resolve([]),
+  ]);
 
   const explicit = params.localidad !== undefined || params.deporte !== undefined;
   const keep: Record<string, string> = {
@@ -87,6 +94,7 @@ export default async function HomePage({ searchParams }: Props) {
 
   return (
     <div className="max-w-lg mx-auto">
+      <Splash />
       {explicit && sport && (
         <RememberSearch localidad={{ slug: locality.slug, nombre: locality.name }} deporte={{ slug: sport.slug, nombre: sport.name }} />
       )}
@@ -98,25 +106,25 @@ export default async function HomePage({ searchParams }: Props) {
       {/* Buscador, arriba de todo: por complejo, localidad o deporte */}
       <VenueSearch entries={searchIndex} />
 
-      {/* Portada: saludo, "¿Jugamos hoy?" y el próximo turno libre */}
-      <section className="cover relative overflow-hidden rounded-3xl p-5 shadow-sm" data-testid="portada">
-        <CourtLines slug={sport?.slug ?? "futbol"} className="opacity-[0.14]" />
+      {/* Tarjeta de cancha (polvo de ladrillo, --court-bg): saludo, "¿Jugamos hoy?", el próximo turno libre y los torneos */}
+      <section className="court-card relative overflow-hidden rounded-3xl p-4 shadow-sm" data-testid="portada">
+        <CourtLines slug={sport?.slug ?? "futbol"} />
         <div className="relative">
           <CoverGreeting />
-          <h1 className="text-[2rem] font-extrabold leading-tight">¿Jugamos {dayWord(day.date, today)}?</h1>
+          <h1 className="text-[1.75rem] font-extrabold leading-tight">¿Jugamos {dayWord(day.date, today)}?</h1>
 
           {sport && earliest ? (
             <Link
               href={slotHref(locality.slug, sport.slug, earliest)}
               data-testid="lo-antes-posible"
-              className="mt-4 flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-3 text-on-accent
+              className="mt-3 flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-accent px-3 py-2 text-on-accent
                 shadow-sm hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
             >
               {/* Logo redondo del club (o sus iniciales, lima sobre verde encima del lima) */}
               <ClubLogo name={earliest.venueName} logoPath={venues.find((v) => v.id === earliest.venueId)?.logo_path} size={40} round inverse />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm">Lo antes posible</span>
-                <span className="block text-lg font-extrabold leading-tight">
+                <span className="block truncate text-lg font-extrabold leading-tight">
                   {earliest.date === today ? "" : "Mañana "}
                   {formatTimeMendoza(earliest.start)} · {earliest.venueName}
                 </span>
@@ -133,26 +141,30 @@ export default async function HomePage({ searchParams }: Props) {
             </p>
           )}
 
-          <p className="mt-4 text-sm">
-            <span>{locality.name}{sport ? ` · ${sport.name}` : ""} · </span>
-            <a href="#elegir" className="inline-flex min-h-11 items-center font-extrabold underline underline-offset-4">
-              cambiar
-            </a>
-          </p>
+          {active.length > 0 && (
+            <TournamentStrip items={active.map((t) => ({
+              id: t.id, title: t.name, venue: t.venue_name, dates: tournamentDates(t.start_date, t.end_date),
+              status: t.state === "abierta" ? "Inscripción abierta" : "En juego · ver resultados",
+            }))} />
+          )}
+
+          {/* (Sin la línea "Localidad · Deporte · cambiar": el deporte y la localidad se eligen justo abajo) */}
         </div>
       </section>
 
       {/* ¿Qué querés jugar? */}
-      <h2 id="elegir" className="mt-7 mb-3 scroll-mt-20 text-lg text-ink">¿Qué querés jugar?</h2>
+      <h2 id="elegir" className="mt-3 mb-2 scroll-mt-20 text-lg text-ink">¿Qué querés jugar?</h2>
       <ul className="grid grid-cols-3 gap-2">
         {sports.map((s) => {
           const selected = s.id === sport?.id;
           const has = s.venueCount > 0;
           const body = (
             <>
-              <SportIcon slug={s.slug} className="mx-auto h-8 w-8" />
-              <span className="mt-1.5 block text-base font-extrabold">{s.name}</span>
-              <span className={`block text-xs ${selected ? "" : "text-ink-muted"}`}>{has ? plural(s.venueCount) : "Pronto"}</span>
+              <SportIcon slug={s.slug} className="h-6 w-6 shrink-0" />
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-base font-extrabold">{s.name}</span>
+                <span className={`block truncate text-[11px] ${selected ? "" : "text-ink-muted"}`}>{has ? plural(s.venueCount) : "Pronto"}</span>
+              </span>
             </>
           );
           return (
@@ -163,14 +175,14 @@ export default async function HomePage({ searchParams }: Props) {
                   scroll={false}
                   aria-current={selected ? "true" : undefined}
                   data-testid="deporte"
-                  className={`block min-h-11 rounded-2xl border p-3 text-center shadow-sm transition-colors
+                  className={`flex h-16 items-center gap-1.5 rounded-2xl border px-2 shadow-sm transition-colors
                     ${selected ? "border-primary bg-primary text-on-primary" : "border-line bg-surface text-ink hover:border-primary"}`}
                 >
                   {body}
                 </Link>
               ) : (
                 <div aria-disabled="true" data-testid="deporte-pronto"
-                  className="block rounded-2xl border border-dashed border-line bg-surface-2 p-3 text-center text-ink-muted select-none">
+                  className="flex h-16 items-center gap-1.5 rounded-2xl border border-dashed border-line bg-surface-2 px-2 text-ink-muted select-none">
                   {body}
                 </div>
               )}
@@ -180,7 +192,7 @@ export default async function HomePage({ searchParams }: Props) {
       </ul>
 
       {/* ¿Dónde? */}
-      <h2 className="mt-7 mb-3 text-lg text-ink">¿Dónde?</h2>
+      <h2 className="mt-3 mb-2 text-lg text-ink">¿Dónde?</h2>
       <WhereBar
         localities={localities.map(({ slug, name, lat, lng, venueCount }) => ({ slug, name, lat, lng, venueCount }))}
         current={locality.slug}
