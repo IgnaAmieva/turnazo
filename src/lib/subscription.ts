@@ -90,7 +90,7 @@ export function preapprovalStartDate(paidUntil: string, now: Date = new Date()):
   return ms - now.getTime() > 60 * 60 * 1000 ? new Date(ms).toISOString() : null;
 }
 
-/** $50.000 */
+/** $40.000 */
 export function formatArs(n: number): string {
   return `$${Math.round(n).toLocaleString('es-AR')}`;
 }
@@ -111,6 +111,6 @@ export function paymentColumn(row: {
   else if (status === 'expired' || row.billing_hidden) parts.push('oculto');
   else parts.push(`hasta el ${shortDate(row.paid_until)}`);
   if (row.mp_subscribed) parts.push('débito en MP');
-  if (Number(row.price_ars) !== 50000) parts.push(formatArs(Number(row.price_ars)));
+  if (Number(row.price_ars) !== 40000) parts.push(formatArs(Number(row.price_ars)));
   return { status, label: st.label, className: st.className, detail: parts.join(' · ') };
 }

@@ -103,7 +103,7 @@ describe.skipIf(!applied)("suscripción (030) con el complejo de prueba", () => 
 
   it("cobro aprobado: +1 mes desde paid_until, activa; repetido no suma", async () => {
     const before = await sub();
-    const args = { p_venue_id: VENUE, p_mp_payment_id: `${TAG}-ok`, p_status: "approved", p_amount: 50000 };
+    const args = { p_venue_id: VENUE, p_mp_payment_id: `${TAG}-ok`, p_status: "approved", p_amount: 40000 };
     const r1 = await admin.rpc("subscription_record_mp_payment", args);
     expect(r1.error).toBeNull();
     const after = await sub();
@@ -117,7 +117,7 @@ describe.skipIf(!applied)("suscripción (030) con el complejo de prueba", () => 
   });
 
   it("cobro rechazado: queda en el historial y avisa al dueño", async () => {
-    await admin.rpc("subscription_record_mp_payment", { p_venue_id: VENUE, p_mp_payment_id: `${TAG}-rej`, p_status: "rejected", p_amount: 50000 });
+    await admin.rpc("subscription_record_mp_payment", { p_venue_id: VENUE, p_mp_payment_id: `${TAG}-rej`, p_status: "rejected", p_amount: 40000 });
     const { data: pays } = await owner.from("subscription_payments").select("status").eq("mp_payment_id", `${TAG}-rej`);
     expect(pays?.[0]?.status).toBe("rejected");
     const { data: out } = await admin.from("notification_outbox").select("type").eq("venue_id", VENUE).eq("type", "subscription_payment_failed").gte("created_at", startedAt);
@@ -140,7 +140,7 @@ describe.skipIf(!applied)("suscripción (030) con el complejo de prueba", () => 
     });
     expect(ins.error?.message).toContain("venue_unavailable");
 
-    await admin.rpc("subscription_record_mp_payment", { p_venue_id: VENUE, p_mp_payment_id: `${TAG}-back`, p_status: "approved", p_amount: 50000 });
+    await admin.rpc("subscription_record_mp_payment", { p_venue_id: VENUE, p_mp_payment_id: `${TAG}-back`, p_status: "approved", p_amount: 40000 });
     const s = await sub();
     expect(s.status).toBe("active");
     expect(new Date(String(s.paid_until)).getTime()).toBeGreaterThan(Date.now() + 25 * DAY);
@@ -172,7 +172,7 @@ describe.skipIf(!applied)("suscripción (030) con el complejo de prueba", () => 
     expect(calls[0][0]).toBe("https://api.mercadopago.com/preapproval");
     const body = JSON.parse(calls[0][1].body as string);
     expect(body.external_reference).toBe(VENUE);
-    expect(body.auto_recurring.transaction_amount).toBe(50000);
+    expect(body.auto_recurring.transaction_amount).toBe(40000);
     expect(new Date(body.auto_recurring.start_date).getTime()).toBeGreaterThan(Date.now() + 19 * DAY);
   });
 
@@ -193,13 +193,13 @@ describe.skipIf(!applied)("suscripción (030) con el complejo de prueba", () => 
   });
 
   it("acción Arrepentimiento: cancela en MP, da de baja, devuelve lo cobrado y recorta lo cubierto", async () => {
-    await admin.rpc("subscription_record_mp_payment", { p_venue_id: VENUE, p_mp_payment_id: `${TAG}-wd`, p_status: "approved", p_amount: 50000 });
+    await admin.rpc("subscription_record_mp_payment", { p_venue_id: VENUE, p_mp_payment_id: `${TAG}-wd`, p_status: "approved", p_amount: 40000 });
     vi.stubEnv("MP_PLATFORM_ACCESS_TOKEN", "APP_USR-test");
     const calls = mockMp(() => new Response("{}", { status: 200 }));
     const r = await withdrawSubscriptionAction(VENUE, {}, new FormData());
     vi.unstubAllGlobals();
     expect(r.ok).toBe(true);
-    expect(r.message).toMatch(/Te devolvemos \$50\.000/);
+    expect(r.message).toMatch(/Te devolvemos \$40\.000/);
     expect(calls.some(([u, i]) => u.endsWith(`/preapproval/${TAG}-pre`) && i.method === "PUT")).toBe(true);
     expect(calls.some(([u]) => u.endsWith(`/v1/payments/${TAG}-wd/refunds`))).toBe(true);
     const s = await sub();

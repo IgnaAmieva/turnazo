@@ -97,7 +97,7 @@
 - `courts.notes` (200 caracteres como máximo, CHECK);
 - grants por columna (lectura anon/authenticated; escritura del dueño en format y notes). Nadie salvo el servidor escribe localities.
 
-**Aplicadas después (ver secciones de abajo):** 028 a 034 aplicadas. **Próxima migración:** `035_*.sql`
+**Aplicadas después (ver secciones de abajo):** 028 a 035 aplicadas. **Próxima migración:** `036_*.sql`
 
 ### Propuesta: localidades nuevas (falta decidir; NO implementado)
 Cuando un dueño registra un complejo fuera de las localidades cargadas:
@@ -368,7 +368,7 @@ Definida en SPEC §7 y §14. Ver plan detallado en `docs/FASE6-PLAN.md`.
 - [ ] Nombre y dominio definitivos
 - [ ] Separar la base de pruebas de la de producción
 - [ ] Vercel Pro
-- [ ] Cobro de la suscripción mensual a los dueños ($50.000, 2 meses gratis)
+- [ ] Cobro de la suscripción mensual a los dueños ($40.000, 2 meses gratis; al 3ro se cobra)
 - [ ] Panel de superadmin para aprobar complejos
 - [ ] Términos y condiciones y política de privacidad
 - [ ] Seguridad: límite de reservas por IP, Sentry, protección de contraseñas filtradas
@@ -623,6 +623,13 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - El resto igual. Si el INSERT falla, la transacción se revierte y el hold sigue a su nombre (no pierde el turno).
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
+
+## Precio de la suscripción: $40.000 por mes (rama `precio-40000`, 2026-12-01)
+
+- 2 meses gratis y al 3ro se cobra $40.000 por mes por complejo (antes $50.000).
+- `035_precio_40000.sql` (aplicada por el revisor): default de `venue_subscriptions.price_ars` = 40000 y los que estaban en 50000 sin débito en MP pasan a 40000 (quedaron los 2 complejos en 40000).
+- Textos: términos para dueños ("Suscripción"), con `LEGAL.actualizado` y `LEGAL.version` = 2026-12-01. "Tu suscripción" y el admin muestran `price_ars` de la base (no tenían el número fijo). En /admin, la columna "Pago" muestra el precio solo cuando no es el estándar (ahora 40000). El registro no menciona el precio.
+- Tests: legales (texto y fecha), suscripción (unit, integración y e2e) con 40000.
 
 ## Arreglo: "document is not defined" en la página del complejo (rama `fix-document-ssr`, 2026-12-01) — MERGEADA
 
