@@ -51,12 +51,14 @@ test("D1: en oscuro el contenido público también cambia (no solo el encabezado
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   const colors = await page.evaluate(() => {
-    const h1 = document.querySelector("main h1")!;
+    const h2 = document.querySelector("main h2#elegir")!;
     const main = document.querySelector("main")!.parentElement!;
-    return { h1: getComputedStyle(h1).color, bg: getComputedStyle(main).backgroundColor };
+    const cover = document.querySelector('[data-testid="portada"]')!;
+    return { h2: getComputedStyle(h2).color, bg: getComputedStyle(main).backgroundColor, cover: getComputedStyle(cover).backgroundColor };
   });
-  expect(colors.h1).toBe("rgb(246, 243, 234)"); // #F6F3EA
-  expect(colors.bg).toBe("rgb(11, 61, 46)");    // #0B3D2E
+  expect(colors.h2).toBe("rgb(246, 243, 234)");    // #F6F3EA
+  expect(colors.bg).toBe("rgb(11, 61, 46)");       // #0B3D2E
+  expect(colors.cover).toBe("rgb(246, 243, 234)"); // portada sin foto: cancha crema (club-link)
 });
 
 test("el botón mide al menos 44 px", async ({ page }) => {

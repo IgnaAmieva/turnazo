@@ -144,17 +144,21 @@
 }
 
 /*
- * Portadas verdes (inicio, complejo): en claro, el verde de primary con texto
- * crema; en oscuro primary es lima, así que la portada usa surface (verde) y
- * el texto ink (crema). Mismas variables, sin colores nuevos.
+ * Portadas sin foto (inicio, complejo, link del club): en claro, el verde de
+ * primary con texto crema. En oscuro, una cancha BLANCA: crema #F6F3EA con
+ * texto verde oscuro y líneas verdes (no un bloque verde sobre fondo verde).
  */
 .cover {
   background-color: var(--primary);
   color: var(--on-primary);
 }
 [data-theme="dark"] .cover {
-  background-color: var(--surface);
-  color: var(--ink);
+  background-color: #F6F3EA;
+  color: #0B3D2E;
+}
+[data-theme="dark"] .cover .court-lines {
+  color: #14523F;
+  opacity: 0.3;
 }
 /* Líneas de cancha (CourtLines) en oscuro: blanco crema al 13%, no verde. En claro, como estaban. */
 [data-theme="dark"] .court-lines {
@@ -169,7 +173,17 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .cover {
-    background-color: var(--surface);
-    color: var(--ink);
+    background-color: #F6F3EA;
+    color: #0B3D2E;
   }
+  :root:not([data-theme="light"]) .cover .court-lines {
+    color: #14523F;
+    opacity: 0.3;
+  }
+}
+
+/* Modo club (031): la página del club pone [data-club-mode] y se esconden el
+   encabezado y el pie de la app (el logo lleva al inicio, con otros complejos). */
+body:has([data-club-mode]) [data-site-chrome] {
+  display: none;
 }

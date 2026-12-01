@@ -13,8 +13,9 @@ const CANT_PREPARE = "No pudimos preparar esta foto. Probá con una más liviana
 
 /**
  * Foto de portada (029): ocupa la portada de la página del complejo, con un
- * degradado oscuro abajo para que el nombre se lea. Sin foto, la portada verde
- * con las líneas de la cancha. Hasta 10 MB: el servidor la achica a 1600 px y
+ * degradado oscuro abajo para que el nombre se lea; también va en la tarjeta de
+ * la lista. Sin foto, la portada con las líneas de la cancha (en oscuro, cancha
+ * crema con líneas verdes) y el aviso para que suba una. Hasta 10 MB: el servidor la achica a 1600 px y
  * menos de 500 KB sin cambiarle el formato.
  */
 export function VenueCoverSection({ name, coverPath, upload, remove }: {
@@ -56,7 +57,7 @@ export function VenueCoverSection({ name, coverPath, upload, remove }: {
         <img src={url} alt={`Foto de portada de ${name}`} className="mb-4 aspect-[2/1] w-full max-w-md rounded-xl object-cover" data-testid="portada-actual" />
       ) : (
         <p className="mb-4 rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-ink-muted" data-testid="portada-vacia">
-          Sin foto: se ve la portada verde con las líneas de la cancha.
+          Subí una foto de tu complejo: los jugadores eligen más los que tienen foto.
         </p>
       )}
 

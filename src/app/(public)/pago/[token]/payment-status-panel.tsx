@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { cancelHoldAction, reconcilePaymentAction } from '@/app/actions/payment';
 import type { PaymentStatus } from '@/lib/payment-status';
+import { withClub } from '@/lib/club-link';
 
 /**
  * Cada tick consulta la orden en Mercado Pago (misma lógica que el webhook) y
@@ -15,9 +16,12 @@ const RECONCILE_MS = 15_000;
 type Props = {
   token: string;
   initial: PaymentStatus;
+  /** Modo club (031, ya verificado): los links quedan dentro del complejo */
+  club?: string | null;
 };
 
-export default function PaymentStatusPanel({ token, initial }: Props) {
+export default function PaymentStatusPanel({ token, initial, club = null }: Props) {
+  const home = club ? `/${club}` : '/';
   const [status, setStatus] = useState<PaymentStatus>(initial);
   // La hora se toma solo en el navegador: si el servidor la calculara, el
   // texto de la cuenta regresiva no coincidiría al hidratar.
@@ -73,7 +77,7 @@ export default function PaymentStatusPanel({ token, initial }: Props) {
         <p className="text-ink text-xl font-extrabold mb-2">¡Pago confirmado!</p>
         <p className="text-ink-muted text-sm mb-5">Tu turno quedó reservado.</p>
         <Link
-          href={`/turnos/${token}`}
+          href={withClub(`/turnos/${token}`, club)}
           className="inline-block rounded-2xl bg-primary px-6 py-3 text-sm font-extrabold text-on-primary
             shadow-sm hover:opacity-90"
         >
@@ -84,7 +88,7 @@ export default function PaymentStatusPanel({ token, initial }: Props) {
   }
 
   if (status.state === 'pendiente') {
-    const cancelWithToken = cancelHoldAction.bind(null, token);
+    const cancelWithToken = cancelHoldAction.bind(null, token, club);
     return (
       <div className="rounded-2xl border border-warning/40 bg-warning-soft p-6 text-center">
         <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-warning/30 border-t-warning" />
@@ -126,7 +130,7 @@ export default function PaymentStatusPanel({ token, initial }: Props) {
           El turno se liberó. Si llegaste a pagar, Mercado Pago te devuelve el dinero
           automáticamente. Podés volver a elegir un horario.
         </p>
-        <Link href="/" className="mt-5 inline-flex min-h-11 items-center text-sm text-brand underline underline-offset-2">
+        <Link href={home} className="mt-5 inline-flex min-h-11 items-center text-sm text-brand underline underline-offset-2">
           Buscar otro turno
         </Link>
       </div>
@@ -137,7 +141,7 @@ export default function PaymentStatusPanel({ token, initial }: Props) {
     return (
       <div className="rounded-2xl border border-line bg-surface-2 p-6 text-center">
         <p className="text-ink text-xl font-bold mb-2">Este turno fue cancelado</p>
-        <Link href="/" className="mt-3 inline-flex min-h-11 items-center text-sm text-brand underline underline-offset-2">
+        <Link href={home} className="mt-3 inline-flex min-h-11 items-center text-sm text-brand underline underline-offset-2">
           Buscar otro turno
         </Link>
       </div>
@@ -147,7 +151,7 @@ export default function PaymentStatusPanel({ token, initial }: Props) {
   return (
     <div className="rounded-2xl border border-line bg-surface-2 p-6 text-center">
       <p className="text-ink-muted text-lg mb-3">Pago no encontrado.</p>
-      <Link href="/" className="inline-flex min-h-11 items-center text-sm text-brand underline underline-offset-2">
+      <Link href={home} className="inline-flex min-h-11 items-center text-sm text-brand underline underline-offset-2">
         Volver al inicio
       </Link>
     </div>

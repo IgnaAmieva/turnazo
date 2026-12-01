@@ -1,6 +1,6 @@
 # Estado del proyecto — Turnazo
 
-Última actualización: 2026-11-30 (`suscripcion` y `legales` MERGEADAS a `main` y en producción; migraciones aplicadas hasta la 030; próxima 031)
+Última actualización: 2026-11-30 (`suscripcion` y `legales` en producción; rama `club-link` SIN MERGEAR, con la 031 escrita y sin aplicar; migraciones aplicadas hasta la 030)
 
 ---
 
@@ -623,6 +623,61 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - El resto igual. Si el INSERT falla, la transacción se revierte y el hold sigue a su nombre (no pierde el turno).
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
+
+## Link del club, buscador y portada (rama `club-link`, 2026-11-30) — SIN MERGEAR
+
+Diseño de referencia: `diseno/club-buscador-portada.png`.
+
+**Migración 031 (`031_club_link.sql`) — ESCRITA, SIN APLICAR.** La aplica el revisor.
+- Agrega `venues.club_slug`:
+  - De 3 a 40 caracteres: minúsculas, números y guiones; sin "--".
+  - Índice único entre complejos.
+  - Grants por columna.
+- Trigger `club_slug_reserved`: rechaza las rutas de la app, las palabras reservadas y los slugs de localidades y deportes. La lista es la misma que `CLUB_RESERVED` en `src/lib/club-link.ts`; un test compara las dos y verifica que cubra todas las rutas de `src/app` y los archivos de `/public`.
+- Trigger inverso: una localidad o un deporte nuevos no pueden usar el link de un complejo.
+- No toca datos: ningún complejo arranca con link.
+
+**1. Link propio del complejo** (`depoturnos.com/<nombre>`)
+- **Panel:** sección "Link de tu complejo" en `/panel/complejos/[id]`.
+  - Arranca con una sugerencia sacada del nombre ("Padel Mates" → `padelmates`) y lo normaliza mientras el dueño escribe.
+  - Valida que no sea una ruta de la app, una localidad, un deporte ni el link de otro complejo, y muestra el mensaje en el campo.
+  - Botón "Copiar link". Escribe en `audit_log`.
+  - La sección aparece recién cuando existe la columna (031 aplicada).
+- **Ruta:** `/[locality]` ahora es "localidad o club". Si es una localidad, abre el inicio como antes. Si es el link de un complejo publicado (aprobado y no oculto por pago), abre el **modo club**. Si no, da 404.
+- **Modo club:** la página del complejo es la misma, ahora en `components/venue-view.tsx` y compartida.
+  - No tiene migas, flecha a la lista, recordar búsqueda, otros complejos ni sugerencias. El logo y el pie de la app se esconden con CSS (`body:has([data-club-mode])`), sin JavaScript y sin parpadeo.
+  - Arriba muestra "Reservá online" y el botón de tema. Abajo, chiquito, "Reservas con depoturnos" (sin link al inicio) más Términos y Privacidad.
+  - Si el complejo tiene más de un deporte, se elige adentro con `?deporte=`.
+- **El recorrido queda dentro del complejo:** la reserva lleva `club` en un campo oculto.
+  - Mi turno: `/turnos/<token>?club=`.
+  - Vuelta de Mercado Pago: `/pago/<token>?club=`.
+  - "Cancelar y elegir otro horario": vuelve a `/<club>` con el turno elegido.
+  - `/reservar` sin JavaScript: `&club=`.
+  - Cada página compara el `?club=` con el `club_slug` real del complejo de esa reserva (`resolveClubFor*`). Uno inventado o de otro complejo no cambia nada.
+- **Sin la 031:** todo sigue como antes. Las consultas toleran que falte la columna.
+
+**2. Buscador en el inicio**, arriba de todo.
+- Busca por nombre del complejo, localidad, deporte o formato ("futbol 5 tunuyan"), sin tildes ni mayúsculas, y resalta en el nombre lo que coincide.
+- Muestra primero los que coinciden por el nombre. Al tocar un resultado se entra directo al complejo.
+- Usa un índice chico (`getSearchIndex`: los complejos publicados, uno por deporte) y filtra en el navegador.
+- No muestra el "libre 18:30" del diseño: pediría los horarios de todos los complejos en cada carga del inicio.
+
+**3. Portada**
+- La foto de portada también aparece arriba de la tarjeta de cada complejo en la lista y en el inicio.
+- En oscuro, la portada sin foto es una cancha crema (`#F6F3EA`) con texto verde oscuro y líneas verdes (`#14523F` al 30%), en el inicio, el complejo y el modo club. Antes era un bloque verde. En claro queda igual.
+- Panel sin foto: "Subí una foto de tu complejo: los jugadores eligen más los que tienen foto."
+
+**Tests**
+- **Vitest:** 504 en total. Nuevos: `unit/club-link` (9) y `unit/venue-search` (6). Cubren la sugerencia, el formato, la lista reservada igual a la 031, que todas las rutas estén reservadas, `?club=` y el buscador.
+- **E2E:** 8 nuevos en `tests/e2e/club-link.spec.ts`, en la tanda 5.
+  - 4 corren ya: buscador, aviso del panel, foto en la tarjeta y 404.
+  - 4 se saltean hasta que se aplique la 031: panel del link, modo club, reservar → Mi turno → cancelar en el club, pago y `/reservar` en el club, y un `?club=` inventado.
+  - **Tests existentes que cambié:**
+  - `inicio.spec`: el test de las líneas en oscuro ahora espera la cancha crema con líneas verdes (cambio pedido).
+  - `theme.spec` (D1): miraba el h1 del inicio, que ahora está sobre la portada crema. Ahora mira el h2 "¿Qué querés jugar?" y además verifica que la portada sea crema.
+  - `recordar.spec`: falló a las 23:15 de Mendoza porque el inicio, sin turnos hoy, dice "¿Jugamos mañana?", que es lo correcto. No tenía hora fija; ahora usa `?_now=MORNING_NOW`. No viene de esta rama.
+- **12 tandas con `--workers=1`:** verdes. La 5 y la 10 las repetí enteras después de esas correcciones: 13 pasan con 4 salteados, y 11 pasan. Base después: 17 reservas, 0 de E2E.
+- **Pendiente:** cuando el revisor aplique la 031, correr `club-link.spec` (los 4 que se saltean) y la tanda 5.
 
 ## Legales (rama `legales`, 2026-11-30) — MERGEADA
 

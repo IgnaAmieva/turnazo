@@ -23,6 +23,8 @@ type Props = {
   otherTimesHref?: string;
   /** "Cerrar" cuando la reserva no se puede hacer (límite, teléfono bloqueado): en la hoja, la cierra. */
   onClose?: () => void;
+  /** Modo club (031): viaja con la reserva para que Mi turno y el pago sigan en el complejo */
+  club?: string | null;
 };
 
 const initialState: BookingActionState = {};
@@ -34,7 +36,7 @@ const BTN_PRIMARY = `w-full min-h-11 rounded-2xl bg-primary py-3.5 text-sm font-
 const BTN_SECONDARY = `w-full min-h-11 rounded-2xl border border-line bg-surface py-3 text-sm font-extrabold text-ink
   hover:bg-surface-2 disabled:opacity-60`;
 
-export default function BookingForm({ action, options, variant = 'page', onOtherTimes, otherTimesHref, onClose }: Props) {
+export default function BookingForm({ action, options, variant = 'page', onOtherTimes, otherTimesHref, onClose, club }: Props) {
   const [state, formAction, isPending] = useActionState(action, initialState);
   const [selected, setSelected] = useState<PaymentOption['value']>(options[0]?.value ?? 'venue');
   const formRef = useRef<HTMLFormElement>(null);
@@ -113,6 +115,7 @@ export default function BookingForm({ action, options, variant = 'page', onOther
 
   return (
     <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="space-y-5">
+      {club && <input type="hidden" name="club" value={club} />}
       {/* Datos recordados: una línea con "Cambiar" y "No soy yo" */}
       {remembered && !showFields && (
         <div className="rounded-2xl border border-line bg-surface-2 px-4 py-2" data-testid="datos-recordados">

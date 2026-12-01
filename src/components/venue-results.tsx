@@ -17,6 +17,7 @@ import { MiniMapLink } from '@/components/mini-map';
 import { ClubLogo } from '@/components/club-logo';
 import { VenueDistance } from '@/components/venue-distance';
 import { FilterSelect } from '@/components/filter-select';
+import { venueLogoUrl } from '@/lib/venue-logo';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -109,7 +110,13 @@ export function VenueResults({ venues, slots, when, today, date, rolled, localit
 
       <ul className="grid gap-3">
         {rows.map(({ v, free, next }) => (
-          <li key={v.id} data-testid="complejo" data-libres={free} className="relative rounded-3xl border border-line bg-surface p-4 shadow-sm">
+          <li key={v.id} data-testid="complejo" data-libres={free} className="relative overflow-hidden rounded-3xl border border-line bg-surface p-4 shadow-sm">
+            {/* Foto de portada del complejo (029), si subió una */}
+            {v.cover_path && (
+              // eslint-disable-next-line @next/next/no-img-element -- archivo del bucket público, ya achicado (1600 px)
+              <img src={venueLogoUrl(v.cover_path) ?? ''} alt="" loading="lazy" data-testid="tarjeta-foto"
+                className="-mx-4 -mt-4 mb-3 block aspect-[5/2] w-[calc(100%+2rem)] max-w-none object-cover" />
+            )}
             <div className="flex gap-3">
               {/* El mapa chiquito abre Google Maps; el resto de la tarjeta, el complejo */}
               <MiniMapLink id={v.id} name={v.name} lat={v.lat} lng={v.lng} />

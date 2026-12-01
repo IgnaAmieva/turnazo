@@ -5,6 +5,7 @@
  */
 import { test, expect, type Page } from "@playwright/test";
 import {
+  MORNING_NOW,
   VENUE_PATH, COURT_ID, nextWeekday, slotParams, contrastOf,
   deleteTestBookings, deleteTestOutboxRows, waitIdle } from "./helpers";
 
@@ -100,7 +101,8 @@ test("inicio: título '¿Jugamos hoy?' y saludo solo con el primer nombre", asyn
     nombre: "Juan Carlos Pérez", celular: "2622123456",
     localidad: { slug: "tunuyan", nombre: "Tunuyán" }, deporte: { slug: "padel", nombre: "Pádel" },
   })), KEY);
-  await page.goto("/");
+  // Hora fija de día: de noche, sin turnos hoy, el inicio dice "¿Jugamos mañana?" (bien)
+  await page.goto(`/?_now=${MORNING_NOW}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Jugamos hoy?");
   await expect(page.getByTestId("hola")).toContainText("Hola, Juan");
   await expect(page.getByTestId("hola")).not.toContainText("Carlos");
