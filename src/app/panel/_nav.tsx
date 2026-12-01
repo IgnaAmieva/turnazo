@@ -1,99 +1,158 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { logoutAction } from '@/app/actions/auth';
 import PushSubscribeButton from '@/components/panel/push-subscribe-button';
 import ThemeToggle from '@/components/theme-toggle';
 import { BrandLogo } from '@/components/brand-logo';
 import { APP_NAME } from '@/lib/constants';
-
-const NAV_ITEMS = [
-  { href: '/panel/agenda',    label: 'Agenda' },
-  { href: '/panel/complejos', label: 'Complejos' },
-];
+import { MORE_ITEMS, SECTIONS, currentVenueId, sectionOf, venueHref, type NavVenue } from '@/lib/panel-nav';
+import { NavIcon } from '@/components/panel/nav-icons';
 
 /**
- * Escritorio: barra lateral fija. Celular: barra arriba con "Menú", que abre
- * el mismo contenido como un panel desplegable (la agenda usa todo el ancho).
+ * Barra del panel: Agenda · Stock · Torneos · Caja · Más.
+ * Celular: abajo, siempre a la vista. Computadora: a la izquierda, con lo de
+ * "Más" también a la vista. Lo que es solo del dueño no aparece para el encargado.
  */
-export default function PanelNav({ email, isSuperadmin = false }: { email: string; isSuperadmin?: boolean }) {
+export default function PanelNav({
+  email, isSuperadmin = false, venues,
+}: { email: string; isSuperadmin?: boolean; venues: NavVenue[] }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  // El rol lo decide el servidor (is_superadmin); esto solo muestra el link
-  const items = isSuperadmin ? [...NAV_ITEMS, { href: '/admin', label: 'Superadmin' }] : NAV_ITEMS;
+  const venueId = currentVenueId(pathname, venues);
+  const venue = venues.find((v) => v.id === venueId) ?? null;
+  const section = sectionOf(pathname);
+  const isOwner = venue?.role === 'owner';
+  const more = MORE_ITEMS.filter((i) => isOwner || !i.ownerOnly);
 
   return (
     <>
-      {/* Celular */}
+      {/* Celular: arriba, el complejo; abajo, la barra */}
       <header className="md:hidden sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-line bg-surface px-4">
-        <Link href="/panel/agenda" aria-label={`${APP_NAME} panel, agenda`} className="flex min-h-11 items-center gap-1.5" onClick={() => setOpen(false)}>
-          <BrandLogo size={26} />
-          <span className="text-xs text-ink-muted max-[359px]:hidden">panel</span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="panel-menu"
-          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-line px-4 text-sm text-ink
-            focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <span aria-hidden="true" className="text-lg leading-none">{open ? '✕' : '☰'}</span>
-          {open ? 'Cerrar menú' : 'Menú'}
-        </button>
-      </header>
-      {open && (
-        <div aria-hidden="true" className="md:hidden fixed inset-0 top-14 z-30 bg-black/50" onClick={() => setOpen(false)} />
-      )}
-
-      <aside
-        id="panel-menu"
-        className={`${open ? 'flex' : 'hidden'} md:flex flex-col fixed md:sticky inset-x-0 top-14 md:top-0 z-40
-          w-full md:w-56 md:h-screen shrink-0 bg-surface border-b md:border-b-0 md:border-r border-line
-          max-h-[calc(100dvh-3.5rem)] md:max-h-none overflow-y-auto`}
-      >
-        <div className="hidden md:flex items-center gap-1.5 px-5 py-4 border-b border-line">
+        <Link href={venueHref(venueId, 'agenda')} aria-label={`${APP_NAME} panel, agenda`} className="flex min-h-11 items-center gap-1.5">
           <BrandLogo size={24} />
-          <span className="text-xs text-ink-muted">panel</span>
-        </div>
+        </Link>
+        {venue && <VenueSwitcher venues={venues} current={venue} pathname={pathname} compact />}
+      </header>
 
-        <nav className="flex-1 px-3 py-3 space-y-1">
-          {items.map(({ href, label }) => {
-            // La agenda de un complejo vive en /panel/complejos/[id]/agenda
-            const inAgenda = pathname.startsWith('/panel/agenda') || /\/agenda(\/|$)/.test(pathname);
-            const active = href === '/panel/agenda' ? inAgenda : pathname.startsWith(href) && !inAgenda;
+      <nav
+        aria-label="Secciones del panel"
+        data-testid="barra-panel"
+        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
+      >
+        <ul className="grid grid-cols-5">
+          {SECTIONS.map((s) => {
+            const active = section === s.key;
             return (
-              <Link
-                key={href}
-                href={href}
-                onClick={() => setOpen(false)}
-                aria-current={active ? 'page' : undefined}
-                className={`flex min-h-11 items-center rounded-xl px-3 text-sm transition-colors ${
-                  active
-                    ? 'bg-primary text-on-primary font-extrabold'
-                    : 'text-ink hover:bg-surface-2'
-                }`}
-              >
-                {label}
-              </Link>
+              <li key={s.key}>
+                <Link
+                  href={venueHref(venueId, s.key)}
+                  aria-current={active ? 'page' : undefined}
+                  data-testid={`barra-${s.key}`}
+                  className="flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-bold text-ink-muted aria-[current=page]:text-ink"
+                >
+                  <span className={`flex h-8 w-12 items-center justify-center rounded-full ${active ? 'bg-accent text-on-accent' : ''}`}>
+                    <NavIcon name={s.key} />
+                  </span>
+                  {s.label}
+                </Link>
+              </li>
             );
           })}
-        </nav>
+        </ul>
+      </nav>
 
-        <div className="px-4 py-4 border-t border-line space-y-3">
-          <p className="text-xs text-ink-muted truncate">{email}</p>
+      {/* Computadora: a la izquierda */}
+      <aside
+        data-testid="lateral-panel"
+        className="hidden md:flex sticky top-0 h-screen w-60 shrink-0 flex-col overflow-y-auto bg-primary text-on-primary"
+      >
+        <div className="flex items-center gap-1.5 px-5 py-4">
+          <BrandLogo size={24} />
+          <span className="text-xs opacity-75">panel</span>
+        </div>
+        {venue && (
+          <div className="px-3 pb-2">
+            <VenueSwitcher venues={venues} current={venue} pathname={pathname} />
+          </div>
+        )}
+
+        <ul className="space-y-1 px-3 py-2">
+          {SECTIONS.filter((s) => s.key !== 'mas').map((s) => (
+            <SideLink key={s.key} href={venueHref(venueId, s.key)} active={section === s.key} icon={s.key} label={s.label} />
+          ))}
+        </ul>
+        <hr className="mx-4 my-2 border-current/20" />
+        <ul className="space-y-1 px-3 py-2">
+          {more.map((i) => (
+            <SideLink key={i.key} href={venueHref(venueId, i.key)} active={section === i.key} icon={i.key} label={i.label} />
+          ))}
+          <SideLink href="/panel/complejos" active={pathname === '/panel/complejos' || pathname === '/panel/complejos/nuevo'} icon="complejos" label="Mis complejos" />
+          {isSuperadmin && <SideLink href="/admin" active={false} icon="admin" label="Superadmin" />}
+        </ul>
+
+        <div className="mt-auto space-y-3 border-t border-current/20 px-4 py-4 [&_button]:border-current/40 [&_button]:text-current">
+          <p className="truncate text-xs opacity-75">{email}</p>
           <ThemeToggle />
           <PushSubscribeButton />
           <form action={logoutAction}>
-            <button type="submit"
-              className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-ink-muted hover:bg-surface-2 hover:text-danger transition-colors">
+            <button type="submit" className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm hover:bg-white/10">
               Cerrar sesión
             </button>
           </form>
         </div>
       </aside>
     </>
+  );
+}
+
+function SideLink({ href, active, icon, label }: { href: string; active: boolean; icon: string; label: string }) {
+  return (
+    <li>
+      <Link
+        href={href}
+        aria-current={active ? 'page' : undefined}
+        className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold transition-colors
+          ${active ? 'bg-accent text-on-accent' : 'hover:bg-white/10'}`}
+      >
+        <NavIcon name={icon} />
+        {label}
+      </Link>
+    </li>
+  );
+}
+
+/** Con más de un complejo: cambiar de complejo sin salir de la sección. */
+function VenueSwitcher({ venues, current, pathname, compact = false }: {
+  venues: NavVenue[]; current: NavVenue; pathname: string; compact?: boolean;
+}) {
+  if (venues.length < 2) {
+    return compact
+      ? <span className="truncate text-sm font-extrabold text-ink" data-testid="complejo-actual">{current.name}</span>
+      : (
+        <div className="rounded-xl bg-white/10 px-3 py-2">
+          <span className="block text-[11px] opacity-75">Complejo</span>
+          <span className="block truncate text-sm font-extrabold" data-testid="complejo-actual">{current.name}</span>
+        </div>
+      );
+  }
+  return (
+    <details className={`relative ${compact ? '' : 'rounded-xl bg-white/10'}`}>
+      <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-1 px-3 ${compact ? 'text-ink' : ''}`}>
+        <span className="min-w-0">
+          {!compact && <span className="block text-[11px] opacity-75">Complejo</span>}
+          <span className="block truncate text-sm font-extrabold" data-testid="complejo-actual">{current.name} ▾</span>
+        </span>
+      </summary>
+      <ul className="absolute right-0 z-50 mt-1 min-w-full rounded-xl border border-line bg-surface p-1 text-ink shadow-lg">
+        {venues.map((v) => (
+          <li key={v.id}>
+            <Link href={pathname.replace(current.id, v.id)} className="flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm hover:bg-surface-2">
+              {v.name}{v.role === 'manager' ? ' · encargado' : ''}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

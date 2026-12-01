@@ -286,7 +286,7 @@ export default function AgendaDay(props: Props) {
       )}
 
       {/* Barra fija abajo */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] backdrop-blur md:left-56">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0 md:left-60 md:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
         <div className="mx-auto grid max-w-5xl grid-cols-2 gap-3">
           <button
             type="button"
@@ -539,12 +539,20 @@ function BookingSheet({ booking: b, courtName, venueId, date, today, whatsappTem
 
       {err && <p role="alert" className="mt-3 rounded-xl border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{err}</p>}
 
-      <div className={`mt-4 grid gap-2 ${toCollect > 0 && wa ? "grid-cols-2" : "grid-cols-1"}`}>
-        {toCollect > 0 && (
-          <button type="button" onClick={() => run(onMarkPaid, "Cobrado")} disabled={pending} className={`${BIG} bg-accent text-on-accent`}>
-            Cobrado {money(toCollect)}
+      {/* Cobrado: cómo pagó (para la caja). Efectivo es lo más común: va primero y grande */}
+      {toCollect > 0 && (
+        <div className="mt-4 grid grid-cols-[2fr_1fr] gap-2" data-testid="cobrar-turno">
+          <button type="button" onClick={() => run(onMarkPaid, "Cobrado", { method: "efectivo" })} disabled={pending}
+            data-testid="cobrado-efectivo" className={`${BIG} bg-accent text-on-accent`}>
+            Cobrado {money(toCollect)} <span className="text-xs font-bold">· efectivo</span>
           </button>
-        )}
+          <button type="button" onClick={() => run(onMarkPaid, "Cobrado", { method: "transferencia" })} disabled={pending}
+            data-testid="cobrado-transferencia" className={`${BIG} border border-line bg-surface text-ink`}>
+            Transferencia
+          </button>
+        </div>
+      )}
+      <div className="mt-2 grid grid-cols-1 gap-2">
         {wa && (
           <a href={wa} target="_blank" rel="noopener noreferrer" className={`${BIG} bg-surface-2 text-ink`}>
             <Icon name="whatsapp" /> WhatsApp

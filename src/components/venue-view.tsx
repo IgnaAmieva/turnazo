@@ -12,6 +12,7 @@ import { dayChip } from "@/lib/list-day";
 import CourtCalendar from "@/components/court-calendar";
 import AvailabilityWatcher from "@/components/availability-watcher";
 import { BookingSheetProvider, type SheetSlot } from "@/components/booking-sheet";
+import { getAppProducts } from "@/lib/supabase/stock-queries";
 import { RememberSearch } from "@/components/player-memory-ui";
 import { CourtLines } from "@/components/sport-art";
 import { MiniMapLink } from "@/components/mini-map";
@@ -69,10 +70,12 @@ export async function VenueView({ localitySlug: lSlug, sportSlug: sSlug, venueId
   // Nunca un día pasado: la fila de días arranca en "Hoy" y una fecha vieja abre hoy
   const date = fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && fecha > today ? fecha : today;
 
-  const [locality, sport, venue] = await Promise.all([
+  const [locality, sport, venue, appExtras] = await Promise.all([
     getLocalityBySlug(lSlug),
     getSportBySlug(sSlug),
     getVenueWithCourts(venueId, sSlug),
+    // "¿Sumás algo?" (032): sin la 032 vuelve vacío
+    getAppProducts(venueId),
   ]);
 
   if (!locality || !sport || !venue) notFound();
@@ -281,6 +284,7 @@ export async function VenueView({ localitySlug: lSlug, sportSlug: sSlug, venueId
         <BookingSheetProvider
           initialSlot={initialSlot}
           club={club?.slug ?? null}
+          extras={{ products: appExtras.products, payment: appExtras.extrasPayment }}
           venue={{
             id: venue.id, name: venue.name, address: venue.address,
             deposit_required: venue.deposit_required, deposit_type: venue.deposit_type,

@@ -227,7 +227,7 @@ test("blocked phones page lists blocked numbers", async ({ page }) => {
   await page.goto(`/panel/complejos/${VENUE_ID}/bloqueados`);
   await waitIdle(page);
 
-  await expect(page.getByText("Teléfonos bloqueados")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Teléfonos bloqueados")).toBeVisible();
   await expect(page.getByText(SETTINGS_PHONE)).toBeVisible();
 });
 

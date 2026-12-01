@@ -1,17 +1,15 @@
 import { notFound } from "next/navigation";
-import { getOwnerVenue, getMpConnectionStatus } from "@/lib/supabase/panel-queries";
+import { getOwnerVenue } from "@/lib/supabase/panel-queries";
+import { getPanelVenues } from "@/lib/supabase/panel-access";
 import {
-  updateVenueAction, updatePaymentSettingsAction, updateCancellationPolicyAction,
+  updateVenueAction,
   uploadVenueLogoAction, removeVenueLogoAction, uploadVenueCoverAction, removeVenueCoverAction,
 } from "@/app/actions/panel";
 import { VenueForm } from "@/components/panel/venue-form";
-import { MpConnectSection } from "@/components/panel/mp-connect-section";
-import { PaymentSettingsSection } from "@/components/panel/payment-settings-section";
-import { CancellationPolicySection } from "@/components/panel/cancellation-policy-section";
+import { OwnerOnly } from "@/components/panel/pending-032";
 import { VenueLogoSection } from "@/components/panel/venue-logo-section";
 import { VenueCoverSection } from "@/components/panel/venue-cover-section";
 import Link from "next/link";
-import { Suspense } from "react";
 import { headers } from "next/headers";
 import { ClubLinkSection } from "@/components/panel/club-link-section";
 import { updateClubSlugAction } from "@/app/actions/club-link";
@@ -24,10 +22,10 @@ export default async function EditarComplejoPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [venue, mpConnection] = await Promise.all([
-    getOwnerVenue(id),
-    getMpConnectionStatus(id),
-  ]);
+  // "Mi complejo" es del dueño; el encargado ve un aviso
+  const role = (await getPanelVenues()).find((v) => v.id === id)?.role;
+  if (role === "manager") return <OwnerOnly title="Mi complejo" />;
+  const venue = await getOwnerVenue(id);
 
   if (!venue) notFound();
 
@@ -38,40 +36,29 @@ export default async function EditarComplejoPage({
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-6">
-        <Link href="/panel/complejos" className="text-sm text-ink-muted hover:text-ink">
-          ← Complejos
-        </Link>
-        <span className="text-ink-muted">/</span>
-        <h1 className="text-xl font-semibold text-ink truncate">{venue.name}</h1>
-      </div>
+      <p className="truncate text-xs text-ink-muted">{venue.name}</p>
+      <h1 className="mb-4 text-2xl font-extrabold text-ink">Mi complejo</h1>
 
-      {/* Quick links */}
+      {/* Atajos: lo demás está en la barra (Agenda, Stock, Caja) y en "Más" */}
       <div className="flex flex-wrap gap-2 mb-6">
         <Link
           href={`/panel/complejos/${id}/canchas`}
-          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink-muted hover:border-primary hover:text-ink transition-colors"
+          className="flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm text-ink hover:border-primary transition-colors"
         >
-          Canchas
+          Canchas y precios
         </Link>
         <Link
-          href={`/panel/complejos/${id}/agenda`}
-          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink-muted hover:border-primary hover:text-ink transition-colors"
+          href={`/panel/complejos/${id}/cobros`}
+          data-testid="link-cobros"
+          className="flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm text-ink hover:border-primary transition-colors"
         >
-          Agenda
+          Cobros y suscripción
         </Link>
         <Link
-          href={`/panel/complejos/${id}/bloqueados`}
-          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink-muted hover:border-primary hover:text-ink transition-colors"
+          href={`/panel/complejos/${id}/historia`}
+          className="flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm text-ink hover:border-primary transition-colors"
         >
-          Teléfonos bloqueados
-        </Link>
-        <Link
-          href={`/panel/complejos/${id}/suscripcion`}
-          data-testid="link-suscripcion"
-          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink-muted hover:border-primary hover:text-ink transition-colors"
-        >
-          Suscripción
+          Historias para Instagram
         </Link>
       </div>
 
@@ -107,38 +94,6 @@ export default async function EditarComplejoPage({
           coverPath={venue.cover_path}
           upload={uploadVenueCoverAction.bind(null, id)}
           remove={removeVenueCoverAction.bind(null, id)}
-        />
-      </div>
-
-      {/* Mercado Pago connection */}
-      <Suspense fallback={null}>
-        <MpConnectSection venueId={id} mpConnection={mpConnection} />
-      </Suspense>
-
-      {/* Payment settings — remounts when MP gets connected/disconnected */}
-      <div className="mt-6">
-        <PaymentSettingsSection
-          key={mpConnection ? "mp-connected" : "mp-disconnected"}
-          action={updatePaymentSettingsAction.bind(null, id)}
-          mpConnected={!!mpConnection}
-          settings={{
-            deposit_required:   venue.deposit_required,
-            deposit_type:       venue.deposit_type,
-            deposit_value:      venue.deposit_value,
-            allow_full_payment: venue.allow_full_payment,
-            allow_pay_at_venue: venue.allow_pay_at_venue,
-          }}
-        />
-      </div>
-
-      {/* Cancellation policy */}
-      <div className="mt-6">
-        <CancellationPolicySection
-          action={updateCancellationPolicyAction.bind(null, id)}
-          settings={{
-            cancel_limit_hours: venue.cancel_limit_hours,
-            refund_policy:      venue.refund_policy,
-          }}
         />
       </div>
 

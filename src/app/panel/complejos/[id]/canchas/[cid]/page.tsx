@@ -111,7 +111,7 @@ export default async function EditarCanchaPage({
           {pricesSection}
           {hoursSection}
         </div>
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] backdrop-blur md:left-56">
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0 md:left-60 md:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
           <div className="mx-auto max-w-2xl">
             <Link href={`${base}?paso=listo`}
               className="flex min-h-12 items-center justify-center rounded-2xl bg-primary px-5 text-base font-extrabold text-on-primary shadow-sm hover:opacity-90">

@@ -176,7 +176,7 @@ test.describe("panel: política de cancelación", () => {
   test("guarda plazo y devolución, y persiste al recargar", async ({ page, request }) => {
     await writePolicy(request, { cancel_limit_hours: 2, refund_policy: "none" });
 
-    await page.goto(`/panel/complejos/${VENUE_ID}`);
+    await page.goto(`/panel/complejos/${VENUE_ID}/cobros`);
     await waitIdle(page);
 
     const section = page.locator("div", { has: page.getByRole("heading", { name: "Cancelaciones" }) }).last();
@@ -198,7 +198,7 @@ test.describe("panel: política de cancelación", () => {
   });
 
   test("rechaza un plazo fuera de rango", async ({ page }) => {
-    await page.goto(`/panel/complejos/${VENUE_ID}`);
+    await page.goto(`/panel/complejos/${VENUE_ID}/cobros`);
     await waitIdle(page);
     const section = page.locator("div", { has: page.getByRole("heading", { name: "Cancelaciones" }) }).last();
     const input = section.getByLabel("Plazo para cancelar (horas antes del turno)");

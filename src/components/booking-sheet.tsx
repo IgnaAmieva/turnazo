@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import BookingForm from '@/app/(public)/[locality]/[sport]/[venue]/reservar/booking-form';
+import type { ExtrasConfig } from '@/components/booking-extras';
 import { createBookingAction, type BookingActionState } from '@/app/actions/booking';
 import { startPaymentAction } from '@/app/actions/payment';
 import { buildPaymentOptions, type VenuePaymentConfig } from '@/lib/payment-options';
@@ -46,8 +47,10 @@ const sameSlot = (a: SheetSlot | null, b: SheetSlot) => a !== null && a.courtId 
  * V2c: tocar un turno lo ELIGE (queda en lima) y la barra fija de abajo
  * ("Hoy 19:00 · Cancha 1 · $10.000" + "Reservar") abre la hoja de M2.
  */
-export function BookingSheetProvider({ venue, initialSlot = null, club = null, children }: {
+export function BookingSheetProvider({ venue, initialSlot = null, club = null, extras = null, children }: {
   venue: SheetVenue;
+  /** "¿Sumás algo?" (032) */
+  extras?: ExtrasConfig | null;
   /** Modo club (031): se manda con la reserva (?club= en Mi turno y en el pago) */
   club?: string | null;
   /** Turno elegido desde el inicio o la lista (?cancha=&inicio=): la hoja arranca abierta. */
@@ -68,7 +71,7 @@ export function BookingSheetProvider({ venue, initialSlot = null, club = null, c
     <SheetContext.Provider value={{ selected, select: setSelected, open: (s) => { setSelected(s); setOpenSlot(s); } }}>
       {children}
       {selected && <ReserveBar slot={selected} onReserve={() => setOpenSlot(selected)} />}
-      {openSlot && <BookingSheet key={`${openSlot.courtId}-${openSlot.start}`} venue={venue} slot={openSlot} club={club}
+      {openSlot && <BookingSheet key={`${openSlot.courtId}-${openSlot.start}`} venue={venue} slot={openSlot} club={club} extras={extras}
         onClose={() => setOpenSlot(null)} onSlotGone={() => { setOpenSlot(null); setSelected(null); }} />}
     </SheetContext.Provider>
   );
@@ -145,8 +148,8 @@ function formatDay(date: string) {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-function BookingSheet({ venue, slot, club, onClose, onSlotGone }: {
-  venue: SheetVenue; slot: SheetSlot; club: string | null; onClose: () => void;
+function BookingSheet({ venue, slot, club, extras, onClose, onSlotGone }: {
+  venue: SheetVenue; slot: SheetSlot; club: string | null; extras: ExtrasConfig | null; onClose: () => void;
   /** El turno ya no se puede reservar: además de cerrar, se deja de tenerlo elegido. */
   onSlotGone: () => void;
 }) {
@@ -221,6 +224,8 @@ function BookingSheet({ venue, slot, club, onClose, onSlotGone }: {
               options={options}
               variant="sheet"
               club={club}
+              extras={extras}
+              turnoPrice={slot.price}
               onOtherTimes={() => { onSlotGone(); router.refresh(); }}
               onClose={onClose}
             />

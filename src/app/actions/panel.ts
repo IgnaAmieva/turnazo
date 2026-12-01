@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { has032, requireVenueRole } from "@/lib/supabase/panel-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refundPayment } from "@/lib/mp/refunds";
 import { triggerPushSend } from "@/lib/push";
@@ -1003,11 +1004,17 @@ export async function markPaidAction(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "No autenticado" };
 
-  // El RPC también encola el aviso 'payment_received'.
-  const rpc = await callPanelRpc(supabase, "panel_mark_paid", {
+  // Cómo pagó (032): efectivo o transferencia, para la caja
+  const method = formData.get("method") === "transferencia" ? "transferencia" : "efectivo";
+  // El RPC también encola el aviso 'payment_received'. Sin la 032 la función no tiene p_method.
+  let rpc = await callPanelRpc(supabase, "panel_mark_paid", {
     p_booking_id: bookingId,
     p_venue_id:   venueId,
+    p_method:     method,
   });
+  if (!rpc.ok && !(await has032())) {
+    rpc = await callPanelRpc(supabase, "panel_mark_paid", { p_booking_id: bookingId, p_venue_id: venueId });
+  }
   if (!rpc.ok) return rpc.state;
 
   const { error: auditErr } = await supabase.from("audit_log").insert({
@@ -1016,7 +1023,7 @@ export async function markPaidAction(
     entity:     "booking",
     entity_id:  bookingId,
     action:     "mark_paid",
-    new_data:   { price_total: Number(rpc.data.price_total ?? 0), online_paid: Number(rpc.data.online_paid ?? 0) },
+    new_data:   { price_total: Number(rpc.data.price_total ?? 0), online_paid: Number(rpc.data.online_paid ?? 0), method },
   });
   if (auditErr) return auditError(auditErr);
 
@@ -1085,16 +1092,10 @@ export async function blockPhonePanelAction(
   const date = formData.get("date") as string | null;
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "No autenticado" };
-
-  const { data: v } = await supabase
-    .from("venues")
-    .select("id")
-    .eq("id", venueId)
-    .eq("owner_id", user.id)
-    .single();
-  if (!v) return { error: "No autorizado" };
+  // Dueño o encargado de ESTE complejo (032); la base lo vuelve a verificar (RLS)
+  const access = await requireVenueRole(venueId);
+  if ("error" in access) return { error: access.error === "No autenticado." ? "No autenticado" : "No autorizado" };
+  const { user } = access;
 
   const normalizedPhone = phone.replace(/\D/g, "");
   if (normalizedPhone.length < 7 || normalizedPhone.length > 15) return { error: "Teléfono inválido" };
@@ -1263,16 +1264,10 @@ export async function unblockPhoneAction(
   if (!phone || !venueId) return { error: "Datos incompletos" };
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "No autenticado" };
-
-  const { data: v } = await supabase
-    .from("venues")
-    .select("id")
-    .eq("id", venueId)
-    .eq("owner_id", user.id)
-    .single();
-  if (!v) return { error: "No autorizado" };
+  // Dueño o encargado de ESTE complejo (032); la base lo vuelve a verificar (RLS)
+  const access = await requireVenueRole(venueId);
+  if ("error" in access) return { error: access.error === "No autenticado." ? "No autenticado" : "No autorizado" };
+  const { user } = access;
 
   const { error } = await supabase
     .from("blocked_phones")

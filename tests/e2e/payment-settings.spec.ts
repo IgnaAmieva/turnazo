@@ -123,7 +123,7 @@ async function disconnectFakeMp(request: APIRequestContext) {
 }
 
 async function openVenuePage(page: Page) {
-  await page.goto(`/panel/complejos/${VENUE_ID}`);
+  await page.goto(`/panel/complejos/${VENUE_ID}/cobros`);
   await waitIdle(page);
   await expect(page.getByRole("heading", { name: "Cobro de reservas" })).toBeVisible();
 }

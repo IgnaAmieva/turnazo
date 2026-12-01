@@ -9,6 +9,7 @@ import { bookingError, bookingErrorFromMessage } from '@/lib/booking-errors';
 import { formatArgentinePhone } from '@/lib/phone';
 import type { PaymentOption } from '@/lib/payment-options';
 import { TurnstileSlot, useTurnstile } from '@/components/turnstile';
+import { BookingExtras, type ExtrasConfig } from '@/components/booking-extras';
 
 export type { PaymentOption };
 
@@ -25,6 +26,10 @@ type Props = {
   onClose?: () => void;
   /** Modo club (031): viaja con la reserva para que Mi turno y el pago sigan en el complejo */
   club?: string | null;
+  /** "¿Sumás algo?" (032): productos para la app y cómo se pagan; sin productos, no se muestra */
+  extras?: ExtrasConfig | null;
+  /** Precio del turno, para "Turno $X + extras $Y" */
+  turnoPrice?: number | null;
 };
 
 const initialState: BookingActionState = {};
@@ -36,7 +41,7 @@ const BTN_PRIMARY = `w-full min-h-11 rounded-2xl bg-primary py-3.5 text-sm font-
 const BTN_SECONDARY = `w-full min-h-11 rounded-2xl border border-line bg-surface py-3 text-sm font-extrabold text-ink
   hover:bg-surface-2 disabled:opacity-60`;
 
-export default function BookingForm({ action, options, variant = 'page', onOtherTimes, otherTimesHref, onClose, club }: Props) {
+export default function BookingForm({ action, options, variant = 'page', onOtherTimes, otherTimesHref, onClose, club, extras, turnoPrice = null }: Props) {
   const [state, formAction, isPending] = useActionState(action, initialState);
   const [selected, setSelected] = useState<PaymentOption['value']>(options[0]?.value ?? 'venue');
   const formRef = useRef<HTMLFormElement>(null);
@@ -216,6 +221,11 @@ export default function BookingForm({ action, options, variant = 'page', onOther
             <p className="mt-1.5 text-sm text-danger">{state.fieldErrors.customer_email[0]}</p>
           )}
         </div>
+      )}
+
+      {/* Extras (032): lo que el jugador suma al turno */}
+      {extras && extras.products.length > 0 && (
+        <BookingExtras config={extras} turnoPrice={turnoPrice} paysOnline={paysOnline} disabled={isPending} />
       )}
 
       {/* Forma de pago */}

@@ -52,7 +52,7 @@ test("panel/complejos lists venues after login", async ({ page }) => {
   await page.goto("/panel/complejos");
   await waitIdle(page);
 
-  await expect(page.getByText("Complejo Padelero Tunuyán")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Complejo Padelero Tunuyán")).toBeVisible();
   await expect(page.getByText(/aprobado/i)).toBeVisible();
   expect(errors).toHaveLength(0);
 });

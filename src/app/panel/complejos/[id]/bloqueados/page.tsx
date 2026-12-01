@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { getBlockedPhones, getOwnerVenue } from "@/lib/supabase/panel-queries";
+import { getBlockedPhones } from "@/lib/supabase/panel-queries";
+import { getPanelVenues } from "@/lib/supabase/panel-access";
 import { UnblockButton } from "./unblock-button";
 import Link from "next/link";
 
@@ -9,8 +10,9 @@ export default async function BlockedPhonesPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  // Dueño o encargado (032)
   const [venue, phones] = await Promise.all([
-    getOwnerVenue(id),
+    getPanelVenues().then((vs) => vs.find((v) => v.id === id) ?? null),
     getBlockedPhones(id),
   ]);
 

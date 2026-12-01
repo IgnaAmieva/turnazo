@@ -3,32 +3,15 @@
  * Solo devuelven datos del complejo propio.
  */
 import { createClient } from "@/lib/supabase/server";
+import { getPanelVenues, getVenueRole } from "@/lib/supabase/panel-access";
 
 // ---------------------------------------------------------------------------
 // Complejos
 // ---------------------------------------------------------------------------
 
+/** Los complejos del usuario: los suyos y donde es encargado (032), con el rol. */
 export async function getOwnerVenues() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return [];
-
-  const { data, error } = await supabase
-    .from("venues")
-    .select("id, name, address, status, status_reason, localities(name)")
-    .eq("owner_id", user.id)
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-  return (data ?? []).map((v) => ({
-    id: v.id,
-    name: v.name,
-    address: v.address,
-    status: v.status,
-    // Motivo del superadmin al rechazar o suspender (028)
-    status_reason: v.status_reason,
-    locality_name: (v.localities as { name: string } | null)?.name ?? "",
-  }));
+  return getPanelVenues();
 }
 
 export async function getOwnerVenue(venueId: string) {
@@ -165,14 +148,16 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
 
   const rangeFilter = `[${dayStart.toISOString()},${dayEnd.toISOString()})`;
 
-  // Complejo, canchas y reservas a la vez (antes, tres pasos seguidos). Si el
-  // complejo no es del usuario se devuelve null y lo demás se descarta.
+  // Dueño o encargado de este complejo (032). Leer el complejo no alcanza:
+  // cualquiera lee los aprobados (venues_public_read).
+  if (!(await getVenueRole(venueId))) return null;
+
+  // Complejo, canchas y reservas a la vez (antes, tres pasos seguidos)
   const [{ data: venue }, { data: rawCourts }, { data: rawBookings }] = await Promise.all([
     supabase
       .from("venues")
       .select("id, name, whatsapp_template")
       .eq("id", venueId)
-      .eq("owner_id", user.id)
       .single(),
     supabase
       .from("courts")
@@ -244,14 +229,8 @@ export async function getBlockedPhones(venueId: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return [];
 
-  // Verify ownership before returning data
-  const { data: venue } = await supabase
-    .from("venues")
-    .select("id")
-    .eq("id", venueId)
-    .eq("owner_id", user.id)
-    .single();
-  if (!venue) return [];
+  // Dueño o encargado de este complejo (032)
+  if (!(await getVenueRole(venueId))) return [];
 
   const { data, error } = await supabase
     .from("blocked_phones")

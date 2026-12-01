@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { addExtrasToBooking, parseExtras } from '@/lib/extras-server';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getMpToken } from '@/lib/mp/token';
@@ -113,7 +114,14 @@ export async function startPaymentAction(
   const bookingId   = res.booking_id as string;
   const cancelToken = res.cancel_token as string;
   // El monto sale SIEMPRE de la base (amount_to_pay), nunca del formulario.
-  const amount      = Number(res.amount_to_pay);
+  let amount       = Number(res.amount_to_pay);
+
+  // Extras (032): si van con la seña, el monto a pagar los incluye (lo calcula la base)
+  const extras = parseExtras(formData.get('extras'));
+  if (bookingId && extras.length > 0) {
+    const added = await addExtrasToBooking(bookingId, extras);
+    if (added.ok && added.amountToPay !== undefined && Number.isFinite(added.amountToPay)) amount = added.amountToPay;
+  }
 
   if (!bookingId || !cancelToken || !Number.isFinite(amount) || amount <= 0) {
     // No se loguea la respuesta completa: trae cancel_token.

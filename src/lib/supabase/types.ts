@@ -103,6 +103,12 @@ export type Database = {
           cancel_token: string | null
           court_id: string
           created_at: string
+          created_by?: string | null
+          extras_in_deposit?: boolean
+          extras_total?: number
+          paid_at?: string | null
+          paid_by?: string | null
+          paid_method?: string | null
           customer_name: string | null
           customer_phone: string | null
           deposit_amount: number | null
@@ -639,6 +645,7 @@ export type Database = {
           billing_hidden: boolean
           cancel_limit_hours: number
           club_slug: string | null
+          extras_payment?: string
           cover_path: string | null
           created_at: string
           deposit_required: boolean
@@ -668,6 +675,7 @@ export type Database = {
           billing_hidden?: boolean
           cancel_limit_hours?: number
           club_slug?: string | null
+          extras_payment?: string
           cover_path?: string | null
           created_at?: string
           deposit_required?: boolean
@@ -697,6 +705,7 @@ export type Database = {
           billing_hidden?: boolean
           cancel_limit_hours?: number
           club_slug?: string | null
+          extras_payment?: string
           cover_path?: string | null
           created_at?: string
           deposit_required?: boolean
@@ -856,6 +865,222 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      venue_members: {
+        Row: {
+          venue_id: string
+          profile_id: string
+          role: string
+          added_by: string | null
+          created_at: string
+        }
+        Insert: {
+          venue_id?: string
+          profile_id?: string
+          role?: string
+          added_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          venue_id?: string
+          profile_id?: string
+          role?: string
+          added_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      venue_invites: {
+        Row: {
+          id: string
+          venue_id: string
+          email: string
+          role: string
+          invited_by: string | null
+          created_at: string
+          accepted_at: string | null
+          accepted_by: string | null
+          revoked_at: string | null
+        }
+        Insert: {
+          id?: string
+          venue_id?: string
+          email?: string
+          role?: string
+          invited_by?: string | null
+          created_at?: string
+          accepted_at?: string | null
+          accepted_by?: string | null
+          revoked_at?: string | null
+        }
+        Update: {
+          id?: string
+          venue_id?: string
+          email?: string
+          role?: string
+          invited_by?: string | null
+          created_at?: string
+          accepted_at?: string | null
+          accepted_by?: string | null
+          revoked_at?: string | null
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          id: string
+          venue_id: string
+          name: string
+          price: number
+          stock: number | null
+          low_at: number
+          photo_path: string | null
+          show_in_app: boolean
+          deleted_at: string | null
+          created_by: string | null
+          created_at: string
+          updated_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          venue_id?: string
+          name?: string
+          price?: number
+          stock?: number | null
+          low_at?: number
+          photo_path?: string | null
+          show_in_app?: boolean
+          deleted_at?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          venue_id?: string
+          name?: string
+          price?: number
+          stock?: number | null
+          low_at?: number
+          photo_path?: string | null
+          show_in_app?: boolean
+          deleted_at?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_by?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sales: {
+        Row: {
+          id: string
+          venue_id: string
+          source: string
+          method: string
+          booking_id: string | null
+          total: number
+          paid_at: string | null
+          paid_method: string | null
+          created_by: string | null
+          created_at: string
+          voided_at: string | null
+          voided_by: string | null
+        }
+        Insert: {
+          id?: string
+          venue_id?: string
+          source?: string
+          method?: string
+          booking_id?: string | null
+          total?: number
+          paid_at?: string | null
+          paid_method?: string | null
+          created_by?: string | null
+          created_at?: string
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          id?: string
+          venue_id?: string
+          source?: string
+          method?: string
+          booking_id?: string | null
+          total?: number
+          paid_at?: string | null
+          paid_method?: string | null
+          created_by?: string | null
+          created_at?: string
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [{ foreignKeyName: "sales_booking_id_fkey"; columns: ["booking_id"]; isOneToOne: false; referencedRelation: "bookings"; referencedColumns: ["id"] }]
+      }
+      sale_items: {
+        Row: {
+          id: string
+          sale_id: string
+          product_id: string | null
+          name: string
+          unit_price: number
+          qty: number
+        }
+        Insert: {
+          id?: string
+          sale_id?: string
+          product_id?: string | null
+          name?: string
+          unit_price?: number
+          qty?: number
+        }
+        Update: {
+          id?: string
+          sale_id?: string
+          product_id?: string | null
+          name?: string
+          unit_price?: number
+          qty?: number
+        }
+        Relationships: [{ foreignKeyName: "sale_items_sale_id_fkey"; columns: ["sale_id"]; isOneToOne: false; referencedRelation: "sales"; referencedColumns: ["id"] }]
+      }
+      stock_movements: {
+        Row: {
+          id: string
+          venue_id: string
+          product_id: string
+          delta: number
+          stock_after: number | null
+          reason: string
+          sale_id: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          venue_id?: string
+          product_id?: string
+          delta?: number
+          stock_after?: number | null
+          reason?: string
+          sale_id?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          venue_id?: string
+          product_id?: string
+          delta?: number
+          stock_after?: number | null
+          reason?: string
+          sale_id?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
       }
       webhook_events: {
         Row: {
@@ -1022,6 +1247,24 @@ export type Database = {
         }
         Returns: Json
       }
+      // 032: equipo, stock y caja
+      is_venue_member: { Args: { p_venue_id: string }; Returns: boolean }
+      is_venue_owner: { Args: { p_venue_id: string }; Returns: boolean }
+      accept_my_invites: { Args: never; Returns: number }
+      panel_team: { Args: { p_venue_id: string }; Returns: Json }
+      panel_member_names: { Args: { p_venue_id: string }; Returns: { profile_id: string; name: string }[] }
+      panel_invite_member: { Args: { p_venue_id: string; p_email: string }; Returns: Json }
+      panel_revoke_invite: { Args: { p_invite_id: string }; Returns: Json }
+      panel_remove_member: { Args: { p_venue_id: string; p_profile_id: string }; Returns: Json }
+      panel_save_product: {
+        Args: { p_venue_id: string; p_product_id: string | null; p_name: string; p_price: number; p_stock: number | null; p_show_in_app: boolean; p_photo_path?: string | null; p_keep_photo?: boolean }
+        Returns: Json
+      }
+      panel_delete_product: { Args: { p_venue_id: string; p_product_id: string }; Returns: Json }
+      panel_restore_product: { Args: { p_venue_id: string; p_product_id: string }; Returns: Json }
+      panel_sell: { Args: { p_venue_id: string; p_items: Json; p_method: string; p_booking_id?: string | null }; Returns: Json }
+      panel_undo_sale: { Args: { p_sale_id: string }; Returns: Json }
+      booking_add_extras: { Args: { p_booking_id: string; p_items: Json }; Returns: Json }
       expire_stale_holds: { Args: never; Returns: undefined }
       get_booking_by_token: { Args: { p_cancel_token: string }; Returns: Json }
       get_court_availability: {

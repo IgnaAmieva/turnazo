@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { addExtrasToBooking, parseExtras } from '@/lib/extras-server';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -100,6 +101,9 @@ export async function createBookingAction(
   }
 
   const cancelToken = res.cancel_token as string;
+  // Extras (032): "¿Sumás algo?". Si alguno se quedó sin stock, el turno sigue sin extras.
+  const extras = parseExtras(formData.get('extras'));
+  if (extras.length > 0 && typeof res.booking_id === 'string') await addExtrasToBooking(res.booking_id, extras);
   // El RPC ya insertó en notification_outbox; disparar envío inmediato (best-effort)
   void triggerPushSend();
   // Modo club (031): Mi turno sigue dentro del complejo (la página verifica que el link sea de este complejo)

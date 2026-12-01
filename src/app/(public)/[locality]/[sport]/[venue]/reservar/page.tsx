@@ -15,6 +15,7 @@ import { createBookingAction, type BookingActionState } from '@/app/actions/book
 import { startPaymentAction } from '@/app/actions/payment';
 import { resolveClubForVenue } from '@/lib/supabase/club-queries';
 import { ClubChrome } from '@/components/club-chrome';
+import { getAppProducts } from '@/lib/supabase/stock-queries';
 
 type Props = {
   params: Promise<{ locality: string; sport: string; venue: string }>;
@@ -45,10 +46,11 @@ export default async function ReservarPage({ params, searchParams }: Props) {
   if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) notFound();
 
   // Cargar datos en paralelo
-  const [locality, sport, venue] = await Promise.all([
+  const [locality, sport, venue, appExtras] = await Promise.all([
     getLocalityBySlug(lSlug),
     getSportBySlug(sSlug),
     getVenueWithCourts(venueId, sSlug),
+    getAppProducts(venueId),
   ]);
 
   if (!locality || !sport || !venue) notFound();
@@ -164,6 +166,8 @@ export default async function ReservarPage({ params, searchParams }: Props) {
         <BookingForm
           action={bookingAction}
           options={paymentOptions}
+          extras={{ products: appExtras.products, payment: appExtras.extrasPayment }}
+          turnoPrice={displayPrice}
           otherTimesHref={venueHref}
           club={club}
         />

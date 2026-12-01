@@ -1,5 +1,5 @@
 /**
- * Rediseño D2: panel en el celular (390 px). Menú desplegable, entrada directa
+ * Rediseño D2: panel en el celular (390 px). Barra abajo, entrada directa
  * a la agenda, días (Hoy + 6), pestañas por cancha y "Todas", color según el pago
  * y hoja de acciones (44 px, con confirmación para cancelar y bloquear).
  * Usa reservas propias en el complejo de prueba y las borra al final.
@@ -53,30 +53,37 @@ test("/panel entra directo a la agenda", async ({ page }) => {
   await expect(page).toHaveURL(/\/panel\/(agenda|complejos\/[^/]+\/agenda)/);
 });
 
-test("en el celular el menú está cerrado, se abre con un toque y deja la agenda a todo el ancho", async ({ page }) => {
+test("en el celular la barra va abajo (Agenda · Stock · Torneos · Caja · Más) y deja la agenda a todo el ancho", async ({ page }) => {
   await gotoPanel(page, AGENDA);
-  const menuBtn = page.getByRole("button", { name: "Menú" });
-  await expect(menuBtn).toBeVisible();
-  await expect(page.locator("#panel-menu").getByRole("link", { name: "Complejos", exact: true })).toBeHidden();
+  const bar = page.getByTestId("barra-panel");
+  await expect(bar).toBeVisible();
+  await expect(page.getByTestId("lateral-panel")).toBeHidden();
+  // Pegada abajo
+  const box = (await bar.boundingBox())!;
+  expect(box.y + box.height).toBeGreaterThan(800);
 
-  // La agenda usa todo el ancho (antes la barra lateral se comía 224 px)
+  // La agenda usa todo el ancho
   const grid = await page.getByTestId("resumen").boundingBox();
   expect(grid!.x).toBeLessThan(40);
 
-  await menuBtn.click();
-  await expect(page.getByRole("button", { name: "Cerrar menú" })).toHaveAttribute("aria-expanded", "true");
-  for (const name of ["Agenda", "Complejos"]) {
-    const link = page.locator("#panel-menu").getByRole("link", { name, exact: true });
-    await expect(link).toBeVisible();
-    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const keys = ["agenda", "stock", "torneos", "caja", "mas"];
+  await expect(bar.getByRole("link")).toHaveText([/Agenda/, /Stock/, /Torneos/, /Caja/, /Más/]);
+  for (const k of keys) {
+    const link = page.getByTestId(`barra-${k}`);
+    const b = (await link.boundingBox())!;
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(b.x + b.width).toBeLessThanOrEqual(390);
   }
-  await expect(page.getByRole("button", { name: /cerrar sesión/i })).toBeVisible();
+  await expect(page.getByTestId("barra-agenda")).toHaveAttribute("aria-current", "page");
 
-  // Dentro de la agenda de un complejo, el ítem activo es "Agenda"
-  await expect(page.locator("#panel-menu").getByRole("link", { name: "Agenda", exact: true })).toHaveAttribute("aria-current", "page");
-  await page.locator("#panel-menu").getByRole("link", { name: "Complejos", exact: true }).click();
+  // "Más": lo que se toca poco, con "Cerrar sesión"
+  await page.getByTestId("barra-mas").click();
+  await page.waitForURL(/\/mas$/);
+  await expect(page.getByTestId("barra-mas")).toHaveAttribute("aria-current", "page");
+  for (const k of ["canchas", "equipo", "complejo", "cobros", "complejos"]) await expect(page.getByTestId(`mas-${k}`)).toBeVisible();
+  await expect(page.getByRole("button", { name: /cerrar sesión/i })).toBeVisible();
+  await page.getByTestId("mas-complejos").click();
   await page.waitForURL(/\/panel\/complejos$/);
-  await expect(page.locator("#panel-menu").getByRole("link", { name: "Complejos", exact: true })).toBeHidden(); // se cierra al navegar
 });
 
 test("agenda: días (Hoy + 6) y selector de fecha; todo de 44 px", async ({ page }) => {
@@ -98,19 +105,22 @@ test("agenda: días (Hoy + 6) y selector de fecha; todo de 44 px", async ({ page
   await page.waitForURL((u) => u.searchParams.get("fecha") === FECHA);
 });
 
-test("tocar un turno abre la hoja: 'Cobrado' y 'WhatsApp' grandes arriba, el resto abajo, todo de 44 px; Escape la cierra", async ({ page }) => {
+test("tocar un turno abre la hoja: 'Cobrado' (efectivo o transferencia) grande arriba, WhatsApp y el resto abajo, todo de 44 px; Escape la cierra", async ({ page }) => {
   await gotoPanel(page, AGENDA);
   await page.getByText(NAME).first().click();
 
   const sheet = page.getByRole("dialog", { name: `Turno de ${NAME}` });
   await expect(sheet).toBeVisible();
   const cobrado = sheet.getByRole("button", { name: /^cobrado \$/i });
+  const transf = sheet.getByTestId("cobrado-transferencia");
   const wa = sheet.getByRole("link", { name: /whatsapp/i });
   const noVino = sheet.getByRole("button", { name: /marcar que no vino/i });
-  // Cobrado y WhatsApp lado a lado, arriba de las demás acciones
-  const [c, w, n] = [await cobrado.boundingBox(), await wa.boundingBox(), await noVino.boundingBox()];
-  expect(Math.abs(c!.y - w!.y)).toBeLessThan(2);
-  expect(c!.y).toBeLessThan(n!.y);
+  // Cobrado (efectivo) y Transferencia lado a lado; WhatsApp abajo, antes de las demás acciones
+  const [c, t, w, n] = [await cobrado.boundingBox(), await transf.boundingBox(), await wa.boundingBox(), await noVino.boundingBox()];
+  expect(Math.abs(c!.y - t!.y)).toBeLessThan(2);
+  expect(c!.width).toBeGreaterThan(t!.width);
+  expect(w!.y).toBeGreaterThan(c!.y);
+  expect(w!.y).toBeLessThan(n!.y);
   expect(c!.height).toBeGreaterThanOrEqual(52);
   for (const name of [/whatsapp/i, /^cobrado/i, /marcar que no vino/i, /cancelar turno/i, /bloquear este número/i, /^cerrar$/i]) {
     const el = sheet.getByRole(name.source.includes("whatsapp") ? "link" : "button", { name });
