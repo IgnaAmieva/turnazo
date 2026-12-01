@@ -110,6 +110,10 @@ export type AgendaBooking = {
   /** Lo acreditado por Mercado Pago (pagos 'approved'); se devuelve si el dueño cancela */
   online_paid: number;
   cancel_token: string | null;
+  /** Bloqueo de una clase (033): se muestra con el ícono del deporte de la cancha */
+  class_id: string | null;
+  /** Deporte de la cancha (futbol | padel | tenis) */
+  sport_slug: string;
 };
 
 export type AgendaCourtHour = {
@@ -123,6 +127,7 @@ export type AgendaCourt = {
   name: string;
   slot_minutes: number;
   sport_name: string;
+  sport_slug: string;
   sport_id: string;
   hours: AgendaCourtHour[];
 };
@@ -161,13 +166,13 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
       .single(),
     supabase
       .from("courts")
-      .select("id, name, slot_minutes, sport_id, sports(name), court_hours(weekday, open_time, close_time)")
+      .select("id, name, slot_minutes, sport_id, sports(name, slug), court_hours(weekday, open_time, close_time)")
       .eq("venue_id", venueId)
       .eq("active", true)
       .order("name"),
     supabase
       .from("bookings")
-      .select("id, court_id, customer_name, customer_phone, period, status, kind, price_total, amount_paid, payment_status, cancel_token, payments(amount, status)")
+      .select("id, court_id, customer_name, customer_phone, period, status, kind, price_total, amount_paid, payment_status, cancel_token, class_id, payments(amount, status)")
       .eq("venue_id", venueId)
       .filter("period", "ov", rangeFilter)
       .in("status", ["confirmed", "hold", "completed", "no_show", "cancelled"]),
@@ -179,6 +184,7 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
     name:         c.name,
     slot_minutes: c.slot_minutes,
     sport_name:   (c.sports as { name: string } | null)?.name ?? "",
+    sport_slug:   (c.sports as { slug: string } | null)?.slug ?? "",
     sport_id:     c.sport_id,
     hours:        (c.court_hours as AgendaCourtHour[]) ?? [],
   }));
@@ -207,6 +213,8 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
         .filter((p) => p.status === "approved")
         .reduce((sum, p) => sum + Number(p.amount), 0),
       cancel_token:   b.cancel_token,
+      class_id:       b.class_id ?? null,
+      sport_slug:     courts.find((c) => c.id === b.court_id)?.sport_slug ?? "",
     };
   });
 

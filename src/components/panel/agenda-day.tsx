@@ -25,6 +25,7 @@ import type { PanelActionState } from "@/app/actions/panel";
 import { buildWhatsAppUrl, formatArgentinePhone } from "@/lib/phone";
 import { showSaved } from "@/components/panel/saved-toast";
 import { DEFAULT_WA_TEMPLATE } from "@/lib/wa-template";
+import { SportIcon } from "@/components/sport-art";
 
 export type FreeSlot = { courtId: string; start: string; end: string };
 type PanelAction = (prev: PanelActionState, fd: FormData) => Promise<PanelActionState>;
@@ -411,9 +412,16 @@ function BookingRow({ b, court, date, courtName, whatsappTemplate, onOpen }: {
     return (
       <li className="flex gap-3">
         <TimeCol start={b.start} end={b.end} />
-        <div data-testid="bloqueo" className="flex min-h-14 flex-1 items-center gap-2 rounded-2xl border-2 border-dashed border-line bg-surface-2 px-4 text-sm text-ink">
-          <Icon name="lock" size={16} />
-          <span className="min-w-0 truncate"><strong>Bloqueado</strong> · {b.customer_name ?? "Bloqueo"}{court ? ` · ${court}` : ""}</span>
+        <div data-testid="bloqueo" data-clase={b.class_id ? "" : undefined}
+          className="flex min-h-14 flex-1 items-center gap-2 rounded-2xl border-2 border-dashed border-line bg-surface-2 px-4 text-sm text-ink">
+          {/* Clase: el ícono del deporte de la cancha; bloqueo a mano: el candado */}
+          {b.class_id
+            ? <span data-testid="clase-deporte" data-deporte={b.sport_slug} className="shrink-0"><SportIcon slug={b.sport_slug} className="h-5 w-5" /></span>
+            : <Icon name="lock" size={16} />}
+          <span className="min-w-0 truncate">
+            {b.class_id ? <>{b.customer_name ?? "Clase"}</> : <><strong>Bloqueado</strong> · {b.customer_name ?? "Bloqueo"}</>}
+            {court ? ` · ${court}` : ""}
+          </span>
         </div>
       </li>
     );

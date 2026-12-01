@@ -40,7 +40,7 @@ vi.mock("next/navigation", () => ({
     throw new RedirectSignal(url);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), unstable_cache: (fn: unknown) => fn }));
 // Captcha y límites (S2) se prueban en security-s2.test.ts; acá no interfieren.
 vi.mock("@/lib/abuse", () => ({ checkBookingAbuse: async () => null, checkAuthAbuse: async () => null, allowReconcile: async () => true }));
 vi.mock("@/lib/supabase/server", () => ({

@@ -624,6 +624,25 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
+## Mejoras de diciembre (rama `mejoras-dic`, 2026-12-01) — SIN MERGEAR (espera aprobación)
+
+Migraciones escritas y **sin aplicar** (las aplica el revisor; el código que las usa va después):
+- `036_cuentas_jugador.sql`: rol `player` (el alta con `tipo=jugador` nace jugador; el resto sigue `owner`), solo los dueños dan de alta complejos, `become_owner()`, `bookings.player_id`, `link_my_booking()` (prueba con el cancel_token) y `my_bookings()`. "Mis turnos" NO busca por teléfono (no está verificado).
+- `037_turnos_fijos.sql`: completa `recurring_bookings` (001, sin uso) con complejo, duración y desde/hasta; genera turnos reales 12 semanas adelante como las clases (`panel_create_recurring`, `panel_end_recurring`, `panel_recurring_topup`); `recurring_id` legible para la marca "Fijo".
+- `038_torneos_deportes.sql`: `tournaments.sport` (futbol/padel/tenis, los de hoy quedan pádel), rama `mixto`, categoría opcional (no en fútbol), `team_size` 5/7/11 en fútbol, `panel_save_tournament_v2` (el de la 033 queda igual).
+
+Hecho en código (sin base):
+1. Superadmin: barra propia (Complejos · Suscripciones · Ver la web · Salir; "Mi panel" si tiene complejos), `/admin/suscripciones`; sin complejos, `/panel/*` lo manda a `/admin`. Causa: no era de permisos; el admin no tiene complejos y veía la barra del dueño (todos los botones iban a "No tenés complejos / Crear el primero").
+2. "Entrar" / ícono de cuenta en la barra pública (sesión leída en el navegador), `/login` ↔ `/registro`, `/registro` elige "Quiero reservar" (muestra "Muy pronto" hasta la 036) o "Tengo un complejo" (`?tipo=complejo`, el alta de siempre).
+3. Velocidad: datos públicos con caché de 60 s (cliente anon sin cookies, `src/lib/supabase/public-db.ts`, solo en producción; `updateTag` al guardar en el panel); disponibilidad siempre fresca; el proxy no consulta Auth en la web pública; panel con un solo `getUser` por pedido, complejos del usuario en paralelo, layout en paralelo; torneos del inicio en paralelo; `loading.tsx` en cada sección del panel y /admin (en la web pública no: sin JavaScript la página quedaría en el esqueleto y los 404 saldrían con 200).
+4. Tarjeta del inicio azul pádel (`--court-bg` #2E6DB4 / #2A5F9E, `--court-title` blanco, líneas al 60%); alternativas ladrillo y arena comentadas.
+6. Clases: ícono del deporte de la cancha en la agenda y en la lista; la cancha se elige de cualquier deporte.
+7. Stock: aclaración debajo del título.
+
+Tests: `tests/e2e/mejoras-dic.spec.ts` (tanda 14).
+
+---
+
 ## Inicio compacto (rama `inicio-compacto`, 2026-12-01) — MERGEADA
 
 Sin cambios de base ni migraciones.

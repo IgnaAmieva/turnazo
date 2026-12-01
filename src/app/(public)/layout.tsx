@@ -1,6 +1,7 @@
 import { APP_NAME } from "@/lib/constants";
 import Link from "next/link";
 import ThemeToggle from "@/components/theme-toggle";
+import AccountButton from "@/components/account-button";
 import { BrandLogo } from "@/components/brand-logo";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -11,7 +12,10 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           <Link href="/" aria-label={`${APP_NAME}, inicio`} className="min-h-11 flex items-center">
             <BrandLogo size={30} />
           </Link>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <AccountButton />
+          </div>
         </div>
       </header>
 

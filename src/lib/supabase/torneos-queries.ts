@@ -2,6 +2,7 @@
  * Torneos, ranking y clases (033). Sin la 033 todo vuelve null / vacío y la
  * app sigue igual.
  */
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isMissing032 } from "@/lib/supabase/panel-access";
@@ -19,6 +20,8 @@ export type Team = {
 export type RankingPlayer = { id: string; rama: Rama; name: string; category: number; points: number; wins: Wins };
 export type ClassRow = {
   id: string; venue_id: string; court_id: string; court_name: string; name: string; days: number[];
+  /** Deporte de la cancha de la clase (futbol | padel | tenis) */
+  sport_slug: string;
   start_time: string; end_time: string; capacity: number; taken: number; price: number; coach_name: string; coach_phone: string;
 };
 
@@ -70,13 +73,13 @@ export async function getRanking(venueId: string, admin = false): Promise<Rankin
 export async function getClasses(venueId: string, admin = false): Promise<ClassRow[] | null> {
   const db = admin ? createAdminClient() : await createClient();
   const { data, error } = await db.from("classes")
-    .select("id, venue_id, court_id, name, days, start_time, end_time, capacity, taken, price, coach_name, coach_phone, courts(name)")
+    .select("id, venue_id, court_id, name, days, start_time, end_time, capacity, taken, price, coach_name, coach_phone, courts(name, sports(slug))")
     .eq("venue_id", venueId).is("deleted_at", null).order("start_time");
   if (isMissing032(error)) return null;
   if (error) return [];
   return (data ?? []).map((c) => {
-    const { courts, ...rest } = c as typeof c & { courts: { name: string } | null };
-    return { ...rest, price: Number(rest.price), court_name: courts?.name ?? "" } as ClassRow;
+    const { courts, ...rest } = c as typeof c & { courts: { name: string; sports: { slug: string } | null } | null };
+    return { ...rest, price: Number(rest.price), court_name: courts?.name ?? "", sport_slug: courts?.sports?.slug ?? "" } as ClassRow;
   });
 }
 
@@ -179,7 +182,7 @@ export type PublicTournament = {
 };
 
 /** Página pública del torneo (solo lectura). null si no existe, se borró o el complejo no está visible. */
-export async function getPublicTournament(id: string): Promise<PublicTournament | null> {
+export const getPublicTournament = cache(async (id: string): Promise<PublicTournament | null> => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const admin = createAdminClient();
   const { data, error } = await admin.from("tournaments")
@@ -201,4 +204,4 @@ export async function getPublicTournament(id: string): Promise<PublicTournament 
     venue: { id: rawVenue.id, name: rawVenue.name, address: rawVenue.address, path: `/${rawVenue.localities?.slug ?? ""}/${sport}/${rawVenue.id}` },
     teams: (teams ?? []) as PublicTournament["teams"],
   };
-}
+});

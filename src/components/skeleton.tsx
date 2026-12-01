@@ -1,5 +1,5 @@
 /**
- * Esqueletos de carga (loading.tsx): la pantalla cambia al instante al tocar un
+ * Esqueletos de carga del panel y /admin (loading.tsx): la pantalla cambia al instante al tocar un
  * botón y se llena cuando llegan los datos. Sin animación si el sistema pide
  * reducir movimiento. role="status" + texto oculto para lectores de pantalla.
  */

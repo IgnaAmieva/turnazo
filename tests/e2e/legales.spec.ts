@@ -68,7 +68,7 @@ for (const scheme of ["light", "dark"] as const) {
 }
 
 test("registro de dueños: casilla obligatoria con links; el servidor también la exige", async ({ page }) => {
-  await page.goto("/registro");
+  await page.goto("/registro?tipo=complejo");
   const box = page.getByTestId("acepto-terminos");
   await expect(box).not.toBeChecked();
   await expect(box).toHaveAttribute("required", "");
