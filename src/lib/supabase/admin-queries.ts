@@ -3,8 +3,10 @@
  * is_superadmin() (requireSuperadmin) y la base lo vuelve a verificar en cada
  * función superadmin_* y en las políticas *_superadmin_*: nunca solo en el cliente.
  */
+import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { getPanelUser } from '@/lib/supabase/panel-access';
 import type { VenueStatus } from '@/lib/venue-status';
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -18,14 +20,16 @@ export async function isSuperadmin(supabase: Client): Promise<boolean> {
   return data === true;
 }
 
-/** Sin sesión → login. Con sesión pero sin rol → 404 (no se revela que existe). */
-export async function requireSuperadmin() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+/** ¿El usuario de este pedido es superadmin? (una vez por pedido) */
+export const isCurrentUserSuperadmin = cache(async () => isSuperadmin(await createClient()));
+
+/** Sin sesión → login. Con sesión pero sin rol → 404 (no se revela que existe). Una vez por pedido. */
+export const requireSuperadmin = cache(async () => {
+  const [supabase, user] = await Promise.all([createClient(), getPanelUser()]);
   if (!user) redirect('/login');
-  if (!(await isSuperadmin(supabase))) notFound();
+  if (!(await isCurrentUserSuperadmin())) notFound();
   return { supabase, user };
-}
+});
 
 export type AdminVenueRow = {
   id: string;

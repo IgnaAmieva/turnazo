@@ -10,7 +10,7 @@
  *   - solo se pide la fecha que hace falta (hoy y, si hoy no hay nada, mañana).
  */
 import { cache } from 'react';
-import { createClient } from '@/lib/supabase/server';
+import { publicCache, publicDb } from '@/lib/supabase/public-db';
 import { getCourtAvailability, type CourtWithSchedule } from '@/lib/supabase/queries';
 import {
   generateSlots, mendozaToUtc, parseTstzrange, todayInMendoza, weekdayInMendoza,
@@ -44,8 +44,8 @@ export type FreeSlot = {
 };
 
 /** Complejos aprobados de la localidad con canchas activas del deporte (una consulta). */
-export const getVenuesForList = cache(async (localityId: string, sportId: string): Promise<VenueForList[]> => {
-  const supabase = await createClient();
+export const getVenuesForList = cache(publicCache(async (localityId: string, sportId: string): Promise<VenueForList[]> => {
+  const supabase = publicDb();
   const { data, error } = await supabase
     .from('venues')
     .select(`id, name, address, lat, lng, logo_path, cover_path,
@@ -75,7 +75,7 @@ export const getVenuesForList = cache(async (localityId: string, sportId: string
       }))
       .sort((a, b) => a.name.localeCompare(b.name, 'es')),
   }));
-});
+}, "getVenuesForList"));
 
 /** Ocupados de una cancha en el día (30 h desde la medianoche, como la página del complejo). */
 const bookedFor = cache(async (courtId: string, date: string) => {

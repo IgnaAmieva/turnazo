@@ -70,6 +70,12 @@ export default async function HomePage({ searchParams }: Props) {
 
   // Fútbol: ?formato= deja solo las canchas de ese formato (027)
   const formato = sport?.slug === "futbol" && isFormat(params.formato) ? params.formato : null;
+  // Los torneos (aviso al entrar y franja de la tarjeta) se piden a la vez que los complejos
+  const tournamentsP = Promise.all([
+    getNextOpenTournament(today),
+    sport ? getActiveTournaments(locality.id, sport.slug, today) : Promise.resolve([]),
+  ]);
+  tournamentsP.catch(() => {}); // si falla, el error sale abajo al esperarlo (no como rechazo suelto)
   const venues = sport ? filterByFormat(await getVenuesForList(locality.id, sport.id), formato) : [];
   // Los libres se piden una vez por cancha y fecha (React cache): los usan la lista y "Lo antes posible".
   // Sin ?fecha=, de noche, si hoy ya no hay lugar, los dos pasan solos a mañana.
@@ -80,10 +86,7 @@ export default async function HomePage({ searchParams }: Props) {
 
   // Aviso al entrar: el torneo abierto más cercano (033; sin la 033, ninguno).
   // Franja de la tarjeta: torneos activos de esa localidad y deporte (nunca del complejo de prueba).
-  const [nextTournament, active] = await Promise.all([
-    getNextOpenTournament(today),
-    sport ? getActiveTournaments(locality.id, sport.slug, today) : Promise.resolve([]),
-  ]);
+  const [nextTournament, active] = await tournamentsP;
 
   const explicit = params.localidad !== undefined || params.deporte !== undefined;
   const keep: Record<string, string> = {

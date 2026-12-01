@@ -3,7 +3,7 @@
  * Solo devuelven datos del complejo propio.
  */
 import { createClient } from "@/lib/supabase/server";
-import { getPanelVenues, getVenueRole } from "@/lib/supabase/panel-access";
+import { getPanelVenues, getVenueRole, getPanelUser } from "@/lib/supabase/panel-access";
 
 // ---------------------------------------------------------------------------
 // Complejos
@@ -16,7 +16,7 @@ export async function getOwnerVenues() {
 
 export async function getOwnerVenue(venueId: string) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getPanelUser(); // una sola vez por pedido (React cache)
   if (!user) return null;
 
   const { data, error } = await supabase
@@ -138,7 +138,7 @@ export type AgendaData = {
 
 export async function getAgendaData(venueId: string, date: string): Promise<AgendaData | null> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getPanelUser(); // una sola vez por pedido (React cache)
   if (!user) return null;
 
   // Mendoza is UTC-3 year-round. The day [date] starts at 03:00 UTC and ends at 03:00 UTC next day.
@@ -226,7 +226,7 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
 
 export async function getBlockedPhones(venueId: string) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getPanelUser(); // una sola vez por pedido (React cache)
   if (!user) return [];
 
   // Dueño o encargado de este complejo (032)
@@ -248,7 +248,7 @@ export async function getBlockedPhones(venueId: string) {
 
 export async function getMpConnectionStatus(venueId: string) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getPanelUser(); // una sola vez por pedido (React cache)
   if (!user) return null;
 
   // authenticated can SELECT mp_user_id, mp_email, expires_at (column GRANT)

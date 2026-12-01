@@ -2,8 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getPanelUser, getPanelVenues } from "@/lib/supabase/panel-access";
-import { isSuperadmin } from "@/lib/supabase/admin-queries";
-import { createClient } from "@/lib/supabase/server";
+import { isCurrentUserSuperadmin } from "@/lib/supabase/admin-queries";
 import { logoutAction } from "@/app/actions/auth";
 import { MORE_ITEMS, venueHref } from "@/lib/panel-nav";
 import { NavIcon } from "@/components/panel/nav-icons";
@@ -23,7 +22,7 @@ const HINT: Record<string, string> = {
 /** "Más": lo que se toca una vez al mes. El encargado ve solo lo suyo. */
 export default async function MasPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [venues, user, superadmin] = await Promise.all([getPanelVenues(), getPanelUser(), createClient().then(isSuperadmin)]);
+  const [venues, user, superadmin] = await Promise.all([getPanelVenues(), getPanelUser(), isCurrentUserSuperadmin()]);
   const venue = venues.find((v) => v.id === id);
   if (!venue) notFound();
   const items = MORE_ITEMS.filter((i) => venue.role === "owner" || !i.ownerOnly);

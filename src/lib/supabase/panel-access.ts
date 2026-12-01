@@ -54,18 +54,18 @@ export const getPanelVenues = cache(async (): Promise<PanelVenue[]> => {
   const supabase = await createClient();
 
   const select = "id, name, address, status, status_reason, owner_id, created_at, localities(name)";
-  const { data: owned, error } = await supabase.from("venues").select(select)
-    .eq("owner_id", user.id).order("created_at", { ascending: false });
+  // Los propios y donde es encargado, a la vez (antes, tres consultas seguidas)
+  const [{ data: owned, error }, { data: rows, error: mErr }] = await Promise.all([
+    supabase.from("venues").select(select).eq("owner_id", user.id).order("created_at", { ascending: false }),
+    supabase.from("venue_members").select(`venue_id, venues(${select})`).eq("profile_id", user.id).eq("role", "manager"),
+  ]);
   if (error) throw error;
 
-  let managed: typeof owned = [];
-  const { data: rows, error: mErr } = await supabase.from("venue_members")
-    .select("venue_id, role").eq("profile_id", user.id).eq("role", "manager");
-  if (!mErr && rows && rows.length > 0) {
-    const { data } = await supabase.from("venues").select(select)
-      .in("id", rows.map((r) => r.venue_id)).order("created_at", { ascending: false });
-    managed = data ?? [];
-  }
+  type Row = NonNullable<typeof owned>[number];
+  const managed: Row[] = mErr ? [] : (rows ?? [])
+    .map((r) => r.venues as unknown as Row | null)
+    .filter((v): v is Row => !!v)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   const toVenue = (v: NonNullable<typeof owned>[number], role: PanelRole): PanelVenue => ({
     id: v.id,
