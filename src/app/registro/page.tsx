@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import RegisterForm from './register-form';
+import PlayerRegisterForm from './player-register-form';
 import { BrandLogo } from '@/components/brand-logo';
 import { APP_NAME } from '@/lib/constants';
 
@@ -46,15 +47,10 @@ export default async function RegistroPage({ searchParams }: Props) {
         )}
 
         {step === 'jugador' && (
-          // La cuenta de jugador necesita la migración 036 (rol 'player'): hasta que esté aplicada, no se crea
-          <div className="bg-surface rounded-2xl border border-line shadow-sm p-6" data-testid="jugador-pronto">
-            <h1 className="text-lg font-extrabold text-ink">Muy pronto</h1>
-            <p className="mt-2 text-sm text-ink">
-              Las cuentas de jugador llegan en unos días. Mientras tanto reservá como siempre: sin cuenta, con tu nombre y tu teléfono.
-            </p>
-            <Link href="/" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-extrabold text-on-primary">
-              Buscar un turno
-            </Link>
+          <div className="bg-surface rounded-2xl border border-line shadow-sm p-6">
+            <h1 className="text-lg font-extrabold text-ink">Crear cuenta para reservar</h1>
+            <p className="mt-1 mb-5 text-sm text-ink-muted">Tu nombre y tu celular quedan guardados para cada reserva, y ves tus turnos en un solo lugar.</p>
+            <PlayerRegisterForm />
           </div>
         )}
 

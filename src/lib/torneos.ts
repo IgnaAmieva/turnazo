@@ -4,11 +4,47 @@
  * seguidas (3ª+4ª); nunca salteadas ni tres.
  */
 
-export type Rama = "masculino" | "femenino";
+export type Rama = "masculino" | "femenino" | "mixto";
 export const RAMAS: { value: Rama; label: string; short: string }[] = [
   { value: "masculino", label: "Masculino", short: "Masc." },
   { value: "femenino", label: "Femenino", short: "Fem." },
 ];
+/** Torneos (038): también mixto. El ranking sigue siendo masculino / femenino. */
+export const TORNEO_RAMAS: { value: Rama; label: string; short: string }[] = [
+  ...RAMAS,
+  { value: "mixto", label: "Mixto", short: "Mixto" },
+];
+
+/** Deportes de los torneos (038). Pádel: siempre con categoría; tenis: opcional; fútbol: equipos de 5, 7 u 11. */
+export type TorneoSport = "padel" | "tenis" | "futbol";
+export const TORNEO_SPORTS: { value: TorneoSport; label: string }[] = [
+  { value: "padel", label: "Pádel" },
+  { value: "tenis", label: "Tenis" },
+  { value: "futbol", label: "Fútbol" },
+];
+export const TEAM_SIZES = [5, 7, 11] as const;
+
+type TorneoShape = { sport?: string | null; rama: string; cat_min: number | null; cat_max: number | null; team_size?: number | null };
+
+/** "Masculino 3ª + 4ª" · "Tenis Mixto" · "Fútbol 5 · Masculino" */
+export function torneoLabel(t: TorneoShape): string {
+  const sport = t.sport ?? "padel";
+  if (sport === "futbol") return `Fútbol ${t.team_size ?? ""} · ${ramaLabel(t.rama)}`;
+  const cats = t.cat_min !== null && t.cat_max !== null ? ` ${categoryLabel(t.cat_min, t.cat_max)}` : "";
+  return sport === "tenis" ? `Tenis ${ramaLabel(t.rama)}${cats}` : `${ramaLabel(t.rama)}${cats}`;
+}
+
+/** Qué se anota: parejas (pádel y tenis) o equipos (fútbol). */
+export function unitLabel(sport: string | null | undefined, n = 2): string {
+  if (sport === "futbol") return n === 1 ? "equipo" : "equipos";
+  return n === 1 ? "pareja" : "parejas";
+}
+
+/** Categorías del torneo ([] si no tiene: fútbol, o tenis sin nivel). */
+export function torneoCats(t: { cat_min: number | null; cat_max: number | null }): number[] {
+  if (t.cat_min === null || t.cat_max === null) return [];
+  return t.cat_min === t.cat_max ? [t.cat_min] : [t.cat_min, t.cat_max];
+}
 export const CATEGORIES = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 export const cat = (n: number) => `${n}ª`;
@@ -19,7 +55,7 @@ export function categoryLabel(min: number, max: number): string {
 }
 
 export function ramaLabel(r: string): string {
-  return r === "femenino" ? "Femenino" : "Masculino";
+  return r === "femenino" ? "Femenino" : r === "mixto" ? "Mixto" : "Masculino";
 }
 
 /**

@@ -114,6 +114,8 @@ export type AgendaBooking = {
   class_id: string | null;
   /** Deporte de la cancha (futbol | padel | tenis) */
   sport_slug: string;
+  /** Turno fijo (037): la serie semanal a la que pertenece */
+  recurring_id: string | null;
 };
 
 export type AgendaCourtHour = {
@@ -155,7 +157,15 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
 
   // Dueño o encargado de este complejo (032). Leer el complejo no alcanza:
   // cualquiera lee los aprobados (venues_public_read).
-  if (!(await getVenueRole(venueId))) return null;
+  // A la vez: turnos fijos (037) hasta 12 semanas adelante, así la agenda los muestra
+  // (la función verifica que sea del equipo y no repite días ya creados ni cancelados)
+  const [role] = await Promise.all([
+    getVenueRole(venueId),
+    supabase.rpc("panel_recurring_topup", { p_venue_id: venueId }).then(({ error }) => {
+      if (error) console.error("[agenda] panel_recurring_topup", error.code);
+    }),
+  ]);
+  if (!role) return null;
 
   // Complejo, canchas y reservas a la vez (antes, tres pasos seguidos)
   const [{ data: venue }, { data: rawCourts }, { data: rawBookings }] = await Promise.all([
@@ -172,7 +182,7 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
       .order("name"),
     supabase
       .from("bookings")
-      .select("id, court_id, customer_name, customer_phone, period, status, kind, price_total, amount_paid, payment_status, cancel_token, class_id, payments(amount, status)")
+      .select("id, court_id, customer_name, customer_phone, period, status, kind, price_total, amount_paid, payment_status, cancel_token, class_id, recurring_id, payments(amount, status)")
       .eq("venue_id", venueId)
       .filter("period", "ov", rangeFilter)
       .in("status", ["confirmed", "hold", "completed", "no_show", "cancelled"]),
@@ -214,6 +224,7 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
         .reduce((sum, p) => sum + Number(p.amount), 0),
       cancel_token:   b.cancel_token,
       class_id:       b.class_id ?? null,
+      recurring_id:   b.recurring_id ?? null,
       sport_slug:     courts.find((c) => c.id === b.court_id)?.sport_slug ?? "",
     };
   });

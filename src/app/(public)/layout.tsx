@@ -13,7 +13,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             <BrandLogo size={30} />
           </Link>
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            <ThemeToggle compact />
             <AccountButton />
           </div>
         </div>

@@ -12,6 +12,7 @@ import PushSubscribeButton from "@/components/panel/push-subscribe-button";
 export const metadata: Metadata = { title: "Más" };
 
 const HINT: Record<string, string> = {
+  fijos: "El mismo día y hora todas las semanas",
   canchas: "Horarios y precios de cada cancha",
   equipo: "Quién más maneja el complejo",
   complejo: "Datos, logo, foto y link del club",

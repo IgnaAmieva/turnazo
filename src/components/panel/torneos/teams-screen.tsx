@@ -11,7 +11,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sheet, UndoToast } from '@/components/panel/sheet';
 import { addTeamAction, moveTeamAction, teamPaidAction, closeTournamentAction } from '@/app/actions/torneos';
-import { CATEGORIES, cat, categoryLabel, moveMessage, ramaLabel, tournamentDates, STATE_LABEL, tournamentState } from '@/lib/torneos';
+import { CATEGORIES, cat, categoryLabel, moveMessage, ramaLabel, tournamentDates, STATE_LABEL, tournamentState, torneoLabel, torneoCats, unitLabel } from '@/lib/torneos';
 import { formatArgentinePhone, buildWhatsAppUrl } from '@/lib/phone';
 import { pesos } from '@/lib/caja';
 import type { Team, Tournament } from '@/lib/supabase/torneos-queries';
@@ -33,7 +33,7 @@ export default function TeamsScreen({ venueId, venueName, tournament: t, teams, 
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const state = tournamentState(t, t.taken, today);
-  const label = `${ramaLabel(t.rama)} ${categoryLabel(t.cat_min, t.cat_max)}`;
+  const label = torneoLabel(t);
   const show = (m: string) => { setToast(m); setTimeout(() => setToast(null), 4000); };
 
   return (
@@ -43,13 +43,13 @@ export default function TeamsScreen({ venueId, venueName, tournament: t, teams, 
       <h1 className="text-2xl font-extrabold">Inscriptos · <span data-testid="ocupados">{t.taken}/{t.capacity}</span></h1>
       <p className="mb-3 text-sm text-ink-muted">
         <span className={`mr-2 rounded-full px-2 py-0.5 text-xs font-extrabold ${state === 'abierta' ? 'bg-accent text-on-accent' : 'bg-surface-2'}`}>{STATE_LABEL[state]}</span>
-        {pesos(t.price)} la pareja
+        {pesos(t.price)} {t.sport === 'futbol' ? 'el equipo' : 'la pareja'}
       </p>
 
       <div className="mb-3 grid grid-cols-2 gap-2">
         <button type="button" onClick={() => setAdding(true)} disabled={t.taken >= t.capacity} data-testid="anotar-pareja"
           className="min-h-12 rounded-2xl border border-line bg-surface font-extrabold disabled:opacity-50">
-          + Anotar pareja
+          + Anotar {unitLabel(t.sport, 1)}
         </button>
         <button type="button" onClick={() => setNotice(true)} disabled={teams.length === 0} data-testid="mandar-aviso"
           className="min-h-12 rounded-2xl border border-line bg-surface font-extrabold disabled:opacity-50">
@@ -59,7 +59,7 @@ export default function TeamsScreen({ venueId, venueName, tournament: t, teams, 
 
       {teams.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line bg-surface px-5 py-8 text-center text-ink-muted">
-          Todavía no se anotó nadie. Los jugadores se anotan desde la app, o anotalos vos con “+ Anotar pareja”.
+          Todavía no se anotó nadie. Los jugadores se anotan desde la app, o anotalos vos con “+ Anotar {unitLabel(t.sport, 1)}”.
         </p>
       ) : (
         <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
@@ -69,7 +69,7 @@ export default function TeamsScreen({ venueId, venueName, tournament: t, teams, 
                 className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 text-left hover:bg-surface-2">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-extrabold">{tm.player1} / {tm.player2}</span>
-                  <span className="block text-xs text-ink-muted">{cat(tm.category)} · {formatArgentinePhone(tm.phone)}{tm.created_by ? '' : ' · desde la app'}</span>
+                  <span className="block text-xs text-ink-muted">{tm.category ? `${cat(tm.category)} · ` : ''}{formatArgentinePhone(tm.phone)}{tm.created_by ? '' : ' · desde la app'}</span>
                 </span>
                 {tm.paid_at
                   ? <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-extrabold text-on-accent" data-testid="pago">Pagó</span>
@@ -128,13 +128,16 @@ function TeamSheet({ venueId, venueName, tournament: t, team, others, today, onC
   venueId: string; venueName: string; tournament: Tournament; team: Team; others: Tournament[]; today: string;
   onClose: () => void; onDone: (msg: string) => void;
 }) {
-  const [category, setCategory] = useState(team.category);
+  const [category, setCategory] = useState<number | null>(team.category);
   const [choice, setChoice] = useState<string>(''); // id de torneo o 'sacar'
   const [error, setError] = useState<string | null>(null);
   const [moved, setMoved] = useState<{ message: string } | null>(null);
   const [pending, start] = useTransition();
-  const plays = category >= t.cat_min && category <= t.cat_max;
-  const targets = others.filter((o) => o.id !== t.id && o.rama === t.rama && category >= o.cat_min && category <= o.cat_max
+  // Sin categorías (fútbol, tenis sin nivel) no hay nada que mover
+  const hasCats = t.cat_min !== null && t.cat_max !== null && category !== null;
+  const inRange = (o: Tournament) => category !== null && o.cat_min !== null && o.cat_max !== null && category >= o.cat_min && category <= o.cat_max;
+  const plays = !hasCats || inRange(t);
+  const targets = others.filter((o) => o.id !== t.id && o.sport === t.sport && o.rama === t.rama && inRange(o)
     && tournamentState(o, o.taken, today) === 'abierta');
 
   const paid = (p: boolean, method?: 'efectivo' | 'transferencia') => start(async () => {
@@ -146,12 +149,12 @@ function TeamSheet({ venueId, venueName, tournament: t, team, others, today, onC
   const move = () => start(async () => {
     setError(null);
     const target = plays ? null : choice && choice !== 'sacar' ? choice : null;
-    const r = await moveTeamAction(venueId, team.id, category, target, !plays && choice === 'sacar');
+    const r = await moveTeamAction(venueId, team.id, category!, target, !plays && choice === 'sacar');
     if (r.error || !r.result) { setError(r.error ?? 'No se pudo mover.'); return; }
     const dst = targets.find((o) => o.id === target);
     setMoved({
       message: moveMessage({
-        player1: team.player1, venue: venueName, from: t.name, category, result: r.result,
+        player1: team.player1, venue: venueName, from: t.name, category: category!, result: r.result,
         target: dst ? { name: dst.name, dates: tournamentDates(dst.start_date, dst.end_date) } : null,
       }),
     });
@@ -173,7 +176,7 @@ function TeamSheet({ venueId, venueName, tournament: t, team, others, today, onC
       ) : (
         <div className="space-y-4">
           <div className="pr-10">
-            <p className="text-xs text-ink-muted">Dupla · anotada en {cat(team.category)}</p>
+            <p className="text-xs text-ink-muted">{t.sport === 'futbol' ? 'Equipo' : 'Dupla'}{team.category ? ` · anotada en ${cat(team.category)}` : ''}</p>
             <h2 className="text-xl font-extrabold">{team.player1} / {team.player2}</h2>
             <p className="text-sm text-ink-muted">{formatArgentinePhone(team.phone)} · {team.paid_at ? `Pagó${team.paid_method ? ` (${team.paid_method})` : ''}` : 'Debe'}</p>
           </div>
@@ -199,7 +202,7 @@ function TeamSheet({ venueId, venueName, tournament: t, team, others, today, onC
             )}
           </div>
 
-          <fieldset>
+          {hasCats && <fieldset>
             <legend className="mb-2 font-extrabold">Mover de categoría</legend>
             <div className="grid grid-cols-4 gap-2">
               {CATEGORIES.map((c) => (
@@ -210,16 +213,16 @@ function TeamSheet({ venueId, venueName, tournament: t, team, others, today, onC
                 </button>
               ))}
             </div>
-          </fieldset>
+          </fieldset>}
 
-          {category !== team.category && !plays && (
+          {category !== team.category && !plays && category !== null && (
             <div className="space-y-2 rounded-2xl border border-line p-3" data-testid="no-juega">
-              <p className="text-sm">La {cat(category)} no juega en este torneo ({categoryLabel(t.cat_min, t.cat_max)}). ¿Qué hacemos?</p>
+              <p className="text-sm">La {cat(category)} no juega en este torneo ({categoryLabel(t.cat_min!, t.cat_max!)}). ¿Qué hacemos?</p>
               {targets.map((o) => (
                 <label key={o.id} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-line p-3 has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary">
                   <input type="radio" name="destino" value={o.id} checked={choice === o.id} onChange={() => setChoice(o.id)} className="h-5 w-5 accent-[var(--color-primary)]" />
                   <span>
-                    <span className="block font-extrabold">Pasarlos al {o.name} {categoryLabel(o.cat_min, o.cat_max)}</span>
+                    <span className="block font-extrabold">Pasarlos al {o.name} {categoryLabel(o.cat_min!, o.cat_max!)}</span>
                     <span className="block text-xs text-ink-muted">{tournamentDates(o.start_date, o.end_date)} · quedan {o.capacity - o.taken} lugares</span>
                   </span>
                 </label>
@@ -228,7 +231,7 @@ function TeamSheet({ venueId, venueName, tournament: t, team, others, today, onC
                 <input type="radio" name="destino" value="sacar" checked={choice === 'sacar'} onChange={() => setChoice('sacar')} className="h-5 w-5 accent-[var(--color-primary)]" data-testid="sacarlos" />
                 <span className="font-extrabold">Sacarlos de este torneo</span>
               </label>
-              {targets.length === 0 && <p className="text-xs text-ink-muted">No hay otro torneo abierto de {cat(category)} con lugar.</p>}
+              {targets.length === 0 && <p className="text-xs text-ink-muted">No hay otro torneo abierto de {cat(category!)} con lugar.</p>}
               <p className="text-xs text-ink-muted">Les avisamos por WhatsApp el cambio.</p>
             </div>
           )}
@@ -237,7 +240,7 @@ function TeamSheet({ venueId, venueName, tournament: t, team, others, today, onC
           {category !== team.category && (
             <button type="button" onClick={move} disabled={pending || (!plays && !choice)} data-testid="mover"
               className="min-h-12 w-full rounded-2xl bg-accent text-lg font-extrabold text-on-accent disabled:opacity-50">
-              {pending ? 'Moviendo…' : !plays && choice === 'sacar' ? 'Sacarlos del torneo' : `Mover a ${cat(category)}`}
+              {pending ? 'Moviendo…' : !plays && choice === 'sacar' ? 'Sacarlos del torneo' : `Mover a ${cat(category!)}`}
             </button>
           )}
           {category !== team.category && !plays && !choice && (
@@ -255,7 +258,7 @@ function AddTeamSheet({ open, venueId, tournament: t, onClose, onDone }: {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const cats = t.cat_min === t.cat_max ? [t.cat_min] : [t.cat_min, t.cat_max];
+  const cats = torneoCats(t);
   const field = 'min-h-12 w-full rounded-xl border border-line bg-surface px-4 text-base focus:border-primary focus:outline-none';
   const submit = (fd: FormData) => start(async () => {
     setErrors({}); setError(null);
@@ -265,10 +268,10 @@ function AddTeamSheet({ open, venueId, tournament: t, onClose, onDone }: {
     onDone();
   });
   return (
-    <Sheet open={open} onClose={onClose} title="Anotar pareja" testId="hoja-anotar">
+    <Sheet open={open} onClose={onClose} title={`Anotar ${unitLabel(t.sport, 1)}`} testId="hoja-anotar">
       <form action={submit} className="space-y-3">
-        <h2 className="pr-10 text-lg font-extrabold">Anotar pareja</h2>
-        <TeamFields errors={errors} cats={cats} field={field} />
+        <h2 className="pr-10 text-lg font-extrabold">Anotar {unitLabel(t.sport, 1)}</h2>
+        <TeamFields errors={errors} cats={cats} field={field} sport={t.sport} />
         {error && <p role="alert" className="text-sm font-bold text-danger">{error}</p>}
         <button type="submit" disabled={pending} data-testid="anotar-guardar"
           className="min-h-12 w-full rounded-2xl bg-accent text-lg font-extrabold text-on-accent disabled:opacity-60">
@@ -280,19 +283,20 @@ function AddTeamSheet({ open, venueId, tournament: t, onClose, onDone }: {
 }
 
 /** Los campos de la dupla (los usa también el "Anotarme" del jugador). */
-export function TeamFields({ errors, cats, field, defaultCategory }: {
-  errors: Record<string, string>; cats: number[]; field: string; defaultCategory?: number;
+export function TeamFields({ errors, cats, field, defaultCategory, sport }: {
+  errors: Record<string, string>; cats: number[]; field: string; defaultCategory?: number; sport?: string;
 }) {
+  const futbol = sport === 'futbol';
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="mb-1 block text-sm font-bold">Jugador 1</span>
+          <span className="mb-1 block text-sm font-bold">{futbol ? 'Equipo' : 'Jugador 1'}</span>
           <input name="player1" required maxLength={60} autoComplete="name" className={field} data-testid="jugador1" />
           {errors.player1 && <span role="alert" className="text-sm text-danger">{errors.player1}</span>}
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-bold">Jugador 2</span>
+          <span className="mb-1 block text-sm font-bold">{futbol ? 'Capitán' : 'Jugador 2'}</span>
           <input name="player2" required maxLength={60} className={field} data-testid="jugador2" />
           {errors.player2 && <span role="alert" className="text-sm text-danger">{errors.player2}</span>}
         </label>
@@ -302,7 +306,7 @@ export function TeamFields({ errors, cats, field, defaultCategory }: {
         <input name="phone" type="tel" required autoComplete="tel" placeholder="2622 123456" className={field} data-testid="dupla-celular" />
         {errors.phone && <span role="alert" className="text-sm text-danger">{errors.phone}</span>}
       </label>
-      <fieldset>
+      {cats.length > 0 && <fieldset>
         <legend className="mb-1 text-sm font-bold">Categoría</legend>
         <div className="flex gap-2">
           {cats.map((c) => (
@@ -313,7 +317,7 @@ export function TeamFields({ errors, cats, field, defaultCategory }: {
           ))}
         </div>
         {errors.category && <span role="alert" className="text-sm text-danger">{errors.category}</span>}
-      </fieldset>
+      </fieldset>}
     </>
   );
 }

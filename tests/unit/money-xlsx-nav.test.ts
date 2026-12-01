@@ -50,6 +50,6 @@ describe("panel-nav", () => {
     expect(venueHref(null, "agenda")).toBe("/panel/agenda");
   });
   it("el encargado no ve precios, equipo, Mi complejo ni cobros", () => {
-    expect(MORE_ITEMS.filter((i) => !i.ownerOnly).map((i) => i.key)).toEqual(["bloqueados"]);
+    expect(MORE_ITEMS.filter((i) => !i.ownerOnly).map((i) => i.key)).toEqual(["fijos", "bloqueados"]);
   });
 });

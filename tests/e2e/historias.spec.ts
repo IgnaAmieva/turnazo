@@ -20,6 +20,7 @@ test.describe("celular", () => {
   test("desde la agenda: 'Compartir turnos libres' con día, estilo y vista previa de los 3", async ({ page }) => {
     await page.goto(`/panel/complejos/${VENUE_ID}/agenda`);
     const btn = page.getByTestId("compartir-turnos");
+    await expect(btn).toBeVisible(); // después del esqueleto de carga
     expect((await btn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await btn.click();
     await expect(page.getByRole("heading", { name: "Compartir turnos libres" })).toBeVisible();

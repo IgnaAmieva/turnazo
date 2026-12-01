@@ -148,7 +148,7 @@ export default async function HomePage({ searchParams }: Props) {
           {active.length > 0 && (
             <TournamentStrip items={active.map((t) => ({
               id: t.id, title: t.name, venue: t.venue_name, dates: tournamentDates(t.start_date, t.end_date),
-              status: ACTIVE_LABEL[t.state],
+              status: ACTIVE_LABEL[t.state], sport: t.sport,
             }))} />
           )}
 

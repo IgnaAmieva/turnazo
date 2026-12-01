@@ -14,6 +14,7 @@ import {
   createManualBlockAction,
   createBookingPanelAction,
 } from "@/app/actions/panel";
+import { endRecurringAction } from "@/app/actions/fijos";
 
 type Props = {
   params:       Promise<{ id: string }>;
@@ -68,6 +69,7 @@ export default async function AgendaPage({ params, searchParams }: Props) {
       onBlockPhone={blockPhonePanelAction}
       onCreateBlock={createManualBlockAction}
       onCreateBooking={createBookingPanelAction}
+      onEndRecurring={endRecurringAction}
     />
     </>
   );

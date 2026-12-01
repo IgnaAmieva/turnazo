@@ -80,7 +80,7 @@ test("registro de dueños: casilla obligatoria con links; el servidor también l
   await page.getByLabel("Contraseña", { exact: true }).fill("ClaveSegura123");
   await page.getByLabel("Repetir contraseña").fill("ClaveSegura123");
   await page.getByRole("button", { name: "Crear cuenta" }).click();
-  await expect(page).toHaveURL(/\/registro$/);
+  await expect(page).toHaveURL(/\/registro\?tipo=complejo$/);
   expect(await box.evaluate((el: HTMLInputElement) => el.validity.valueMissing)).toBe(true);
 
   // Aunque se saque el "required", el servidor responde con el error en el campo (no crea la cuenta)

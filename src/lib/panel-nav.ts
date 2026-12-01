@@ -14,6 +14,7 @@ export const SECTIONS = [
 
 /** Lo que va en "Más". ownerOnly: el encargado no lo ve (ni puede entrar). */
 export const MORE_ITEMS = [
+  { key: 'fijos',    label: 'Turnos fijos',         ownerOnly: false },
   { key: 'canchas',  label: 'Canchas y precios',    ownerOnly: true },
   { key: 'equipo',   label: 'Equipo',               ownerOnly: true },
   { key: 'complejo', label: 'Mi complejo',          ownerOnly: true },
@@ -36,7 +37,7 @@ export function sectionOf(pathname: string): string | null {
   const m = pathname.match(new RegExp(`^/panel/complejos/${UUID}(?:/([a-z-]+))?`, 'i'));
   if (!m) return null;
   const seg = m[1] ?? 'complejo';
-  if (['agenda', 'stock', 'torneos', 'caja', 'mas', 'canchas', 'equipo', 'cobros', 'bloqueados'].includes(seg)) return seg;
+  if (['agenda', 'stock', 'torneos', 'caja', 'mas', 'canchas', 'equipo', 'cobros', 'bloqueados', 'fijos'].includes(seg)) return seg;
   if (seg === 'suscripcion') return 'cobros';
   if (seg === 'historia') return 'complejo';
   return 'complejo';

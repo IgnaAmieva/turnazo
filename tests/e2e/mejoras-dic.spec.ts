@@ -36,11 +36,12 @@ test("superadmin en el celular: su barra (Complejos · Suscripciones · Ver la w
   for (const b of await page.getByTestId("barra-admin").locator("a, button").all()) {
     expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
-  await page.getByTestId("admin-barra-suscripciones").click();
+  // (dispatchEvent: en desarrollo el botón de Next tapa la esquina de la barra)
+  await page.getByTestId("admin-barra-suscripciones").dispatchEvent("click");
   await expect(page).toHaveURL(/\/admin\/suscripciones$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Suscripciones");
   await expect(page.getByTestId("admin-barra-suscripciones")).toHaveAttribute("aria-current", "page");
-  await page.getByTestId("admin-barra-complejos").click();
+  await page.getByTestId("admin-barra-complejos").dispatchEvent("click");
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByTestId("resumen")).toBeVisible();
   // El panel del dueño lo manda a su sección (no tiene complejos)
@@ -68,6 +69,7 @@ test("barra pública: 'Entrar' al lado de Claro/Oscuro sin sesión, a 375 px sin
   await page.goto("/?localidad=tunuyan&deporte=padel");
   const entrar = page.getByTestId("entrar");
   await expect(entrar).toHaveText("Entrar");
+  await page.evaluate(() => document.fonts.ready); // con la letra de la página (la de respaldo es más ancha)
   const t = (await page.getByTestId("theme-toggle").boundingBox())!;
   const e = (await entrar.boundingBox())!;
   expect(e.x).toBeGreaterThan(t.x);
@@ -109,9 +111,11 @@ test("/registro: primero 'Quiero reservar' o 'Tengo un complejo'; el de dueño e
   await expect(page.locator('input[name="email"]')).toBeVisible();
   await expect(page.locator('input[name="terms"]')).toHaveCount(1);
   await page.goto("/registro?tipo=jugador");
-  // Hasta que esté la 036 (rol de jugador): no se crea la cuenta y se puede reservar sin cuenta
-  await expect(page.getByTestId("jugador-pronto")).toBeVisible();
-  await expect(page.locator('input[name="email"]')).toHaveCount(0);
+  // Cuenta de jugador (036): nombre, celular, email, contraseña y aceptación
+  const form = page.getByTestId("registro-jugador");
+  await expect(form).toBeVisible();
+  for (const n of ["nombre", "telefono", "email", "password", "confirm", "terms"]) await expect(form.locator(`[name="${n}"]`)).toHaveCount(1);
+  await expect(form.locator('a[href="/terminos#jugadores"]')).toHaveCount(1);
   await ctx.close();
 });
 
@@ -120,7 +124,7 @@ test("esqueletos de carga: cada sección del panel tiene el suyo; la web públic
   const root = path.join(__dirname, "../../src/app");
   for (const dir of [
     "panel/complejos/[id]/agenda", "panel/complejos/[id]/stock", "panel/complejos/[id]/caja", "panel/complejos/[id]/torneos",
-    "panel/complejos/[id]/mas", "admin",
+    "panel/complejos/[id]/mas", "panel/complejos/[id]/fijos", "admin",
   ]) {
     expect(fs.existsSync(path.join(root, dir, "loading.tsx")), dir).toBe(true);
   }

@@ -128,6 +128,8 @@ type Props = {
   onBlockPhone: PanelAction;
   onCreateBlock: PanelAction;
   onCreateBooking: PanelAction;
+  /** Turnos fijos (037): dar de baja la serie desde el día del turno */
+  onEndRecurring?: PanelAction;
 };
 
 /** `at`: inicio en ms (las reservas llegan como "2026-11-25 15:30:00+00" y los libres en ISO: se comparan como hora, no como texto). */
@@ -440,7 +442,10 @@ function BookingRow({ b, court, date, courtName, whatsappTemplate, onOpen }: {
           ${b.status === "no_show" || b.status === "completed" ? "opacity-80" : ""}`}
       >
         <button type="button" onClick={() => onOpen(b)} className="min-h-11 min-w-0 flex-1 text-left">
-          <span className="block truncate text-base font-extrabold text-ink">{name}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-base font-extrabold text-ink">{name}</span>
+            {b.recurring_id && <FijoBadge />}
+          </span>
           <span className="block text-sm text-ink-muted">
             {b.customer_phone ? formatArgentinePhone(b.customer_phone) : "Sin celular"}{court ? ` · ${court}` : ""}
           </span>
@@ -510,12 +515,25 @@ const ROW = "flex min-h-14 w-full items-center gap-3 rounded-2xl bg-surface-2 px
 const BIG = "flex min-h-14 items-center justify-center gap-2 rounded-2xl px-4 text-base font-extrabold hover:opacity-90 disabled:opacity-50";
 const SMALL_BTN = "flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm font-extrabold disabled:opacity-50";
 
-function BookingSheet({ booking: b, courtName, venueId, date, today, whatsappTemplate, onMarkPaid, onMarkNoShow, onCancel, onBlockPhone, onClose, onDone }: Props & {
+/** Turno fijo (037): se repite todas las semanas */
+function FijoBadge() {
+  return (
+    <span data-testid="badge-fijo" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 text-xs font-extrabold text-ink">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" />
+      </svg>
+      Fijo
+    </span>
+  );
+}
+
+function BookingSheet({ booking: b, courtName, venueId, date, today, whatsappTemplate, onMarkPaid, onMarkNoShow, onCancel, onBlockPhone, onEndRecurring, onClose, onDone }: Props & {
   booking: AgendaBooking; courtName: string; onClose: () => void; onDone: (msg: string) => void;
 }) {
   const [pending, setPending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<null | "cancel" | "block">(null);
+  const [confirm, setConfirm] = useState<null | "cancel" | "block" | "end">(null);
+  const fijo = Boolean(b.recurring_id);
   const name = b.customer_name ?? "Sin nombre";
   const wa = waLink(b, courtName, date, whatsappTemplate);
   const confirmed = b.status === "confirmed";
@@ -545,7 +563,7 @@ function BookingSheet({ booking: b, courtName, venueId, date, today, whatsappTem
         </p>
         <PaymentBadge b={b} />
       </div>
-      <h2 className="mt-1 text-2xl font-extrabold leading-tight">{name}</h2>
+      <h2 className="mt-1 flex items-center gap-2 text-2xl font-extrabold leading-tight"><span className="min-w-0 truncate">{name}</span>{fijo && <FijoBadge />}</h2>
       <p className="text-sm text-ink-muted">{b.customer_phone ? formatArgentinePhone(b.customer_phone) : "Sin celular"}</p>
 
       {err && <p role="alert" className="mt-3 rounded-xl border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{err}</p>}
@@ -585,7 +603,7 @@ function BookingSheet({ booking: b, courtName, venueId, date, today, whatsappTem
         {confirmed && confirm === null && (
           <button type="button" onClick={() => setConfirm("cancel")} disabled={pending} className={ROW}>
             <span className="min-w-0 flex-1">
-              <span className="block font-extrabold text-danger">Cancelar turno</span>
+              <span className="block font-extrabold text-danger">{fijo ? "Cancelar solo este día" : "Cancelar turno"}</span>
               <span className="block text-sm text-ink-muted">
                 {b.online_paid > 0 ? `Se le devuelven ${money(b.online_paid)} por Mercado Pago` : "El horario queda libre"}
               </span>
@@ -602,6 +620,31 @@ function BookingSheet({ booking: b, courtName, venueId, date, today, whatsappTem
             </p>
             <button type="button" onClick={() => run(onCancel, "Turno cancelado")} disabled={pending} className={`${SMALL_BTN} border-2 border-danger bg-surface text-danger`}>
               Confirmar cancelación
+            </button>
+            <button type="button" onClick={() => setConfirm(null)} disabled={pending} className={`${SMALL_BTN} border border-line bg-surface text-ink`}>
+              Volver
+            </button>
+          </div>
+        )}
+
+        {fijo && onEndRecurring && confirm === null && (
+          <button type="button" onClick={() => setConfirm("end")} disabled={pending} className={ROW} data-testid="baja-fijo">
+            <span className="min-w-0 flex-1">
+              <span className="block font-extrabold text-danger">Dar de baja el turno fijo</span>
+              <span className="block text-sm text-ink-muted">Desde este día no se repite más</span>
+            </span>
+            <span className="text-danger"><Icon name="chevron" /></span>
+          </button>
+        )}
+        {fijo && onEndRecurring && confirm === "end" && (
+          <div className="flex flex-col gap-2 rounded-2xl border border-warning/40 bg-warning-soft p-3">
+            <p className="text-sm leading-snug text-warning">
+              ¿Dar de baja el turno fijo de <strong>{name}</strong> desde este día? Se cancelan los turnos que vienen que no estén pagados.
+            </p>
+            <button type="button" data-testid="baja-fijo-confirmar"
+              onClick={() => run(onEndRecurring, "Turno fijo dado de baja", { recurring_id: b.recurring_id!, from: date })} disabled={pending}
+              className={`${SMALL_BTN} border-2 border-danger bg-surface text-danger`}>
+              Confirmar baja
             </button>
             <button type="button" onClick={() => setConfirm(null)} disabled={pending} className={`${SMALL_BTN} border border-line bg-surface text-ink`}>
               Volver
@@ -685,6 +728,14 @@ function NewSheet({ courts, free, venueId, date, initial, onCreateBooking, onCre
           Bloquear horario
         </button>
       </div>
+      {mode === "turno" && (
+        <Link
+          href={`/panel/complejos/${venueId}/fijos/nuevo?fecha=${date}${initial ? `&cancha=${initial.courtId}&hora=${fmtTime(initial.start)}` : ""}`}
+          data-testid="cargar-fijo"
+          className="mt-2 flex min-h-11 items-center justify-between rounded-2xl border border-line bg-surface px-4 text-sm font-extrabold text-ink hover:bg-surface-2">
+          ¿Todas las semanas? Cargar turno fijo <Icon name="chevron" />
+        </Link>
+      )}
 
       {courts.length > 1 && (
         <fieldset className="mt-4">

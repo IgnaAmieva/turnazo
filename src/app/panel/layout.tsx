@@ -5,10 +5,13 @@ import { acceptMyInvites, getPanelUser, getPanelVenues } from '@/lib/supabase/pa
 import PwaInstallGuide from '@/components/panel/pwa-install-guide';
 import ServiceWorkerRegistrar from '@/components/panel/service-worker-registrar';
 import SavedToast from '@/components/panel/saved-toast';
+import { isPlayerUser } from '@/lib/player-account';
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const user = await getPanelUser();
   if (!user) redirect('/login');
+  // Cuenta de jugador (036): no tiene panel; va a sus turnos
+  if (isPlayerUser(user)) redirect('/mis-turnos');
 
   // Invitaciones del equipo (032): si alguien me invitó con este mail, entro directo.
   // Todo a la vez; si justo aceptó una invitación, se vuelve a cargar (para que aparezca ese complejo).

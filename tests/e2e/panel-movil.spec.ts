@@ -62,7 +62,8 @@ test("en el celular la barra va abajo (Agenda · Stock · Torneos · Caja · Má
   const box = (await bar.boundingBox())!;
   expect(box.y + box.height).toBeGreaterThan(800);
 
-  // La agenda usa todo el ancho
+  // La agenda usa todo el ancho (después del esqueleto de carga)
+  await expect(page.getByTestId("resumen")).toBeVisible();
   const grid = await page.getByTestId("resumen").boundingBox();
   expect(grid!.x).toBeLessThan(40);
 
@@ -92,6 +93,7 @@ test("agenda: días (Hoy + 6) y selector de fecha; todo de 44 px", async ({ page
   // El día elegido (9+ días adelante) va primero, después Hoy y los 6 siguientes
   await expect(days).toHaveCount(8);
   await expect(days.first()).toHaveAttribute("aria-current", "date");
+  await expect(days.last()).toBeVisible(); // después del esqueleto de carga
   for (const d of await days.all()) expect((await d.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
   await days.filter({ hasText: "Hoy" }).click();

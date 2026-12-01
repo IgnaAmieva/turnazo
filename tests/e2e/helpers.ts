@@ -221,15 +221,20 @@ export const SUPERADMIN_EMAIL = "superadmin@turnazo.test";
  * mismo @supabase/ssr que usa la app (encoding y partes iguales).
  */
 export async function superadminCookies(baseURL = "http://localhost:3001") {
+  return userCookies(SUPERADMIN_EMAIL, baseURL);
+}
+
+/** Lo mismo para cualquier usuario de prueba (por ejemplo, el jugador de cuentas-fijos.spec). */
+export async function userCookies(email: string, baseURL = "http://localhost:3001") {
   const { createClient } = await import("@supabase/supabase-js");
   const { createServerClient } = await import("@supabase/ssr");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
   const admin = createClient(SUPABASE_URL, key, { auth: { persistSession: false } });
-  const { data: link, error } = await admin.auth.admin.generateLink({ type: "magiclink", email: SUPERADMIN_EMAIL });
-  if (error || !link.properties?.hashed_token) throw new Error("No se pudo generar la sesión del superadmin de prueba");
+  const { data: link, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  if (error || !link.properties?.hashed_token) throw new Error(`No se pudo generar la sesión de prueba (${email})`);
   const anon = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   const { data: otp, error: otpErr } = await anon.auth.verifyOtp({ token_hash: link.properties.hashed_token, type: "magiclink" });
-  if (otpErr || !otp.session) throw new Error("No se pudo abrir la sesión del superadmin de prueba");
+  if (otpErr || !otp.session) throw new Error(`No se pudo abrir la sesión de prueba (${email})`);
 
   const jar: { name: string; value: string }[] = [];
   const ssr = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -254,7 +259,7 @@ export async function superadminCookies(baseURL = "http://localhost:3001") {
 const LOCAL_IPS = ["::1", "127.0.0.1", "::ffff:127.0.0.1"];
 const UI_TEST_PHONES = [
   "2622999999", "2622777002", "2622777003", "2622777004", "2622000999", "2622000998",
-  "2622000321", "2622000666", "2622123456", "2622000777", "2622000888",
+  "2622000321", "2622000666", "2622123456", "2622000777", "2622000888", "2622000555",
 ];
 /** Al empezar (setup) y al terminar (globalTeardown) cada corrida. */
 export async function clearTestRateLimits(): Promise<void> {

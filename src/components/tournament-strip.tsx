@@ -10,8 +10,11 @@
  */
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { SportIcon } from '@/components/sport-art';
 
-export type StripItem = { id: string; title: string; venue: string; dates: string; status: string };
+export type StripItem = { id: string; title: string; venue: string; dates: string; status: string;
+  /** Deporte del torneo (038): su ícono al lado del trofeo */
+  sport?: string };
 
 const ROTATE_MS = 4000;
 
@@ -47,6 +50,7 @@ export function TournamentStrip({ items }: { items: StripItem[] }) {
           <div key={t.id} data-testid="torneo-franja" aria-hidden={many && i !== index ? true : undefined}
             className="flex h-12 w-full shrink-0 snap-start items-center gap-2 pb-1 pl-3 pr-1.5">
             <span aria-hidden="true" className="text-xl leading-none">🏆</span>
+            {t.sport && <span data-testid="torneo-franja-deporte" data-deporte={t.sport} className="-ml-1 shrink-0"><SportIcon slug={t.sport} className="h-5 w-5" /></span>}
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate text-sm font-extrabold">{t.title} · {t.dates}</span>
               <span className="block truncate text-xs opacity-85"><span data-testid="torneo-franja-estado">{t.status}</span> · {t.venue}</span>

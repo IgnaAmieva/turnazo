@@ -11,6 +11,7 @@ import { refundPayment } from '@/lib/mp/refunds';
 import { RPC_ERROR_MESSAGES, GENERIC_BOOKING_ERROR } from '@/lib/booking-messages';
 import { checkBookingAbuse } from '@/lib/abuse';
 import { clubParam, withClub } from '@/lib/club-link';
+import { linkBookingToPlayer } from '@/lib/player-link';
 
 // ---------------------------------------------------------------------------
 // Schema de validación
@@ -104,6 +105,8 @@ export async function createBookingAction(
   // Extras (032): "¿Sumás algo?". Si alguno se quedó sin stock, el turno sigue sin extras.
   const extras = parseExtras(formData.get('extras'));
   if (extras.length > 0 && typeof res.booking_id === 'string') await addExtrasToBooking(res.booking_id, extras);
+  // Cuenta de jugador con la sesión iniciada: el turno queda en "Mis turnos" (036)
+  await linkBookingToPlayer(res.booking_id, cancelToken);
   // El RPC ya insertó en notification_outbox; disparar envío inmediato (best-effort)
   void triggerPushSend();
   // Modo club (031): Mi turno sigue dentro del complejo (la página verifica que el link sea de este complejo)

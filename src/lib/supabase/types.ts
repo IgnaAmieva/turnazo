@@ -121,6 +121,7 @@ export type Database = {
           paid_method: string | null
           payment_status: Database["public"]["Enums"]["payment_status"]
           period: unknown
+          player_id: string | null
           price_total: number | null
           recurring_id: string | null
           source: Database["public"]["Enums"]["booking_source"]
@@ -150,6 +151,7 @@ export type Database = {
           paid_method?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
           period: unknown
+          player_id?: string | null
           price_total?: number | null
           recurring_id?: string | null
           source?: Database["public"]["Enums"]["booking_source"]
@@ -178,6 +180,7 @@ export type Database = {
           paid_method?: string | null
           payment_status?: Database["public"]["Enums"]["payment_status"]
           period?: unknown
+          player_id?: string | null
           price_total?: number | null
           recurring_id?: string | null
           source?: Database["public"]["Enums"]["booking_source"]
@@ -217,6 +220,13 @@ export type Database = {
           {
             foreignKeyName: "bookings_paid_by_fkey"
             columns: ["paid_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_player_id_fkey"
+            columns: ["player_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -840,11 +850,16 @@ export type Database = {
           active: boolean
           court_id: string
           created_at: string
+          created_by: string | null
           customer_name: string
           customer_phone: string
+          duration_min: number
+          ends_on: string | null
           id: string
           start_time: string
+          starts_on: string
           updated_at: string
+          venue_id: string
           weekday: number
         }
         ComputedFields: never
@@ -852,22 +867,32 @@ export type Database = {
           active?: boolean
           court_id: string
           created_at?: string
+          created_by?: string | null
           customer_name: string
           customer_phone: string
+          duration_min: number
+          ends_on?: string | null
           id?: string
           start_time: string
+          starts_on: string
           updated_at?: string
+          venue_id: string
           weekday: number
         }
         Update: {
           active?: boolean
           court_id?: string
           created_at?: string
+          created_by?: string | null
           customer_name?: string
           customer_phone?: string
+          duration_min?: number
+          ends_on?: string | null
           id?: string
           start_time?: string
+          starts_on?: string
           updated_at?: string
+          venue_id?: string
           weekday?: number
         }
         Relationships: [
@@ -876,6 +901,20 @@ export type Database = {
             columns: ["court_id"]
             isOneToOne: false
             referencedRelation: "courts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_bookings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_bookings_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
             referencedColumns: ["id"]
           },
         ]
@@ -1158,7 +1197,7 @@ export type Database = {
       }
       tournament_teams: {
         Row: {
-          category: number
+          category: number | null
           created_at: string
           created_by: string | null
           id: string
@@ -1176,7 +1215,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          category: number
+          category?: number | null
           created_at?: string
           created_by?: string | null
           id?: string
@@ -1193,7 +1232,7 @@ export type Database = {
           venue_id: string
         }
         Update: {
-          category?: number
+          category?: number | null
           created_at?: string
           created_by?: string | null
           id?: string
@@ -1229,8 +1268,8 @@ export type Database = {
       tournaments: {
         Row: {
           capacity: number
-          cat_max: number
-          cat_min: number
+          cat_max: number | null
+          cat_min: number | null
           closed: boolean
           created_at: string
           created_by: string | null
@@ -1241,15 +1280,17 @@ export type Database = {
           name: string
           price: number
           rama: string
+          sport: string
           start_date: string
+          team_size: number | null
           updated_at: string
           venue_id: string
         }
         ComputedFields: never
         Insert: {
           capacity: number
-          cat_max: number
-          cat_min: number
+          cat_max?: number | null
+          cat_min?: number | null
           closed?: boolean
           created_at?: string
           created_by?: string | null
@@ -1260,14 +1301,16 @@ export type Database = {
           name: string
           price?: number
           rama: string
+          sport?: string
           start_date: string
+          team_size?: number | null
           updated_at?: string
           venue_id: string
         }
         Update: {
           capacity?: number
-          cat_max?: number
-          cat_min?: number
+          cat_max?: number | null
+          cat_min?: number | null
           closed?: boolean
           created_at?: string
           created_by?: string | null
@@ -1278,7 +1321,9 @@ export type Database = {
           name?: string
           price?: number
           rama?: string
+          sport?: string
           start_date?: string
+          team_size?: number | null
           updated_at?: string
           venue_id?: string
         }
@@ -1609,8 +1654,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _booking_extras_restore: { Args: { p_booking_id: string | null }; Returns: Json }
       _class_clear_blocks: { Args: { p_class_id: string | null }; Returns: undefined }
       _class_fill_blocks: { Args: { p_class_id: string | null }; Returns: Json }
+      _court_price_at: {
+        Args: { p_court_id: string | null; p_time: string | null; p_weekday: number | null }
+        Returns: number
+      }
+      _recurring_fill: { Args: { p_id: string | null }; Returns: Json }
       _sale_create: {
         Args: {
           p_booking_id: string | null
@@ -1663,6 +1714,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      become_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       booking_add_extras: {
         Args: { p_booking_id: string | null; p_items: Json | null }
         Returns: Json
@@ -1719,6 +1771,27 @@ export type Database = {
       is_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_venue_member: { Args: { p_venue_id: string | null }; Returns: boolean }
       is_venue_owner: { Args: { p_venue_id: string | null }; Returns: boolean }
+      link_my_booking: {
+        Args: { p_booking_id: string | null; p_cancel_token: string | null }
+        Returns: boolean
+      }
+      my_bookings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cancel_token: string
+          court_name: string
+          ends_at: string
+          id: string
+          locality_slug: string
+          price_total: number
+          sport_slug: string
+          starts_at: string
+          status: string
+          venue_address: string
+          venue_id: string
+          venue_name: string
+        }[]
+      }
       owner_cancel_subscription: { Args: { p_venue_id: string | null }; Returns: Json }
       owner_withdraw_subscription: {
         Args: { p_venue_id: string | null }
@@ -1768,6 +1841,20 @@ export type Database = {
         }
         Returns: Json
       }
+      panel_create_recurring: {
+        Args: {
+          p_court_id: string | null
+          p_duration_min: number | null
+          p_ends_on?: string | null
+          p_name: string | null
+          p_phone: string | null
+          p_start_time: string | null
+          p_starts_on: string | null
+          p_venue_id: string | null
+          p_weekday: number | null
+        }
+        Returns: Json
+      }
       panel_delete_class: { Args: { p_id: string | null }; Returns: Json }
       panel_delete_product: {
         Args: { p_product_id: string | null; p_venue_id: string | null }
@@ -1775,6 +1862,10 @@ export type Database = {
       }
       panel_delete_ranking_player: { Args: { p_id: string | null }; Returns: Json }
       panel_delete_tournament: { Args: { p_id: string | null }; Returns: Json }
+      panel_end_recurring: {
+        Args: { p_from: string | null; p_id: string | null }
+        Returns: Json
+      }
       panel_invite_member: {
         Args: { p_email: string | null; p_venue_id: string | null }
         Returns: Json
@@ -1803,6 +1894,7 @@ export type Database = {
         }
         Returns: Json
       }
+      panel_recurring_topup: { Args: { p_venue_id: string | null }; Returns: Json }
       panel_remove_member: {
         Args: { p_profile_id: string | null; p_venue_id: string | null }
         Returns: Json
@@ -1868,6 +1960,25 @@ export type Database = {
           p_price: number | null
           p_rama: string | null
           p_start_date: string | null
+          p_venue_id: string | null
+        }
+        Returns: Json
+      }
+      panel_save_tournament_v2: {
+        Args: {
+          p_capacity: number | null
+          p_cat_max: number | null
+          p_cat_min: number | null
+          p_end_date: string | null
+          p_flyer_path?: string | null
+          p_id: string | null
+          p_keep_flyer?: boolean | null
+          p_name: string | null
+          p_price: number | null
+          p_rama: string | null
+          p_sport: string | null
+          p_start_date: string | null
+          p_team_size: number | null
           p_venue_id: string | null
         }
         Returns: Json
@@ -2017,7 +2128,7 @@ export type Database = {
         | "grace"
         | "expired"
         | "cancelled"
-      user_role: "owner" | "superadmin"
+      user_role: "owner" | "superadmin" | "player"
       venue_status: "pending" | "approved" | "suspended" | "rejected"
     }
     CompositeTypes: {
@@ -2162,7 +2273,7 @@ export const Constants = {
       payment_type: ["deposit", "full"],
       refund_policy: ["full", "none"],
       subscription_status: ["trial", "active", "grace", "expired", "cancelled"],
-      user_role: ["owner", "superadmin"],
+      user_role: ["owner", "superadmin", "player"],
       venue_status: ["pending", "approved", "suspended", "rejected"],
     },
   },

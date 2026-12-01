@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { logoutAction } from '@/app/actions/auth';
+import { playerData } from '@/lib/player-account';
+import { PLAYER_KEY, parsePlayerMemory, rememberPlayer } from '@/lib/player-memory';
+import { formatArgentinePhone } from '@/lib/phone';
 
 type Account = { email: string; kind: 'jugador' | 'dueno' | 'admin' };
 
@@ -26,7 +29,18 @@ export default function AccountButton() {
       const user = session?.user;
       if (!user) { setAccount(null); return; }
       const tipo = (user.user_metadata as { tipo?: string } | null)?.tipo;
-      if (tipo === 'jugador') { setAccount({ email: user.email ?? '', kind: 'jugador' }); return; }
+      if (tipo === 'jugador') {
+        // Nombre y celular de la cuenta: quedan listos para el formulario de reserva (si no hay nada recordado)
+        const me = playerData(user);
+        if (me.nombre && me.telefono) {
+          try {
+            const mem = parsePlayerMemory(localStorage.getItem(PLAYER_KEY));
+            if (!mem.nombre || !mem.celular) rememberPlayer({ nombre: me.nombre, celular: formatArgentinePhone(me.telefono) });
+          } catch { /* sin almacenamiento: se cargan a mano */ }
+        }
+        setAccount({ email: user.email ?? '', kind: 'jugador' });
+        return;
+      }
       const { data: admin } = await supabase.rpc('is_superadmin');
       if (alive) setAccount({ email: user.email ?? '', kind: admin === true ? 'admin' : 'dueno' });
     }).catch(() => alive && setAccount(null));
