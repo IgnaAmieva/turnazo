@@ -14,6 +14,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   // Invitaciones del equipo (032): si alguien me invitó con este mail, entro directo
   await acceptMyInvites();
   const [superadmin, venues] = await Promise.all([isSuperadmin(await createClient()), getPanelVenues()]);
+  // El superadmin sin complejos propios no tiene nada que hacer en el panel del dueño: va a su sección
+  if (superadmin && venues.length === 0) redirect('/admin');
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row bg-bg text-ink">

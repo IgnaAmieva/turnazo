@@ -41,7 +41,7 @@ const PAIRS: [string, string][] = [
   ["on-accent", "accent"],
   ["danger", "surface"], ["danger", "danger-soft"], ["danger", "bg"],
   ["warning", "surface"], ["warning", "warning-soft"], ["warning", "bg"],
-  ["court-ink", "court-bg"], // tarjeta de cancha del inicio (polvo de ladrillo)
+  ["court-title", "court-bg"], // tarjeta de cancha del inicio (azul pádel, título blanco)
   ["court-strip-ink", "court-ink"], // franja de torneos dentro de la tarjeta
 ];
 

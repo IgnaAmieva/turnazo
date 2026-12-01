@@ -130,6 +130,8 @@ async function newProduct(page: Page, name: string, price: string, opts: { plus?
 test("stock: cargar con +12, vender dos, cobrar y deshacer", async ({ page }) => {
   test.skip(!has032, "032 sin aplicar");
   await page.goto(`${PANEL}/stock`);
+  // Debajo del título, para qué sirve
+  await expect(page.getByTestId("stock-aclaracion")).toHaveText("Para registrar lo que vendés en el mostrador (bebidas, alquiler de paletas, etc.) y que quede en la caja.");
   await newProduct(page, "E2E Agua", "$ 1.500", { plus: 12, app: true });
   await newProduct(page, "E2E Paleta", "3000", { always: true });
 

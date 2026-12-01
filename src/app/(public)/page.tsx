@@ -106,7 +106,7 @@ export default async function HomePage({ searchParams }: Props) {
       {/* Buscador, arriba de todo: por complejo, localidad o deporte */}
       <VenueSearch entries={searchIndex} />
 
-      {/* Tarjeta de cancha (polvo de ladrillo, --court-bg): saludo, "¿Jugamos hoy?", el próximo turno libre y los torneos */}
+      {/* Tarjeta de cancha (azul pádel, --court-bg): saludo, "¿Jugamos hoy?", el próximo turno libre y los torneos */}
       <section className="court-card relative overflow-hidden rounded-3xl px-4 pt-3 pb-3 shadow-sm" data-testid="portada">
         <CourtLines slug={sport?.slug ?? "futbol"} />
         <div className="relative">
