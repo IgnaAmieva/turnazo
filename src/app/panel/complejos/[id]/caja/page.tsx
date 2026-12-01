@@ -32,7 +32,13 @@ export default async function CajaPage({ params, searchParams }: Props) {
     { key: "mes", label: "Mes", href: `${base}?rango=mes` },
   ];
   const excel = `${base}/excel${qs(range.key === "fechas" ? { rango: "fechas", desde: range.desde, hasta: range.hasta } : range.key === "hoy" ? {} : { rango: range.key })}`;
-  const share = caja.total > 0 ? Math.round((caja.canchas / caja.total) * 100) : 0;
+  // Barra: Canchas (fuerte), Kiosco (medio), Torneos (suave), del color del texto de la tarjeta: se ve en claro y en oscuro
+  const pct = (n: number) => (caja.total > 0 ? (n / caja.total) * 100 : 0);
+  const parts = [
+    { key: "canchas", label: "Canchas", amount: caja.canchas, tone: "bg-on-primary" },
+    { key: "kiosco", label: "Kiosco", amount: caja.kiosco, tone: "bg-on-primary/55" },
+    ...(caja.torneos > 0 ? [{ key: "torneos", label: "Torneos", amount: caja.torneos, tone: "bg-on-primary/25" }] : []),
+  ];
   const multiDay = range.desde !== range.hasta;
 
   return (
@@ -72,12 +78,16 @@ export default async function CajaPage({ params, searchParams }: Props) {
       <section className="rounded-3xl bg-primary p-5 text-on-primary" data-testid="entro">
         <p className="text-sm opacity-90">Entró {range.label}</p>
         <p className="text-4xl font-extrabold" data-testid="caja-total">{pesos(caja.total)}</p>
-        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/80" aria-hidden="true">
-          <div className="h-full bg-accent" style={{ width: `${share}%` }} />
+        <div className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-on-primary/10" aria-hidden="true">
+          {parts.map((pt) => pt.amount > 0 && <div key={pt.key} className={`h-full ${pt.tone}`} style={{ width: `${pct(pt.amount)}%` }} />)}
         </div>
-        <p className="mt-2 flex justify-between gap-3 text-sm">
-          <span><span aria-hidden="true" className="text-accent">●</span> Canchas {pesos(caja.canchas)}</span>
-          <span><span aria-hidden="true">●</span> Kiosco {pesos(caja.kiosco)}</span>
+        <p className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
+          {parts.map((pt) => (
+            <span key={pt.key} className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 rounded-full ${pt.tone}`} />
+              {pt.label} {pesos(pt.amount)}
+            </span>
+          ))}
         </p>
       </section>
 
@@ -95,6 +105,13 @@ export default async function CajaPage({ params, searchParams }: Props) {
           <p className="text-2xl font-extrabold">{pesos(caja.kiosco)}</p>
           <p className="text-xs text-ink-muted">{caja.kioscoVentas} venta{caja.kioscoVentas !== 1 ? "s" : ""}</p>
         </div>
+        {caja.torneos > 0 && (
+          <div className="col-span-2 rounded-2xl border border-line bg-surface p-4" data-testid="caja-torneos">
+            <p className="text-xs text-ink-muted">Torneos</p>
+            <p className="text-2xl font-extrabold">{pesos(caja.torneos)}</p>
+            <p className="text-xs text-ink-muted">{caja.torneosInscripciones} inscripci{caja.torneosInscripciones !== 1 ? "ones" : "ón"}</p>
+          </div>
+        )}
       </div>
 
       <ul className="mt-3 overflow-hidden rounded-2xl border border-line bg-surface" data-testid="por-forma">

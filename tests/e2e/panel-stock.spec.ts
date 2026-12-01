@@ -80,9 +80,9 @@ test("en la compu la barra va a la izquierda: Agenda, Stock, Torneos, Caja y lo 
   await expect(side.getByRole("link", { name: "Caja", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
-test("Torneos: Próximamente", async ({ page }) => {
+test("Torneos abre su sección (sin la 033: Próximamente; ver torneos.spec)", async ({ page }) => {
   await page.goto(`${PANEL}/torneos`);
-  await expect(page.getByTestId("torneos")).toContainText("Próximamente");
+  await expect(page.getByTestId("torneos")).toBeVisible();
 });
 
 test("Cobros y suscripción tiene Mercado Pago, señas y cancelaciones; Mi complejo ya no", async ({ page }) => {

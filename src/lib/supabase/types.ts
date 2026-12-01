@@ -100,6 +100,7 @@ export type Database = {
       bookings: {
         Row: {
           amount_paid: number
+          class_id: string | null
           cancel_token: string | null
           court_id: string
           created_at: string
@@ -127,6 +128,7 @@ export type Database = {
         }
         Insert: {
           amount_paid?: number
+          class_id?: string | null
           cancel_token?: string | null
           court_id: string
           created_at?: string
@@ -148,6 +150,7 @@ export type Database = {
         }
         Update: {
           amount_paid?: number
+          class_id?: string | null
           cancel_token?: string | null
           court_id?: string
           created_at?: string
@@ -1112,11 +1115,233 @@ export type Database = {
         }
         Relationships: []
       }
+      tournaments: {
+        Row: {
+          id: string
+          venue_id: string
+          name: string
+          rama: string
+          cat_min: number
+          cat_max: number
+          start_date: string
+          end_date: string
+          capacity: number
+          price: number
+          flyer_path: string | null
+          closed: boolean
+          created_by: string | null
+          created_at: string
+          updated_at: string
+          deleted_at: string | null
+        }
+        Insert: {
+          id?: string
+          venue_id?: string
+          name?: string
+          rama?: string
+          cat_min?: number
+          cat_max?: number
+          start_date?: string
+          end_date?: string
+          capacity?: number
+          price?: number
+          flyer_path?: string | null
+          closed?: boolean
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+          deleted_at?: string | null
+        }
+        Update: {
+          id?: string
+          venue_id?: string
+          name?: string
+          rama?: string
+          cat_min?: number
+          cat_max?: number
+          start_date?: string
+          end_date?: string
+          capacity?: number
+          price?: number
+          flyer_path?: string | null
+          closed?: boolean
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+          deleted_at?: string | null
+        }
+        Relationships: [{ foreignKeyName: "tournaments_venue_id_fkey"; columns: ["venue_id"]; isOneToOne: false; referencedRelation: "venues"; referencedColumns: ["id"] }]
+      }
+      tournament_teams: {
+        Row: {
+          id: string
+          tournament_id: string
+          venue_id: string
+          player1: string
+          player2: string
+          phone: string
+          category: number
+          paid_at: string | null
+          paid_method: string | null
+          paid_amount: number | null
+          paid_by: string | null
+          created_by: string | null
+          created_at: string
+          removed_at: string | null
+          removed_by: string | null
+        }
+        Insert: {
+          id?: string
+          tournament_id?: string
+          venue_id?: string
+          player1?: string
+          player2?: string
+          phone?: string
+          category?: number
+          paid_at?: string | null
+          paid_method?: string | null
+          paid_amount?: number | null
+          paid_by?: string | null
+          created_by?: string | null
+          created_at?: string
+          removed_at?: string | null
+          removed_by?: string | null
+        }
+        Update: {
+          id?: string
+          tournament_id?: string
+          venue_id?: string
+          player1?: string
+          player2?: string
+          phone?: string
+          category?: number
+          paid_at?: string | null
+          paid_method?: string | null
+          paid_amount?: number | null
+          paid_by?: string | null
+          created_by?: string | null
+          created_at?: string
+          removed_at?: string | null
+          removed_by?: string | null
+        }
+        Relationships: [{ foreignKeyName: "tournament_teams_tournament_id_fkey"; columns: ["tournament_id"]; isOneToOne: false; referencedRelation: "tournaments"; referencedColumns: ["id"] }, { foreignKeyName: "tournament_teams_venue_id_fkey"; columns: ["venue_id"]; isOneToOne: false; referencedRelation: "venues"; referencedColumns: ["id"] }]
+      }
+      ranking_players: {
+        Row: {
+          id: string
+          venue_id: string
+          rama: string
+          name: string
+          category: number
+          points: number
+          wins: Json
+          created_at: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: string
+          venue_id?: string
+          rama?: string
+          name?: string
+          category?: number
+          points?: number
+          wins?: Json
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          venue_id?: string
+          rama?: string
+          name?: string
+          category?: number
+          points?: number
+          wins?: Json
+          created_at?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [{ foreignKeyName: "ranking_players_venue_id_fkey"; columns: ["venue_id"]; isOneToOne: false; referencedRelation: "venues"; referencedColumns: ["id"] }]
+      }
+      classes: {
+        Row: {
+          id: string
+          venue_id: string
+          court_id: string
+          name: string
+          days: number[]
+          start_time: string
+          end_time: string
+          capacity: number
+          taken: number
+          price: number
+          coach_name: string
+          coach_phone: string
+          created_by: string | null
+          created_at: string
+          updated_at: string
+          deleted_at: string | null
+        }
+        Insert: {
+          id?: string
+          venue_id?: string
+          court_id?: string
+          name?: string
+          days?: number[]
+          start_time?: string
+          end_time?: string
+          capacity?: number
+          taken?: number
+          price?: number
+          coach_name?: string
+          coach_phone?: string
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+          deleted_at?: string | null
+        }
+        Update: {
+          id?: string
+          venue_id?: string
+          court_id?: string
+          name?: string
+          days?: number[]
+          start_time?: string
+          end_time?: string
+          capacity?: number
+          taken?: number
+          price?: number
+          coach_name?: string
+          coach_phone?: string
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+          deleted_at?: string | null
+        }
+        Relationships: [{ foreignKeyName: "classes_venue_id_fkey"; columns: ["venue_id"]; isOneToOne: false; referencedRelation: "venues"; referencedColumns: ["id"] }, { foreignKeyName: "classes_court_id_fkey"; columns: ["court_id"]; isOneToOne: false; referencedRelation: "courts"; referencedColumns: ["id"] }]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      tournament_spots: { Args: { p_ids: string[] }; Returns: { tournament_id: string; taken: number }[] }
+      panel_save_tournament: { Args: { p_venue_id: string; p_id: string | null; p_name: string; p_rama: string; p_cat_min: number; p_cat_max: number; p_start_date: string; p_end_date: string; p_capacity: number; p_price: number; p_flyer_path: string | null; p_keep_flyer: boolean }; Returns: Json }
+      panel_delete_tournament: { Args: { p_id: string }; Returns: Json }
+      panel_close_tournament: { Args: { p_id: string; p_closed: boolean }; Returns: Json }
+      panel_add_team: { Args: { p_tournament_id: string; p_player1: string; p_player2: string; p_phone: string; p_category: number }; Returns: Json }
+      tournament_register: { Args: { p_tournament_id: string; p_player1: string; p_player2: string; p_phone: string; p_category: number }; Returns: Json }
+      panel_team_paid: { Args: { p_team_id: string; p_paid: boolean; p_method?: string }; Returns: Json }
+      panel_move_team: { Args: { p_team_id: string; p_category: number; p_target: string | null; p_remove: boolean }; Returns: Json }
+      panel_remove_team: { Args: { p_team_id: string }; Returns: Json }
+      panel_save_ranking_player: { Args: { p_venue_id: string; p_id: string | null; p_rama: string; p_name: string; p_category: number; p_points: number; p_wins: Json }; Returns: Json }
+      panel_delete_ranking_player: { Args: { p_id: string }; Returns: Json }
+      panel_save_class: { Args: { p_venue_id: string; p_id: string | null; p_court_id: string; p_name: string; p_days: number[]; p_start_time: string; p_end_time: string; p_capacity: number; p_taken: number; p_price: number; p_coach_name: string; p_coach_phone: string }; Returns: Json }
+      panel_class_taken: { Args: { p_id: string; p_delta: number }; Returns: Json }
+      panel_delete_class: { Args: { p_id: string }; Returns: Json }
+      panel_class_topup: { Args: { p_venue_id: string }; Returns: Json }
       _validate_booking_slot: {
         Args: {
           p_court_id: string

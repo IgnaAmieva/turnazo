@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from 'react';
 import { SlotLink } from '@/components/booking-sheet';
 import { withClub } from '@/lib/club-link';
 import {
@@ -33,6 +34,8 @@ interface Props {
   clubSlug?: string | null;
   /** Override for current UTC time — used in dev/test via ?_now= param. */
   nowUtc?: Date;
+  /** Tarjetas a lo ancho entre los turnos, por hora "HH:MM" (los entrenamientos, 033) */
+  inserts?: { at: string; key: string; node: ReactNode }[];
 }
 
 export default function CourtCalendar({
@@ -44,7 +47,14 @@ export default function CourtCalendar({
   sportSlug,
   clubSlug,
   nowUtc,
+  inserts = [],
 }: Props) {
+  const pending = [...inserts].sort((a, b) => a.at.localeCompare(b.at));
+  const take = (upTo: string | null) => {
+    const out: typeof pending = [];
+    while (pending.length && (upTo === null || pending[0].at <= upTo)) out.push(pending.shift()!);
+    return out.map((i) => <div key={i.key} className="col-span-4">{i.node}</div>);
+  };
   const weekday = weekdayInMendoza(date);
   const hours   = court.hours.filter((h) => h.weekday === weekday);
   const prices  = court.prices.filter((p) => p.weekday === weekday);
@@ -70,8 +80,11 @@ export default function CourtCalendar({
 
   if (allSlots.length === 0) {
     return (
-      <div className="rounded-xl border border-line p-6 text-center text-ink-muted text-sm">
-        Sin horario este día
+      <div className="grid grid-cols-4 gap-2">
+        {take(null)}
+        <div className="col-span-4 rounded-xl border border-line p-6 text-center text-ink-muted text-sm">
+          Sin horario este día
+        </div>
       </div>
     );
   }
@@ -84,6 +97,11 @@ export default function CourtCalendar({
       </div>
     );
   }
+  // Las tarjetas de horarios que ya pasaron hoy no se muestran
+  if (cutoff) {
+    const first = formatTimeMendoza(slots[0].start);
+    while (pending.length && pending[0].at < first) pending.shift();
+  }
 
   return (
     // V2c: 4 columnas. Libre en tarjeta neutra con precio; elegido en lima con
@@ -93,6 +111,8 @@ export default function CourtCalendar({
         const startIso = slot.start.toISOString();
         const endIso   = slot.end.toISOString();
         const label    = formatTimeMendoza(slot.start);
+        const before   = take(label);
+        const cell = (() => {
 
         if (!slot.available) {
           return (
@@ -150,7 +170,10 @@ export default function CourtCalendar({
             </span>
           </SlotLink>
         );
+        })();
+        return <Fragment key={startIso}>{before}{cell}</Fragment>;
       })}
+      {take(null)}
     </div>
   );
 }

@@ -187,3 +187,16 @@
 body:has([data-club-mode]) [data-site-chrome] {
   display: none;
 }
+
+/* Torneos (033): la copa del día de torneo se balancea; quieta si el usuario pide menos movimiento */
+@keyframes copa {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-12deg) scale(1.08); }
+  40% { transform: rotate(10deg) scale(1.08); }
+  60% { transform: rotate(-6deg) scale(1.04); }
+  80% { transform: rotate(0deg) scale(1); }
+}
+.copa-anim { animation: copa 2.4s ease-in-out infinite; transform-origin: 50% 85%; }
+@media (prefers-reduced-motion: reduce) {
+  .copa-anim { animation: none; }
+}

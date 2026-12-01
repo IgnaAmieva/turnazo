@@ -624,6 +624,95 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
+## Torneos, ranking y clases (rama `torneos`, sale de `panel-stock`, 2026-12-01) — SIN MERGEAR
+
+Diseños: `diseno/torneos-ranking.png` y `diseno/calendario-torneos-entrenamientos.png`. Capturas a 390 px, en claro y oscuro: `diseno/capturas-noche/` (48 archivos, ver abajo).
+
+**Migración 033 (`033_torneos_ranking_clases.sql`) — SIN APLICAR. Va después de la 032 (usa `is_venue_member`).** Probada en local con PGlite, nunca contra Supabase: 48 verificaciones, corrida dos veces seguidas (es re-ejecutable), "Todo bien".
+- **Tablas:**
+  - `tournaments`: una categoría o dos seguidas (CHECK `cat_max = cat_min OR cat_min + 1`); hasta 2 semanas; `closed`; borrado suave.
+  - `tournament_teams`: la dupla, con celular normalizado y categoría. Una vez por celular y torneo. Pagó con método, monto y quién. `created_by` NULL = se anotó desde la app.
+  - `ranking_players`: puntos y `wins` jsonb por categoría.
+  - `classes`: días ISO 1–7, horario, cancha, lugares/ocupados (ocupados ≤ lugares), precio, profe y WhatsApp.
+  - `bookings.class_id`: los bloqueos que crea una clase.
+- **RLS:**
+  - Miembros (dueño o encargado), siempre `TO authenticated`, igual que en la 032.
+  - Público: lectura de torneos, ranking y clases solo de complejos aprobados y no ocultos, con grants por columna.
+  - **Las duplas (celulares) no son públicas.**
+  - Todo se escribe por RPC.
+- **RPC:**
+  - Torneos: `tournament_spots` (cupos ocupados; el público puede llamarla), `panel_save_tournament` (el flyer va en `<venue>/torneos/`), `panel_delete_tournament` y `panel_close_tournament`.
+  - Inscripción:
+    - `panel_add_team` y `tournament_register` (solo `service_role`: la app pasa primero por captcha y límites, y se respetan los teléfonos bloqueados).
+    - El cupo se controla con `FOR UPDATE`: un torneo completo no acepta más.
+  - `panel_team_paid` (Pagó / Debe, efectivo o transferencia).
+  - `panel_move_team` (cambia la categoría; si la nueva no juega, la pasa a otro torneo abierto de esa categoría o la saca) y `panel_remove_team`.
+  - Ranking: `panel_save_ranking_player` y `panel_delete_ranking_player`.
+  - Clases:
+    - `panel_save_class`: bloquea la cancha 12 semanas hacia adelante y devuelve los días que chocaban con turnos, que no se pisan.
+    - `panel_class_taken` (+/−), `panel_delete_class` (libera los bloqueos futuros) y `panel_class_topup`, que renueva las 12 semanas al abrir la pestaña.
+- **También cambia `club_slug_reserved()` (031):** suma `torneo` y `torneos`, porque `/torneos` es una ruta pública nueva. Se verificó con un SELECT que ningún complejo usa esos links.
+
+**Sin la 033 la app sigue andando:**
+- Torneos muestra "Próximamente".
+- El complejo, el inicio y la Caja no muestran nada de torneos.
+- `/torneos` dice "Ahora no hay torneos con lugar".
+
+**Panel → Torneos (pestañas Torneos · Clases · Ranking):**
+- **Torneos:**
+  - Lista con "Inscripción abierta" / "Completo" / "Terminado", "12 de 16 parejas · quedan 4" y barra de progreso.
+  - "+ Torneo": nombre; Masculino/Femenino; categorías 1ª–8ª (tocás una, o la de al lado; con dos, el resto se apaga y se ve "Elegiste: Masculino 3ª + 4ª"); fecha con "Sigue al día siguiente"; cupo; precio por pareja; flyer; "Publicar torneo".
+- **Inscriptos:**
+  - Lista de duplas con Pagó/Debe y WhatsApp en cada fila; "+ Anotar pareja" y "Mandar aviso" (un WhatsApp por dupla).
+  - Tocar una dupla abre la hoja: Marcar pagó (efectivo o transferencia) / Marcar que debe, y "Mover de categoría". Si la nueva no juega: "Pasarlos al Relámpago 5ª + 6ª" o "Sacarlos de este torneo", y después "Avisar por WhatsApp" con el mensaje listo.
+  - Cerrar o abrir la inscripción.
+  - **Lo cobrado entra solo en la Caja como "Torneo":** tarjeta propia, segmento en la barra, fila con 🏆 y fila en el Excel.
+- **Ranking:** filtros Masc./Fem. y Todas/1ª…8ª. Tocar al jugador abre la hoja: nombre, rama, categoría, puntos y torneos ganados ("Ganó · 3ª + Sumar"; se ve "🏆 3 ganados · 3ª ×2, 4ª ×1"). "+ Jugador".
+- **Clases:**
+  - Lista con días, horario, cancha, profe, precio y "4 de 6 ocupados · quedan 2", con − / +.
+  - Formulario: Nombre, Días L M M J V S D, Desde/Hasta, Cancha, Lugares/Ocupados, Precio, Profe y WhatsApp. Aclara: "La cancha queda bloqueada en ese horario… Cuando alguien se suma, tocás + en ocupados".
+
+**Jugador:**
+- **Fila de días:** el día de torneo en dorado con la copa animada (quieta si el celular pide menos movimiento); punto azul en los días de entrenamiento.
+- **Día de torneo:** tarjeta con la copa, rama y categoría, "quedan N lugares" o "Completo", fechas y precio, y "Anotarme". La hoja pide los dos nombres, el celular y la categoría, con captcha. Abajo, "Turnos libres ese día".
+- **Entrenamiento:** tarjeta azul entre los turnos, a su hora. Al tocarla: días, horario, lugares, profe y precio, más "Hablar con el profe", que abre WhatsApp con el texto exacto: "Hola <profe>! Vi en Depoturnos que hay entrenamiento los <días> a las <hora> en <complejo> y me gustaría empezar. ¿Hay lugar?"
+- **Ranking público** en la página del complejo, con filtros.
+- **Aviso al entrar** (inicio): el torneo abierto más cercano, con "Anotarme" y "Ver todos los torneos" (`/torneos`, nueva). Se cierra con ✕ y no vuelve para ese torneo (localStorage por id).
+- **Modo club:** el aviso y las tarjetas son solo de ese complejo, y "Ver todos" lleva al día del torneo dentro del club.
+
+**Arreglos de paso (también tocan lo de `panel-stock`):**
+- **Barra:** en Equipo, Canchas, Cobros y las demás secciones de "Más", ahora se marca "Más" (antes no se marcaba ninguna).
+- **Caja:** la barra de "Entró" ahora tiene tres tramos del color del texto de la tarjeta. Antes, en oscuro, el tramo de Canchas y su punto no se veían: lima sobre lima.
+- **Fila de días:** espacio arriba para que la copa no quede cortada.
+
+**Tests:**
+- Vitest: 547 (antes 535). Nuevo `torneos.test.ts`: categorías, fechas, estados, ranking, días, mensaje al profe, mensaje de mover y Caja "Torneo".
+- `club-link.test.ts` compara con la última migración que define `club_slug_reserved` (ahora la 033).
+- E2E: `torneos.spec.ts` (nuevo). Sin la 033 corre lo básico (Próximamente; el complejo y `/torneos` sin errores) y saltea los flujos: crear torneo, aviso al entrar, anotarse desde el día dorado, anotar pareja y Pagó → Caja, completo, mover/sacar con aviso, ranking en el panel y público, y la clase que bloquea la cancha con el mensaje al profe.
+- La limpieza borra los torneos, duplas, jugadores y clases "E2E*" y los bloqueos de esas clases.
+
+**Capturas** (`diseno/capturas-noche/`, 390 px, `-claro` y `-oscuro`): 01 panel con la barra · 02 Más · 03 stock · 04 vender · 05 editar producto · 06 caja · 07 equipo · 08 torneos · 09 crear torneo · 10 inscriptos · 11 mover de categoría · 12 ranking · 13 hoja del jugador · 14 clases · 15 formulario de clase · 16 fila de días con torneo (y entrenamiento) · 17 anotarme · 18 entrenamiento entre los turnos · 19 hoja del entrenamiento · 20 hoja de reserva con extras · 21 ranking público · 22 aviso al entrar · 23 modo club · 24 /torneos.
+- Como la 032 y la 033 no están aplicadas, se sacaron con un servidor local aparte (puerto 3002, `CAPTURAS=1`) cuyas consultas devolvían datos de muestra.
+- Ese código temporal se borró antes de commitear. No se escribió nada en la base.
+- Los datos de ejemplo no siempre cuadran entre sí (por ejemplo, "12/16" con 4 duplas en la lista).
+- El botón redondo "N" abajo a la izquierda es el indicador de desarrollo de Next; no sale en producción.
+
+**Pendiente / para mirar:**
+- Después de aplicar la 032 y la 033: correr `panel-stock.spec.ts` y `torneos.spec.ts` sin salteados y regenerar `types.ts` (los tipos de la 033 se escribieron a mano).
+- El aviso al entrar aparece en el inicio para cualquier visitante mientras haya un torneo abierto con lugar. Si hay torneos reales abiertos, los E2E del inicio podrían tener que cerrarlo primero.
+- El torneo no tiene deporte: se muestra en todos los deportes del complejo (las categorías 1ª–8ª son de pádel).
+- Los avisos push siguen yendo solo al dueño.
+
+**Corrida de la rama `torneos` (2026-12-01): INCOMPLETA.**
+- Vitest: 51 archivos, 547 tests, todos verdes. Typecheck limpio. Lint: solo los 3 errores que ya estaban.
+- PGlite 033: "Todo bien".
+- E2E en 12 tandas con `--workers=1`, solo contra el complejo de prueba:
+  - Tandas 1 a 4 en verde (85 tests).
+  - En la tanda 5, Chromium se cayó por falta de memoria ("Target crashed"; no son fallas de los tests).
+  - En la tanda 6, Claude Code cortó la corrida por memoria baja. **Las tandas 6 a 12 (con `torneos.spec.ts`) quedan por correr.**
+- Base después del corte: bookings 17, filas E2E 0.
+- Se cerró el servidor de desarrollo que quedó colgado en :3001.
+
 ## Panel: barra, stock, caja y equipo (rama `panel-stock`, 2026-12-01) — SIN MERGEAR
 
 Diseños: `diseno/panel-navegacion.png` y `diseno/stock-caja-equipo.png` (v2). Pedido central: "que sea MUY fácil e intuitivo".

@@ -18,7 +18,7 @@ export const CLUB_RESERVED = [
   'club', 'clubes', 'complejo', 'complejos', 'contacto', 'cuenta', 'depoturnos', 'favicon', 'file',
   'globe', 'home', 'icon', 'icons', 'inicio', 'login', 'logout', 'manifest', 'mi-turno', 'next',
   'nuevo', 'offline', 'pago', 'pagos', 'panel', 'perfil', 'privacidad', 'registro', 'reservar',
-  'reservas', 'robots', 'salir', 'sitemap', 'soporte', 'static', 'sw', 'terminos', 'turnazo', 'turnos',
+  'reservas', 'robots', 'salir', 'sitemap', 'soporte', 'static', 'sw', 'terminos', 'torneo', 'torneos', 'turnazo', 'turnos',
   'vercel', 'window', 'www',
 ] as const;
 
