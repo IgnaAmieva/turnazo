@@ -40,6 +40,13 @@ export function MpConnectSection({ venueId, mpConnection }: MpConnectSectionProp
   );
   useSavedNotice(pending, state, "Mercado Pago desconectado");
 
+  // Si el servidor rechaza la desconexión, se cierra el diálogo y queda solo el mensaje.
+  const [prevState, setPrevState] = useState(state);
+  if (state !== prevState) {
+    setPrevState(state);
+    if (state?.error) setShowConfirm(false);
+  }
+
   return (
     <div className="bg-surface rounded-2xl border border-line p-6">
       <h2 className="text-lg font-semibold text-ink mb-4">Mercado Pago</h2>

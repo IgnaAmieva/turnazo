@@ -409,6 +409,10 @@ test.describe("cobro con Mercado Pago conectado", () => {
       const alert = page.getByText(msg);
       await expect(alert).toBeVisible({ timeout: 15_000 });
       await expect(page.getByText(/pagos activos/)).toHaveCount(0);
+      // El diálogo de confirmación se cierra: queda solo el mensaje
+      await expect(page.getByRole("button", { name: "Sí, desconectar" })).toHaveCount(0);
+      await expect(page.getByText(/Al desconectar se desactivará el cobro/)).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Desconectar Mercado Pago" })).toBeVisible();
       await alert.scrollIntoViewIfNeeded();
       await page.screenshot({ path: path.join(__dirname, "../../diseno/capturas-turnstile/mp-desconectar-375.png") });
       // Sigue conectado
