@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PanelActionState } from "@/app/actions/panel";
+import { disconnectBlockedMessage, paidBookingBlockingDisconnect } from "@/lib/mp/disconnect";
 
 /**
  * Disconnect MP account from a venue.
@@ -61,19 +62,8 @@ export async function disconnectMpAction(
     return { error: "No se pudo verificar si hay pagos activos. Intentá de nuevo." };
   }
 
-  const nowMs = Date.now();
-  const hasFuturePaid = (paidBookings ?? []).some((b) => {
-    // PostgREST returns tstzrange as: ["2026-11-12 11:00:00+00","2026-11-12 12:30:00+00")
-    const raw = b.period as string;
-    const upper = raw.slice(raw.indexOf(",") + 1).replace(/[\])"]/g, "").trim();
-    const endMs = new Date(upper).getTime();
-    // Unparseable end → treat as future (never disconnect on a doubt)
-    return Number.isNaN(endMs) || endMs > nowMs;
-  });
-
-  if (hasFuturePaid) {
-    return { error: "No podés desconectar con pagos activos. Esperá a que se completen o cancelen." };
-  }
+  const blocking = paidBookingBlockingDisconnect((paidBookings ?? []).map((b) => b.period as string), new Date());
+  if (blocking) return { error: disconnectBlockedMessage(blocking) };
 
   // Reset venue payment settings FIRST so create_booking works without MP.
   // If this fails we return without touching mp_accounts: a venue must never
