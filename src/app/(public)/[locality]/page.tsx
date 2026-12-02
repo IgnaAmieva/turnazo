@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getLocalityBySlug, getVenueWithCourts } from "@/lib/supabase/queries";
 import { getVenueByClubSlug } from "@/lib/supabase/club-queries";
 import { VenueView, type VenueSearch } from "@/components/venue-view";
+import { isTestVenue } from "@/lib/supabase/test-venues";
 
 type Props = {
   params: Promise<{ locality: string }>;
@@ -18,8 +19,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!club) return { title: "No encontrado" };
   const { deporte } = await searchParams;
   const sport = club.sports.find((s) => s.slug === deporte) ?? club.sports[0];
-  const venue = sport ? await getVenueWithCourts(club.id, sport.slug) : null;
-  return venue ? { title: `${venue.name} · Reservá online` } : {};
+  const [venue, isTest] = await Promise.all([sport ? getVenueWithCourts(club.id, sport.slug) : null, isTestVenue(club.id)]);
+  const robots = isTest ? { robots: { index: false } } : {}; // complejo de prueba (040)
+  return venue ? { title: `${venue.name} · Reservá online`, ...robots } : robots;
 }
 
 /**

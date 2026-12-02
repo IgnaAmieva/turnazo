@@ -38,8 +38,8 @@ export default defineConfig({
     timeout: 90_000,
     env: {
       NODE_ENV: "development",
-      // Los torneos del complejo de prueba se ven en la franja del inicio y en /torneos/[id] solo en local (nunca en Vercel)
-      SHOW_TEST_VENUE_TOURNAMENTS: "1",
+      // Los complejos de prueba (040) se ven en el inicio, el buscador, la lista y los torneos solo en local (nunca en Vercel)
+      SHOW_TEST_VENUES: "1",
     },
   },
 });

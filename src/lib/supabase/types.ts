@@ -1515,6 +1515,7 @@ export type Database = {
           allow_full_payment: boolean
           allow_pay_at_venue: boolean
           billing_hidden: boolean
+          is_test: boolean
           cancel_limit_hours: number
           club_slug: string | null
           cover_path: string | null
@@ -1546,6 +1547,7 @@ export type Database = {
           allow_full_payment?: boolean
           allow_pay_at_venue?: boolean
           billing_hidden?: boolean
+          is_test?: boolean
           cancel_limit_hours?: number
           club_slug?: string | null
           cover_path?: string | null
@@ -1576,6 +1578,7 @@ export type Database = {
           allow_full_payment?: boolean
           allow_pay_at_venue?: boolean
           billing_hidden?: boolean
+          is_test?: boolean
           cancel_limit_hours?: number
           club_slug?: string | null
           cover_path?: string | null
