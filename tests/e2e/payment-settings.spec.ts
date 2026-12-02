@@ -24,6 +24,8 @@ import {
   nextWeekday,
   slotParams, waitIdle } from "./helpers";
 
+import { disconnectBlockedMessage } from "../../src/lib/mp/disconnect";
+
 process.loadEnvFile(path.join(__dirname, "../../.env.local"));
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 
@@ -379,6 +381,46 @@ test.describe("cobro con Mercado Pago conectado", () => {
     await expect(page.getByRole("radio", { name: /pagar en el lugar/i })).toBeChecked();
     await expect(page.getByRole("radio", { name: /pagar el total online/i })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /confirmar reserva/i })).toBeVisible();
+  });
+
+  test("con un turno pagado que no se jugó: no desconecta y dice cuál es y cuándo se va a poder", async ({ page, request }) => {
+    // Turno pagado online, sábado 30+ días, 20:00 Mendoza (grilla de 90 min desde las 08:00)
+    const day = nextWeekday(6, 30);
+    const start = new Date(`${day}T23:00:00.000Z`);
+    const end = new Date(start.getTime() + 90 * 60_000);
+    const NAME = "E2E pagado sin jugar";
+    const ins = await request.post(`${SUPABASE_URL}/rest/v1/bookings`, {
+      headers: { ...serviceHeaders, Prefer: "return=representation" },
+      data: {
+        venue_id: VENUE_ID, court_id: COURT_ID, period: `[${start.toISOString()},${end.toISOString()})`,
+        status: "confirmed", payment_status: "paid", customer_name: NAME, customer_phone: "5492622000888",
+        cancel_token: `e2e-${Date.now()}`, price_total: 4500, amount_paid: 4500,
+      },
+    });
+    expect(ins.ok(), await ins.text()).toBe(true);
+    try {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await openVenuePage(page);
+      await page.getByRole("button", { name: "Desconectar Mercado Pago" }).click();
+      await page.getByRole("button", { name: "Sí, desconectar" }).click();
+
+      const msg = disconnectBlockedMessage({ start, end });
+      expect(msg).toMatch(/^Tenés un turno pagado el sábado \d{1,2} de [a-z]+ a las 20:00\. Vas a poder desconectar Mercado Pago cuando termine ese turno \(o si lo cancelás\)\.$/);
+      const alert = page.getByText(msg);
+      await expect(alert).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText(/pagos activos/)).toHaveCount(0);
+      // El diálogo de confirmación se cierra: queda solo el mensaje
+      await expect(page.getByRole("button", { name: "Sí, desconectar" })).toHaveCount(0);
+      await expect(page.getByText(/Al desconectar se desactivará el cobro/)).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Desconectar Mercado Pago" })).toBeVisible();
+      await alert.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: path.join(__dirname, "../../diseno/capturas-turnstile/mp-desconectar-375.png") });
+      // Sigue conectado
+      expect(await readMpUserId(request)).toBe(FAKE_MP_USER_ID);
+    } finally {
+      await request.delete(`${SUPABASE_URL}/rest/v1/bookings?venue_id=eq.${VENUE_ID}&customer_name=eq.${encodeURIComponent(NAME)}`,
+        { headers: { ...serviceHeaders, Prefer: "return=minimal" } });
+    }
   });
 
   test("desconectar Mercado Pago apaga la seña y el pago total", async ({ page, request }) => {

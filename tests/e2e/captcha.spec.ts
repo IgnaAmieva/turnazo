@@ -126,3 +126,33 @@ test("login y registro tienen captcha; sin token no se entra", async ({ page }) 
     expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
 });
+
+// ---------------------------------------------------------------------------
+// El cuadro de Cloudflare entra en el ancho de la tarjeta (login, registro, reservar)
+// ---------------------------------------------------------------------------
+for (const width of [375, 320]) {
+  test(`a ${width} px el cuadro del captcha no es más ancho que el formulario`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 800 }, storageState: { cookies: [], origins: [] } });
+    const page = await ctx.newPage();
+    for (const url of ["/login", "/registro?tipo=jugador", "/registro?tipo=complejo", reservarUrl(14)]) {
+      await page.goto(url);
+      const box = page.locator("[data-captcha-box]");
+      await expect(box, url).toBeAttached();
+      // Que el widget ya esté puesto (lo agrega el script de Cloudflare)
+      await page.waitForFunction(() => (document.querySelector("[data-captcha-box]")?.childElementCount ?? 0) > 0, null, { timeout: 20_000 });
+      const m = await page.evaluate(() => {
+        const b = document.querySelector("[data-captcha-box]") as HTMLElement;
+        const form = b.closest("form") as HTMLElement;
+        const r = b.getBoundingClientRect(), f = form.getBoundingClientRect();
+        return { left: r.left, right: r.right, fl: f.left, fr: f.right, scaled: b.style.transform !== "", page: document.documentElement.scrollWidth };
+      });
+      expect(m.left, url).toBeGreaterThanOrEqual(m.fl - 0.5);
+      expect(m.right, url).toBeLessThanOrEqual(m.fr + 0.5);
+      expect(m.page, url).toBeLessThanOrEqual(width);
+      // Con 300 px o más (mínimo de Cloudflare) ocupa todo el ancho; con menos, se achica
+      if (m.fr - m.fl >= 300) { expect(m.scaled, url).toBe(false); expect(m.right - m.left, url).toBeGreaterThan(m.fr - m.fl - 1); }
+      else expect(m.scaled, url).toBe(true);
+    }
+    await ctx.close();
+  });
+}

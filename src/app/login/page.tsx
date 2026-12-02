@@ -14,7 +14,7 @@ export default function LoginPage() {
           <Link href="/" aria-label={`${APP_NAME}, inicio`} className="inline-flex min-h-11 items-center"><BrandLogo size={40} /></Link>
           <p className="text-ink-muted text-sm mt-1">Entrá a tu cuenta</p>
         </div>
-        <div className="bg-surface rounded-2xl border border-line shadow-sm p-6">
+        <div className="bg-surface rounded-2xl border border-line shadow-sm p-5 sm:p-6">
           <h1 className="text-lg font-semibold text-ink mb-5">Iniciar sesión</h1>
           <LoginForm />
         </div>

@@ -143,11 +143,37 @@ export function useTurnstile(formRef: RefObject<HTMLFormElement | null>, resetKe
   return { boxRef, status, errorKind, waiting, retry, guardSubmit };
 }
 
-/** Lugar del widget (data-captcha-slot) y aviso si falló. */
+/** Ancho mínimo del widget "flexible" de Cloudflare (no baja de esto). */
+const WIDGET_MIN = 300;
+/** Alto del widget (para no dejar hueco cuando se achica). */
+const WIDGET_H = 65;
+
+/**
+ * Lugar del widget (data-captcha-slot) y aviso si falló.
+ * El widget ("flexible") ocupa todo el ancho del formulario. Si el formulario
+ * mide menos de 300 px (el mínimo de Cloudflare), se achica a escala para que
+ * nunca quede más ancho que la tarjeta.
+ */
 export function TurnstileSlot({ boxRef, status, errorKind = 'load', retry }: Pick<ReturnType<typeof useTurnstile>, 'boxRef' | 'status' | 'retry'> & { errorKind?: 'load' | 'verify' }) {
+  const slotRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const el = slotRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const fit = () => setScale(Math.min(1, el.clientWidth / WIDGET_MIN));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const shrunk = scale < 1;
   return (
-    <div data-captcha-slot="" data-captcha-status={status}>
-      <div ref={boxRef} className="flex justify-center empty:hidden" />
+    <div ref={slotRef} data-captcha-slot="" data-captcha-status={status} className="w-full max-w-full">
+      <div ref={boxRef} data-captcha-box="" className="w-full empty:hidden"
+        style={shrunk ? {
+          width: WIDGET_MIN, transform: `scale(${scale})`, transformOrigin: 'left top',
+          marginBottom: -Math.round(WIDGET_H * (1 - scale)),
+        } : undefined} />
       {status === 'error' && (
         <div role="alert" data-testid="captcha-error"
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-2 px-4 py-2 text-sm text-ink">

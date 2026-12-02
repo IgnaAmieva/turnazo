@@ -40,14 +40,14 @@ export default async function RegistroPage({ searchParams }: Props) {
         )}
 
         {step === 'complejo' && (
-          <div className="bg-surface rounded-2xl border border-line shadow-sm p-6">
+          <div className="bg-surface rounded-2xl border border-line shadow-sm p-5 sm:p-6">
             <h1 className="text-lg font-semibold text-ink mb-5">Crear cuenta de dueño</h1>
             <RegisterForm />
           </div>
         )}
 
         {step === 'jugador' && (
-          <div className="bg-surface rounded-2xl border border-line shadow-sm p-6">
+          <div className="bg-surface rounded-2xl border border-line shadow-sm p-5 sm:p-6">
             <h1 className="text-lg font-extrabold text-ink">Crear cuenta para reservar</h1>
             <p className="mt-1 mb-5 text-sm text-ink-muted">Tu nombre y tu celular quedan guardados para cada reserva, y ves tus turnos en un solo lugar.</p>
             <PlayerRegisterForm />

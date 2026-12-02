@@ -403,7 +403,7 @@ describe("disconnectMpAction", () => {
 
     try {
       const result = await disconnect();
-      expect(result?.error).toMatch(/pagos activos/);
+      expect(result?.error).toMatch(/^Tenés un turno pagado el [a-záéíóú]+ \d{1,2} de [a-z]+ a las \d{2}:\d{2}\. Vas a poder desconectar Mercado Pago cuando termine ese turno \(o si lo cancelás\)\.$/);
       expect(await countMpAccounts()).toBe(1);
       expect(await readVenueSettings()).toEqual({
         deposit_required: true,
@@ -422,7 +422,7 @@ describe("disconnectMpAction", () => {
 
     try {
       const result = await disconnect();
-      expect(result?.error).toMatch(/pagos activos/);
+      expect(result?.error).toMatch(/^Tenés un turno pagado el [a-záéíóú]+ \d{1,2} de [a-z]+ a las \d{2}:\d{2}\. Vas a poder desconectar Mercado Pago cuando termine ese turno \(o si lo cancelás\)\.$/);
       expect(await countMpAccounts()).toBe(1);
     } finally {
       await db.from("bookings").delete().eq("id", bookingId);
