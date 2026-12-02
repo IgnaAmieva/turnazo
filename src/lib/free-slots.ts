@@ -2,21 +2,21 @@
  * Turnos libres (y con precio) de varias canchas, para el inicio ("Lo antes
  * posible") y la lista de complejos (próximos turnos por franja).
  *
- * Cuidado con la carga: la disponibilidad sale de get_court_availability,
- * una llamada por cancha. Por eso:
+ * Cuidado con la carga (ver diseno/estres):
  *   - las canchas se traen con UNA consulta (complejos + canchas + horarios + precios);
- *   - la disponibilidad se pide una sola vez por cancha y fecha en cada
- *     request (React cache), y como mucho para MAX_COURTS canchas;
+ *   - los ocupados de TODAS las canchas, también con una consulta por fecha
+ *     (getBookedByCourt, con caché de 20 s que se borra al reservar), una sola
+ *     vez por request (React cache), y como mucho para MAX_COURTS canchas;
  *   - solo se pide la fecha que hace falta (hoy y, si hoy no hay nada, mañana).
  */
 import { cache } from 'react';
 import { publicCache, publicDb } from '@/lib/supabase/public-db';
-import { getCourtAvailability, type CourtWithSchedule } from '@/lib/supabase/queries';
+import { getBookedByCourt, type CourtWithSchedule } from '@/lib/supabase/queries';
 import {
-  generateSlots, mendozaToUtc, parseTstzrange, todayInMendoza, weekdayInMendoza,
+  generateSlots, mendozaToUtc, todayInMendoza, weekdayInMendoza,
 } from '@/lib/slots';
 
-/** Tope de canchas consultadas por pantalla (una llamada a la base por cancha). */
+/** Tope de canchas por pantalla (cuántas se arman y se muestran). */
 export const MAX_COURTS = 24;
 
 export type VenueForList = {
@@ -77,12 +77,16 @@ export const getVenuesForList = cache(publicCache(async (localityId: string, spo
   }));
 }, "getVenuesForList"));
 
-/** Ocupados de una cancha en el día (30 h desde la medianoche, como la página del complejo). */
-const bookedFor = cache(async (courtId: string, date: string) => {
+/**
+ * Ocupados de esas canchas en el día (30 h desde la medianoche, como la página
+ * del complejo), en una consulta. `courtsKey` = "cancha:complejo,..." ordenado,
+ * para que React cache lo reuse dentro del mismo request.
+ */
+const bookedOn = cache(async (courtsKey: string, date: string) => {
+  const courts = courtsKey ? courtsKey.split(',').map((p) => { const [id, venueId] = p.split(':'); return { id, venueId }; }) : [];
   const from = mendozaToUtc(date, '00:00:00');
   const to = new Date(from.getTime() + 30 * 3600 * 1000);
-  const rows = await getCourtAvailability(courtId, from.toISOString(), to.toISOString());
-  return rows.map((r) => parseTstzrange(r.period as string));
+  return getBookedByCourt(courts, from.toISOString(), to.toISOString());
 });
 
 /** Día siguiente a una fecha YYYY-MM-DD. */
@@ -99,11 +103,12 @@ export async function freeSlots(venues: VenueForList[], date: string, now = new 
   const weekday = weekdayInMendoza(date);
   const cutoff = date <= todayInMendoza(now) ? now : undefined;
   const courts = venues.flatMap((v) => v.courts.map((c) => ({ v, c }))).slice(0, MAX_COURTS);
+  const open = courts.filter(({ c }) => c.hours.some((h) => h.weekday === weekday));
+  const bookedByCourt = await bookedOn(open.map(({ v, c }) => `${c.id}:${v.id}`).sort().join(','), date);
 
-  const perCourt = await Promise.all(courts.map(async ({ v, c }) => {
+  const perCourt = open.map(({ v, c }) => {
     const hours = c.hours.filter((h) => h.weekday === weekday);
-    if (hours.length === 0) return [];
-    const booked = await bookedFor(c.id, date);
+    const booked = bookedByCourt.get(c.id) ?? [];
     return generateSlots({
       date, hours, slotMinutes: c.slot_minutes, booked, cutoff,
       prices: c.prices.filter((p) => p.weekday === weekday),
@@ -114,7 +119,7 @@ export async function freeSlots(venues: VenueForList[], date: string, now = new 
         venueId: v.id, venueName: v.name, courtId: c.id, courtName: c.name,
         date, start: s.start, end: s.end, price: s.price as number,
       }));
-  }));
+  });
 
   return perCourt.flat().sort((a, b) => a.start.getTime() - b.start.getTime() || a.venueName.localeCompare(b.venueName, 'es'));
 }

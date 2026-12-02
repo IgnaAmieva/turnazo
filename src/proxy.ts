@@ -1,11 +1,25 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { PRE_PREFIX, preRenderedPath } from '@/lib/pre-rendered'
 
 /** Rutas que necesitan saber quién es (y renovar la sesión). El resto (la web pública) no pregunta a Supabase Auth. */
 const AUTH_PATHS = ['/panel', '/admin', '/login', '/registro', '/cuenta', '/mis-turnos']
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  // Páginas públicas pre-armadas (ISR): /_isr solo se llega desviado desde acá
+  if (pathname === PRE_PREFIX || pathname.startsWith(`${PRE_PREFIX}/`)) {
+    return new NextResponse(null, { status: 404 })
+  }
+  const pre = preRenderedPath({
+    method: request.method, pathname, search: request.nextUrl.search, rsc: request.headers.has('rsc'),
+  })
+  if (pre) {
+    const url = request.nextUrl.clone()
+    url.pathname = pre
+    return NextResponse.rewrite(url)
+  }
   if (!AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     return NextResponse.next({ request })
   }

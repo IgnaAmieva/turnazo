@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeArgentinePhone } from "@/lib/phone";
 import type { PanelActionState } from "@/app/actions/panel";
+import { invalidateVenue } from "@/lib/supabase/public-live";
 
 /**
  * Turnos fijos (037): el mismo día y hora todas las semanas. La serie crea
@@ -70,6 +71,7 @@ export async function createRecurringAction(_prev: PanelActionState, formData: F
   const res = (data ?? {}) as { ok?: boolean; error?: string; id?: string; conflicts?: string[] };
   if (!res.ok) return { error: MESSAGES[res.error ?? ""] ?? "No se pudo guardar. Intentá de nuevo." };
 
+  invalidateVenue(d.venue_id); // la web pública lo ve al toque (caché de 20 s)
   revalidatePath(`/panel/complejos/${d.venue_id}/agenda`);
   revalidatePath(`/panel/complejos/${d.venue_id}/fijos`);
   const choques = (res.conflicts ?? []).join(",");
@@ -97,6 +99,7 @@ export async function endRecurringAction(_prev: PanelActionState, formData: Form
   const res = (data ?? {}) as { ok?: boolean; error?: string };
   if (!res.ok) return { error: MESSAGES[res.error ?? ""] ?? "No se pudo dar de baja. Intentá de nuevo." };
 
+  invalidateVenue(venue_id);
   revalidatePath(`/panel/complejos/${venue_id}/agenda`);
   revalidatePath(`/panel/complejos/${venue_id}/fijos`);
   return null;

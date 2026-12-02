@@ -6,6 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 import { cache } from "react";
 import { formatLabel } from "@/lib/court-format";
 import { publicCache, publicDb } from "@/lib/supabase/public-db";
+import { liveCache, venueTag } from "@/lib/supabase/public-live";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { parseTstzrange, type BookedPeriod } from "@/lib/slots";
 
 // ---------------------------------------------------------------------------
 // Localidades
@@ -227,22 +230,52 @@ export const getVenueWithCourts = cache(publicCache(async (
 
 
 // ---------------------------------------------------------------------------
-// Disponibilidad (períodos ocupados) vía RPC pública
+// Turnos ocupados de varias canchas, en UNA consulta y con caché corta
 // ---------------------------------------------------------------------------
 
-export async function getCourtAvailability(
-  courtId: string,
-  dateFrom: string,
-  dateTo: string
-): Promise<{ period: string }[]> {
-  const supabase = publicDb(); // anon, sin cookies; sin caché: siempre fresca
-  const { data, error } = await supabase.rpc("get_court_availability", {
-    p_court_id: courtId,
-    p_from: dateFrom,
-    p_to: dateTo,
-  });
-  if (error) throw error;
-  return (data ?? []) as { period: string }[];
+type BookedRow = { court_id: string; period: string; status: string; hold_expires_at: string | null };
+
+/**
+ * Lo mismo que get_court_availability (confirmados y holds vigentes que se
+ * cruzan con el rango) pero para todas las canchas a la vez: antes era una
+ * llamada por cancha (el inicio hacía hasta 24). Solo sale la cancha, el
+ * horario y el estado: nunca nombres ni teléfonos. Va con el cliente del
+ * servidor porque anon no lee bookings (RLS); no cambia nada en la base.
+ * Los holds se guardan con su vencimiento y se filtran al usarlos (abajo):
+ * un hold que vence mientras está guardado se libera a tiempo.
+ */
+const fetchBooked = liveCache(
+  async (courtIds: string[], _venueIds: string[], from: string, to: string): Promise<BookedRow[]> => {
+    const { data, error } = await createAdminClient()
+      .from("bookings")
+      .select("court_id, period, status, hold_expires_at")
+      .in("court_id", courtIds)
+      .overlaps("period", `[${from},${to})`)
+      .in("status", ["confirmed", "hold"]);
+    if (error) throw error;
+    return (data ?? []) as BookedRow[];
+  },
+  "bookedPeriods",
+  (_courtIds, venueIds) => venueIds.map(venueTag),
+);
+
+/** Ocupados por cancha (vacío si no tiene nada) entre from y to. */
+export async function getBookedByCourt(
+  courts: { id: string; venueId: string }[],
+  from: string,
+  to: string,
+  now = new Date(),
+): Promise<Map<string, BookedPeriod[]>> {
+  const ids = [...new Set(courts.map((c) => c.id))].sort();
+  const venueIds = [...new Set(courts.map((c) => c.venueId))].sort();
+  const out = new Map<string, BookedPeriod[]>(ids.map((id) => [id, []]));
+  if (ids.length === 0) return out;
+  for (const r of await fetchBooked(ids, venueIds, from, to)) {
+    const live = r.status === "confirmed"
+      || (r.status === "hold" && r.hold_expires_at !== null && Date.parse(r.hold_expires_at) > now.getTime());
+    if (live) out.get(r.court_id)?.push(parseTstzrange(r.period));
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------

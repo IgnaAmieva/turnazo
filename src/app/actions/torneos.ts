@@ -17,6 +17,7 @@ import { parsePrice } from "@/lib/money";
 import { normalizeArgentinePhone } from "@/lib/phone";
 import { checkBookingAbuse } from "@/lib/abuse";
 import { categoryRange } from "@/lib/torneos";
+import { invalidateVenue } from "@/lib/supabase/public-live";
 
 export type TorneoResult = {
   ok?: true; error?: string; fieldErrors?: Record<string, string>; id?: string;
@@ -66,6 +67,8 @@ async function audit(venueId: string, userId: string, entity: string, entityId: 
 }
 
 const done = (venueId: string) => {
+  // La web pública (torneos, clases, ranking y turnos que bloquean las clases) lo ve al toque
+  invalidateVenue(venueId, { torneos: true });
   revalidatePath(`/panel/complejos/${venueId}/torneos`, "layout");
   revalidatePath(`/panel/complejos/${venueId}/caja`);
 };
@@ -275,6 +278,8 @@ export async function registerTeamAction(tournamentId: string, _s: TorneoResult 
     if (error) console.error("[torneo] tournament_register:", error.message);
     return { error: msg(res.error, "No se pudo completar la inscripción. Intentá de nuevo.") };
   }
+  // Un lugar menos en el torneo, en la web pública también
+  invalidateVenue(res.venue_id ?? null, { torneos: true });
   if (res.venue_id) revalidatePath(`/panel/complejos/${res.venue_id}/torneos`, "layout");
   return { ok: true, id: res.id, spotsLeft: res.spots_left };
 }

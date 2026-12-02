@@ -31,7 +31,7 @@ const ownerB = createClient(supabaseUrl, anonKey, noSession);
 // el test elija (el atacante es el dueño B).
 let currentClient: SupabaseClient = ownerB;
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => currentClient }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), unstable_cache: (fn: unknown) => fn }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), revalidateTag: vi.fn(), unstable_cache: (fn: unknown) => fn }));
 vi.mock("next/navigation", () => ({ redirect: (url: string) => { throw new Error("NEXT_REDIRECT " + url); } }));
 vi.mock("@/lib/push", () => ({ triggerPushSend: async () => {} }));
 

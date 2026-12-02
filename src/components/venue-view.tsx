@@ -2,10 +2,10 @@ import {
   getLocalityBySlug,
   getSportBySlug,
   getVenueWithCourts,
-  getCourtAvailability,
+  getBookedByCourt,
 } from "@/lib/supabase/queries";
 import {
-  todayInMendoza, mendozaToUtc, parseTstzrange, generateSlots, weekdayInMendoza, formatTimeMendoza,
+  todayInMendoza, mendozaToUtc, generateSlots, weekdayInMendoza, formatTimeMendoza,
 } from "@/lib/slots";
 import { nextDate } from "@/lib/free-slots";
 import { dayChip } from "@/lib/list-day";
@@ -13,7 +13,7 @@ import CourtCalendar from "@/components/court-calendar";
 import AvailabilityWatcher from "@/components/availability-watcher";
 import { BookingSheetProvider, type SheetSlot } from "@/components/booking-sheet";
 import { getAppProducts } from "@/lib/supabase/stock-queries";
-import { getClasses, getRanking, getVenueTournaments } from "@/lib/supabase/torneos-queries";
+import { getPublicClasses, getPublicRanking, getVenueTournaments } from "@/lib/supabase/torneos-queries";
 import { ClassCard, Cup, PublicRanking, TournamentCard, TournamentNotice } from "@/components/torneos-public";
 import { hhmm, isoDow, tournamentDays } from "@/lib/torneos";
 import { RememberSearch } from "@/components/player-memory-ui";
@@ -81,8 +81,8 @@ export async function VenueView({ localitySlug: lSlug, sportSlug: sSlug, venueId
     getAppProducts(venueId),
     // Torneos, clases y ranking (033): sin la 033 vuelven vacíos
     getVenueTournaments(venueId, today),
-    getClasses(venueId, true),
-    getRanking(venueId, true),
+    getPublicClasses(venueId),
+    getPublicRanking(venueId),
   ]);
 
   if (!locality || !sport || !venue) notFound();
@@ -94,16 +94,9 @@ export async function VenueView({ localitySlug: lSlug, sportSlug: sSlug, venueId
     mendozaToUtc(date, "00:00:00").getTime() + 30 * 60 * 60 * 1000
   ).toISOString();
 
-  // Obtener disponibilidad de todas las canchas en paralelo
-  const availabilityByCourtId = Object.fromEntries(
-    await Promise.all(
-      venue.courts.map(async (court) => {
-        const rows = await getCourtAvailability(court.id, dayStart, dayEnd);
-        const booked = rows.map((r) => parseTstzrange(r.period as string));
-        return [court.id, booked] as const;
-      })
-    )
-  );
+  // Ocupados de todas las canchas en una consulta (caché de 20 s que se borra al reservar)
+  const bookedByCourt = await getBookedByCourt(venue.courts.map((ct) => ({ id: ct.id, venueId })), dayStart, dayEnd);
+  const availabilityByCourtId = Object.fromEntries(venue.courts.map((ct) => [ct.id, bookedByCourt.get(ct.id) ?? []]));
 
   // En modo club todo queda en /{club} (con ?deporte= si no es el primero)
   const basePath = club ? `/${club.slug}` : `/${lSlug}/${sSlug}/${venueId}`;

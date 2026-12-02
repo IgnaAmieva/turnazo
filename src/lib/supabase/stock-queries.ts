@@ -3,6 +3,7 @@
  * La base filtra por complejo (RLS is_venue_member); igual se pide el rol antes.
  */
 import { createClient } from "@/lib/supabase/server";
+import { liveCache, venueTag } from "@/lib/supabase/public-live";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPanelUser, getVenueRole, isMissing032 } from "@/lib/supabase/panel-access";
 import type { CajaBooking, CajaPayment, CajaSale, CajaTorneo } from "@/lib/caja";
@@ -147,8 +148,8 @@ export async function getTeam(venueId: string): Promise<{ members: TeamMember[];
   return { members: res.members ?? [], invites: res.invites ?? [], fetchedAt: Date.now() };
 }
 
-/** Productos para el jugador (marcados para la app y con stock). [] sin la 032. */
-export async function getAppProducts(venueId: string): Promise<{ products: Pick<Product, "id" | "name" | "price" | "stock" | "photo_path">[]; extrasPayment: "complejo" | "sena" }> {
+/** Productos para el jugador (marcados para la app y con stock). [] sin la 032. Caché de 20 s que se borra al cambiar stock o vender. */
+export const getAppProducts = liveCache(async (venueId: string): Promise<{ products: Pick<Product, "id" | "name" | "price" | "stock" | "photo_path">[]; extrasPayment: "complejo" | "sena" }> => {
   const admin = createAdminClient();
   const [{ data, error }, { data: venue }] = await Promise.all([
     admin.from("products").select("id, name, price, stock, photo_path")
@@ -160,7 +161,7 @@ export async function getAppProducts(venueId: string): Promise<{ products: Pick<
     products: (data ?? []).filter((p) => p.stock === null || p.stock > 0).map((p) => ({ ...p, price: Number(p.price) })),
     extrasPayment: (venue as { extras_payment?: string } | null)?.extras_payment === "sena" ? "sena" : "complejo",
   };
-}
+}, "appProducts", (venueId) => [venueTag(venueId)]);
 
 /** Aviso de la 034: un pago llegó después de que venció la reserva y no había stock para sus extras. */
 export type ExtrasSinStock = {

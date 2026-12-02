@@ -13,6 +13,7 @@ import { requireVenueRole } from "@/lib/supabase/panel-access";
 import { detectLogoType, LOGO_BUCKET, LOGO_UPLOAD_MAX_BYTES } from "@/lib/venue-logo";
 import { shrinkImage } from "@/lib/venue-logo-shrink";
 import { parsePrice } from "@/lib/money";
+import { invalidateVenue } from "@/lib/supabase/public-live";
 
 export type StockResult = { ok?: true; error?: string; fieldErrors?: Record<string, string>; saleId?: string; total?: number; productId?: string };
 
@@ -45,6 +46,7 @@ async function audit(venueId: string, userId: string, entity: string, entityId: 
 }
 
 const done = (venueId: string) => {
+  invalidateVenue(venueId); // los productos de la web pública, al toque
   revalidatePath(`/panel/complejos/${venueId}/stock`);
   revalidatePath(`/panel/complejos/${venueId}/caja`);
 };
