@@ -13,6 +13,7 @@ import { detectLogoType, LOGO_BUCKET, LOGO_UPLOAD_MAX_BYTES } from "@/lib/venue-
 import { shrinkCover, shrinkLogo } from "@/lib/venue-logo-shrink";
 import { resolveLocality, type ResolvedLocality } from "@/lib/locality-resolver";
 import { FORMAT_VALUES } from "@/lib/court-format";
+import { invalidateVenue } from "@/lib/supabase/public-live";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -989,6 +990,7 @@ export async function cancelBookingPanelAction(
   if (outboxErr) console.error("[panel] outbox insert failed on cancel:", outboxErr.code ?? "", outboxErr.message);
   void triggerPushSend();
 
+  invalidateVenue(venueId); // la web pública lo ve al toque (caché de 20 s)
   revalidatePath(`/panel/complejos/${venueId}/agenda`);
   if (date) revalidatePath(`/panel/complejos/${venueId}/agenda?fecha=${date}`);
   return null;
@@ -1191,6 +1193,7 @@ export async function createManualBlockAction(
   });
   if (blockCreateAuditErr) return auditError(blockCreateAuditErr);
 
+  invalidateVenue(venueId); // la web pública lo ve al toque (caché de 20 s)
   revalidatePath(`/panel/complejos/${venueId}/agenda`);
   if (date) revalidatePath(`/panel/complejos/${venueId}/agenda?fecha=${date}`);
   return null;
@@ -1257,6 +1260,7 @@ export async function createBookingPanelAction(
   });
   if (auditErr) return auditError(auditErr);
 
+  invalidateVenue(venueId); // la web pública lo ve al toque (caché de 20 s)
   revalidatePath(`/panel/complejos/${venueId}/agenda`);
   if (date) revalidatePath(`/panel/complejos/${venueId}/agenda?fecha=${date}`);
   return null;

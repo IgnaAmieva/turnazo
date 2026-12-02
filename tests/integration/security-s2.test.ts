@@ -28,7 +28,7 @@ let currentIp = "";
 const turnstileMock = vi.fn();
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-real-ip": currentIp }) }));
 vi.mock("@/lib/turnstile", () => ({ verifyTurnstile: (...a: unknown[]) => turnstileMock(...a) }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), unstable_cache: (fn: unknown) => fn }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), revalidateTag: vi.fn(), unstable_cache: (fn: unknown) => fn }));
 vi.mock("next/navigation", () => ({ redirect: (url: string) => { throw new Error("NEXT_REDIRECT " + url); } }));
 vi.mock("@/lib/push", () => ({ triggerPushSend: async () => {} }));
 const signIn = vi.fn(async () => ({ error: { message: "no" } }));

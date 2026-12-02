@@ -14,6 +14,13 @@ export default function AvailabilityWatcher({ courtId, date }: Props) {
 
   useEffect(() => {
     const supabase = createClient();
+    // El aviso puede llegar un instante antes de que el servidor borre la caché
+    // corta de turnos (20 s): se refresca ya y otra vez a los 2 s.
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const refresh = () => {
+      router.refresh();
+      timers.push(setTimeout(() => router.refresh(), 2000));
+    };
 
     const channel = supabase
       .channel(`bookings:court:${courtId}:${date}`)
@@ -25,7 +32,7 @@ export default function AvailabilityWatcher({ courtId, date }: Props) {
           table: 'bookings',
           filter: `court_id=eq.${courtId}`,
         },
-        () => router.refresh()
+        refresh
       )
       .on(
         'postgres_changes',
@@ -35,11 +42,12 @@ export default function AvailabilityWatcher({ courtId, date }: Props) {
           table: 'bookings',
           filter: `court_id=eq.${courtId}`,
         },
-        () => router.refresh()
+        refresh
       )
       .subscribe();
 
     return () => {
+      timers.forEach(clearTimeout);
       supabase.removeChannel(channel);
     };
   }, [courtId, date, router]);

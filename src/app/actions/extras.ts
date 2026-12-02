@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireVenueRole } from "@/lib/supabase/panel-access";
 import type { PanelActionState } from "@/app/actions/panel";
+import { invalidateVenue } from "@/lib/supabase/public-live";
 
 export async function updateExtrasPaymentAction(venueId: string, _s: PanelActionState, formData: FormData): Promise<PanelActionState> {
   const access = await requireVenueRole(venueId, "owner");
@@ -24,6 +25,7 @@ export async function updateExtrasPaymentAction(venueId: string, _s: PanelAction
     new_data: { extras_payment: value },
   });
   if (auditErr) return { error: "No se pudo registrar el cambio. Intentá de nuevo." };
+  invalidateVenue(venueId);
   revalidatePath(`/panel/complejos/${venueId}/cobros`);
   return {};
 }

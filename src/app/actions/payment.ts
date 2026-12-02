@@ -15,6 +15,7 @@ import type { BookingActionState } from '@/app/actions/booking';
 import { checkBookingAbuse, allowReconcile } from '@/lib/abuse';
 import { clubParam, withClub } from '@/lib/club-link';
 import { resolveClubForVenue } from '@/lib/supabase/club-queries';
+import { invalidateVenue } from '@/lib/supabase/public-live';
 
 // ---------------------------------------------------------------------------
 // Schema
@@ -114,6 +115,8 @@ export async function startPaymentAction(
 
   const bookingId   = res.booking_id as string;
   const cancelToken = res.cancel_token as string;
+  // El hold ya ocupa el turno: la web pública lo deja de mostrar libre
+  invalidateVenue(data.venue_id);
   // El monto sale SIEMPRE de la base (amount_to_pay), nunca del formulario.
   let amount       = Number(res.amount_to_pay);
 
@@ -282,6 +285,7 @@ export async function cancelHoldAction(token: string, club: string | null = null
       .eq('id', booking.id)
       .eq('status', 'hold');
     if (error) console.error('[pago] no se pudo cancelar el hold', booking.id, error.message);
+    else invalidateVenue(booking.venue_id);
 
     // Best-effort: cancelar la orden en MP para que no se pueda pagar después.
     // Si igual se paga (orden ya en proceso), el webhook la reembolsa.

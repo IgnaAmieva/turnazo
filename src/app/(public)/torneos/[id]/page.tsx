@@ -7,7 +7,12 @@ import { todayInMendoza } from "@/lib/slots";
 import { ACTIVE_LABEL, STATE_LABEL, activeState, cat, categoryLabel, ramaLabel, tournamentDates, tournamentState, torneoLabel, torneoCats } from "@/lib/torneos";
 import { Cup } from "@/components/torneos-public";
 
-export const dynamic = "force-dynamic";
+// Pre-armada: se regenera cada 20 s o al toque cuando cambia un torneo (TORNEOS_TAG)
+export const revalidate = 20;
+/** Ninguno al compilar: cada torneo se arma con la primera visita y queda guardado. */
+export function generateStaticParams() {
+  return [];
+}
 
 type Props = { params: Promise<{ id: string }> };
 

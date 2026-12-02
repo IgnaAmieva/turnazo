@@ -5,13 +5,14 @@ import { todayInMendoza } from "@/lib/slots";
 import { categoryLabel, ramaLabel, tournamentDates, torneoLabel } from "@/lib/torneos";
 import { Cup } from "@/components/torneos-public";
 
-export const dynamic = "force-dynamic";
+// Pre-armada: se regenera cada 20 s o al toque cuando cambia un torneo (TORNEOS_TAG)
+export const revalidate = 20;
 export const metadata: Metadata = { title: "Torneos" };
 
 /** Todos los torneos abiertos (033). Tocar uno abre el complejo en el día del torneo, con "Anotarme". */
 export default async function TorneosPublicPage() {
   const today = todayInMendoza(new Date());
-  const list = await getOpenTournaments(today);
+  const list = await getOpenTournaments(today, null, 30);
   return (
     <div className="mx-auto max-w-lg" data-testid="torneos-publicos">
       <h1 className="mb-1 text-2xl font-extrabold text-ink">Torneos</h1>

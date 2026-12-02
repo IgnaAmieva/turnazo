@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isMissing032 } from "@/lib/supabase/panel-access";
 import { activeState, type ActiveState, type Rama, type TorneoSport, type Wins } from "@/lib/torneos";
+import { liveCache, TORNEOS_TAG, venueTag } from "@/lib/supabase/public-live";
 
 export type Tournament = {
   id: string; venue_id: string; name: string; rama: Rama; cat_min: number | null; cat_max: number | null;
@@ -85,6 +86,10 @@ export async function getClasses(venueId: string, admin = false): Promise<ClassR
   });
 }
 
+/** Clases y ranking de la página pública del complejo: caché de 20 s que se borra al guardar. */
+export const getPublicClasses = liveCache((venueId: string) => getClasses(venueId, true), "publicClasses", (venueId) => [venueTag(venueId)]);
+export const getPublicRanking = liveCache((venueId: string) => getRanking(venueId, true), "publicRanking", (venueId) => [venueTag(venueId)]);
+
 /** Mantiene los bloqueos de las clases 12 semanas adelante (al abrir "Clases"). */
 export async function topUpClassBlocks(venueId: string): Promise<void> {
   const supabase = await createClient();
@@ -95,14 +100,14 @@ export async function topUpClassBlocks(venueId: string): Promise<void> {
 // Público (la página del complejo y el aviso al entrar)
 // ---------------------------------------------------------------------------
 
-/** Torneos del complejo que todavía no terminaron. */
-export async function getVenueTournaments(venueId: string, today: string): Promise<Tournament[]> {
+/** Torneos del complejo que todavía no terminaron (caché de 20 s que se borra al guardar). */
+export const getVenueTournaments = liveCache(async (venueId: string, today: string): Promise<Tournament[]> => {
   const admin = createAdminClient();
   const { data, error } = await admin.from("tournaments").select(T_COLS)
     .eq("venue_id", venueId).is("deleted_at", null).gte("end_date", today).order("start_date").limit(20);
   if (error) return [];
   return withSpots(admin, (data ?? []) as Omit<Tournament, "taken">[]);
-}
+}, "venueTournaments", (venueId) => [venueTag(venueId), TORNEOS_TAG]);
 
 export type NextTournament = Tournament & { venue_name: string; venue_path: string };
 
@@ -110,7 +115,7 @@ export type NextTournament = Tournament & { venue_name: string; venue_path: stri
  * Torneos abiertos (con lugar y sin cerrar) de complejos publicados, del más
  * cercano al más lejano. En modo club, solo los del complejo. Sin la 033, [].
  */
-export async function getOpenTournaments(today: string, venueId?: string | null, limit = 30): Promise<NextTournament[]> {
+export const getOpenTournaments = liveCache(async (today: string, venueId: string | null, limit: number): Promise<NextTournament[]> => {
   const admin = createAdminClient();
   let q = admin.from("tournaments")
     .select(`${T_COLS}, venues!inner(id, name, status, billing_hidden, localities(slug), courts(active, sports(slug)))`)
@@ -126,11 +131,11 @@ export async function getOpenTournaments(today: string, venueId?: string | null,
     // El torneo es de un deporte (038): el complejo se abre en ese deporte
     return { ...t, venue_name: v.name, venue_path: `/${v.localities?.slug ?? ""}/${t.sport}/${v.id}` };
   });
-}
+}, "openTournaments", (_today, venueId) => [TORNEOS_TAG, ...(venueId ? [venueTag(venueId)] : [])]);
 
 /** El aviso al entrar: el torneo abierto más cercano. */
 export async function getNextOpenTournament(today: string, venueId?: string | null): Promise<NextTournament | null> {
-  return (await getOpenTournaments(today, venueId, 10))[0] ?? null;
+  return (await getOpenTournaments(today, venueId ?? null, 10))[0] ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -152,7 +157,7 @@ export type ActiveTournament = Tournament & { venue_name: string; state: ActiveS
  * (aprobados y sin ocultar) de esa localidad que tienen canchas activas de ese
  * deporte. Solo campos públicos del torneo. Sin la 033, [].
  */
-export async function getActiveTournaments(localityId: string, sportSlug: string, today: string): Promise<ActiveTournament[]> {
+export const getActiveTournaments = liveCache(async (localityId: string, sportSlug: string, today: string): Promise<ActiveTournament[]> => {
   const admin = createAdminClient();
   let q = admin.from("tournaments")
     .select(`${T_COLS}, venues!inner(id, name, status, billing_hidden, locality_id, courts(active, sports(slug)))`)
@@ -175,7 +180,7 @@ export async function getActiveTournaments(localityId: string, sportSlug: string
     out.push({ ...t, venue_name: v.name, state });
   }
   return out;
-}
+}, "activeTournaments", () => [TORNEOS_TAG]);
 
 export type PublicTournament = {
   tournament: Tournament;
@@ -185,7 +190,7 @@ export type PublicTournament = {
 };
 
 /** Página pública del torneo (solo lectura). null si no existe, se borró o el complejo no está visible. */
-export const getPublicTournament = cache(async (id: string): Promise<PublicTournament | null> => {
+export const getPublicTournament = cache(liveCache(async (id: string): Promise<PublicTournament | null> => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const admin = createAdminClient();
   const { data, error } = await admin.from("tournaments")
@@ -206,4 +211,4 @@ export const getPublicTournament = cache(async (id: string): Promise<PublicTourn
     venue: { id: rawVenue.id, name: rawVenue.name, address: rawVenue.address, path: `/${rawVenue.localities?.slug ?? ""}/${sport}/${rawVenue.id}` },
     teams: (teams ?? []) as PublicTournament["teams"],
   };
-});
+}, "publicTournament", () => [TORNEOS_TAG]));

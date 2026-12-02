@@ -12,6 +12,7 @@ import { RPC_ERROR_MESSAGES, GENERIC_BOOKING_ERROR } from '@/lib/booking-message
 import { checkBookingAbuse } from '@/lib/abuse';
 import { clubParam, withClub } from '@/lib/club-link';
 import { linkBookingToPlayer } from '@/lib/player-link';
+import { invalidateVenue } from '@/lib/supabase/public-live';
 
 // ---------------------------------------------------------------------------
 // Schema de validación
@@ -102,6 +103,8 @@ export async function createBookingAction(
   }
 
   const cancelToken = res.cancel_token as string;
+  // La web pública deja de mostrar el turno libre al toque (caché de 20 s)
+  invalidateVenue(data.venue_id);
   // Extras (032): "¿Sumás algo?". Si alguno se quedó sin stock, el turno sigue sin extras.
   const extras = parseExtras(formData.get('extras'));
   if (extras.length > 0 && typeof res.booking_id === 'string') await addExtrasToBooking(res.booking_id, extras);
@@ -179,6 +182,8 @@ export async function cancelBookingAction(
     refund = r.ok ? 'refunded' : 'pending';
   }
 
+  // El horario vuelve a aparecer libre al toque (caché de 20 s)
+  invalidateVenue(typeof res.venue_id === 'string' ? res.venue_id : null);
   // El RPC ya insertó en notification_outbox; disparar envío (best-effort)
   void triggerPushSend();
   revalidatePath('/turnos/' + cancelToken);

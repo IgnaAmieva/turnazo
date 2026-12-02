@@ -14,6 +14,7 @@ import { getMpToken } from "@/lib/mp/token";
 import { getMpOrder, isMpOrderPaid, mpOrderPaymentId, type MpOrder } from "@/lib/mp/orders";
 import { refundPayment, CANCEL_REFUND_REASONS } from "@/lib/mp/refunds";
 import { triggerPushSend } from "@/lib/push";
+import { invalidateVenue } from "@/lib/supabase/public-live";
 
 export type ProcessOutcome =
   /** Reserva confirmada ahora */
@@ -212,6 +213,7 @@ export async function processMpOrder(orderId: string, source: "webhook" | "recon
   const res = (result ?? {}) as Record<string, unknown>;
 
   if (res.ok === true) {
+    invalidateVenue(booking.venue_id);
     void triggerPushSend();
     return { outcome: res.already_processed === true ? "already_confirmed" : "confirmed" };
   }
