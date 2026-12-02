@@ -80,7 +80,11 @@ describe("1) caché corta compartida", () => {
     const src = (f: string) => fs.readFileSync(path.join("src", f), "utf8").replace(/\r/g, "");
     const count = (f: string) => (src(f).match(/invalidateVenue\(/g) ?? []).length;
     expect(count("app/actions/booking.ts")).toBe(2);       // reservar y cancelar con el link
-    expect(count("app/actions/payment.ts")).toBe(2);       // hold del pago online y arrepentido
+    expect(count("app/actions/payment.ts")).toBe(3);       // hold del pago online, falla de MP y arrepentido
+    // El hold ("en proceso de pago") borra la caché apenas se crea, antes de ir a Mercado Pago
+    const pay = src("app/actions/payment.ts");
+    expect(pay.indexOf("invalidateVenue(data.venue_id)")).toBeGreaterThan(pay.indexOf("rpc('create_booking_hold'"));
+    expect(pay.indexOf("invalidateVenue(data.venue_id)")).toBeLessThan(pay.indexOf("getMpToken(data.venue_id)"));
     expect(count("lib/mp/process-order.ts")).toBe(1);      // pago confirmado (también uno tardío)
     expect(count("app/actions/panel.ts")).toBe(3);         // cancelar, bloquear, cargar turno
     expect(count("app/actions/fijos.ts")).toBe(2);         // alta y baja del turno fijo

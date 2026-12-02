@@ -131,7 +131,7 @@ export async function startPaymentAction(
     // No se loguea la respuesta completa: trae cancel_token.
     const missing = !bookingId ? 'booking_id' : !cancelToken ? 'cancel_token' : 'amount_to_pay';
     console.error('[pago] respuesta inválida de create_booking_hold', { booking_id: bookingId ?? null, missing });
-    return failAndRelease(bookingId, 'mp_order_failed');
+    return failAndRelease(bookingId, 'mp_order_failed', data.venue_id);
   }
 
   // Cuenta de jugador con la sesión iniciada: el turno queda en "Mis turnos" (036)
@@ -140,7 +140,7 @@ export async function startPaymentAction(
   // 2. Token del dueño (OAuth). Sin token no hay cobro: liberar el horario.
   const token = await getMpToken(data.venue_id);
   if (!token) {
-    return failAndRelease(bookingId, 'mp_token_unavailable');
+    return failAndRelease(bookingId, 'mp_token_unavailable', data.venue_id);
   }
 
   // 3. Orden en Mercado Pago con el token del dueño, sin comisión de plataforma.
@@ -159,7 +159,7 @@ export async function startPaymentAction(
 
   if (!order.ok) {
     console.error('[pago] no se pudo crear la orden MP:', order.status, order.code, order.message);
-    return failAndRelease(bookingId, 'mp_order_failed');
+    return failAndRelease(bookingId, 'mp_order_failed', data.venue_id);
   }
 
   // 4. Guardar mp_order_id en la reserva (solo si sigue en hold).
@@ -174,7 +174,7 @@ export async function startPaymentAction(
     // Si el jugador llegara a pagarla, el webhook la encuentra por
     // external_reference, ve la reserva vencida y la reembolsa.
     console.error('[pago] no se pudo guardar mp_order_id', bookingId, order.orderId, updError?.message);
-    return failAndRelease(bookingId, 'mp_order_failed');
+    return failAndRelease(bookingId, 'mp_order_failed', data.venue_id);
   }
 
   redirect(order.checkoutUrl);
@@ -186,8 +186,9 @@ export async function startPaymentAction(
  * liberar, el hold sigue a nombre del jugador hasta que venza: se avisa eso
  * (mp_hold_not_released) en vez de ofrecer "Pagar en el lugar".
  */
-async function failAndRelease(bookingId: string | undefined, code: 'mp_order_failed' | 'mp_token_unavailable'): Promise<BookingActionState> {
+async function failAndRelease(bookingId: string | undefined, code: 'mp_order_failed' | 'mp_token_unavailable', venueId: string): Promise<BookingActionState> {
   const released = await expireHold(bookingId);
+  if (released) invalidateVenue(venueId); // el horario vuelve a aparecer libre al toque
   return { error: PAYMENT_ERROR_MESSAGES[released ? code : 'mp_hold_not_released'] };
 }
 
