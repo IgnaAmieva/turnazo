@@ -9,6 +9,7 @@ import { publicCache, publicDb } from "@/lib/supabase/public-db";
 import { liveCache, venueTag } from "@/lib/supabase/public-live";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseTstzrange, type BookedPeriod } from "@/lib/slots";
+import { withoutTestVenues } from "@/lib/supabase/test-venues";
 
 // ---------------------------------------------------------------------------
 // Localidades
@@ -294,7 +295,8 @@ const getCountRows = publicCache(async () => {
     supabase.from("sports").select("id, name, slug, default_slot_minutes").order("name"),
     supabase.from("venues").select("id, locality_id, courts(sport_id)").eq("status", "approved").eq("billing_hidden", false),
   ]);
-  return { localities, sports, venueRows };
+  // Los complejos de prueba (040) no cuentan en el inicio
+  return { localities, sports, venueRows: await withoutTestVenues(venueRows ?? [], (v) => v.id) };
 }, "getCountRows");
 
 export async function getLocalitiesAndSportsWithCounts() {
@@ -336,7 +338,7 @@ export type SearchEntry = {
   formats: string[];
 };
 
-/** Aprobados y no ocultos por pago, con al menos una cancha activa de ese deporte. */
+/** Aprobados, no ocultos por pago ni de prueba (040), con al menos una cancha activa de ese deporte. */
 export const getSearchIndex = cache(publicCache(async (): Promise<SearchEntry[]> => {
   const supabase = publicDb();
   const { data, error } = await supabase
@@ -348,7 +350,7 @@ export const getSearchIndex = cache(publicCache(async (): Promise<SearchEntry[]>
   if (error) throw error;
 
   const out: SearchEntry[] = [];
-  for (const v of data ?? []) {
+  for (const v of await withoutTestVenues(data ?? [], (r) => r.id)) {
     const loc = v.localities as unknown as { slug: string; name: string } | null;
     if (!loc) continue;
     const bySport = new Map<string, { name: string; formats: Set<string> }>();

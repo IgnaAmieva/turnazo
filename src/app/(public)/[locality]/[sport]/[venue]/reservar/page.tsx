@@ -16,6 +16,8 @@ import { startPaymentAction } from '@/app/actions/payment';
 import { resolveClubForVenue } from '@/lib/supabase/club-queries';
 import { ClubChrome } from '@/components/club-chrome';
 import { getAppProducts } from '@/lib/supabase/stock-queries';
+import { isTestVenue } from '@/lib/supabase/test-venues';
+import type { Metadata } from 'next';
 
 type Props = {
   params: Promise<{ locality: string; sport: string; venue: string }>;
@@ -28,6 +30,12 @@ type Props = {
     club?: string;
   }>;
 };
+
+/** Complejo de prueba (040): se reserva igual, pero no se indexa. */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { venue } = await params;
+  return (await isTestVenue(venue)) ? { robots: { index: false } } : {};
+}
 
 export default async function ReservarPage({ params, searchParams }: Props) {
   const { locality: lSlug, sport: sSlug, venue: venueId } = await params;

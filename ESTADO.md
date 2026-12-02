@@ -624,6 +624,19 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
+## Complejos de prueba ocultos (rama `ocultar-complejos-prueba`, 2026-12-02) — MERGEADA (040 aplicada)
+
+**Migración `040_venues_is_test.sql` — APLICADA por el revisor (2026-12-02).** `venues.is_test boolean not null default false`, `true` para el complejo de los E2E (`b2c3d4e5-…0001`) y "Complejo Test Concurrencia" (`ec296ff4-…`). `GRANT SELECT (is_test)` a anon y authenticated. No toca RLS: la página directa y las reservas tienen que seguir andando.
+
+- `src/lib/supabase/test-venues.ts`: lista de ids de prueba en la caché pública (60 s, `PUBLIC_TAG`); `withoutTestVenues()` filtra adentro de la caché de cada consulta. Sin la 040 devuelve [] y todo sigue como antes.
+- Fuera de: conteos del inicio, buscador, lista + mapa + "Lo antes posible" (`getVenuesForList`), franja y aviso de torneos, `/torneos` y la página pública de sus torneos.
+- Siguen igual: página del complejo (también la pre-armada), link del club, `/c/…`, `/reservar`, pago, Mi turno y panel. Página del complejo, club y `/reservar` con `noindex`.
+- No hay sitemap en el repo (nada que excluir).
+- `SHOW_TEST_VENUES=1` (reemplaza a `SHOW_TEST_VENUE_TOURNAMENTS`): solo en el servidor de Playwright, para que los E2E sigan viendo el complejo de prueba en el inicio y la lista. No existe en Vercel.
+- Tests: `tests/unit/test-venues.test.ts`, `tests/integration/test-venues.test.ts` y `tests/e2e/complejos-prueba.spec.ts`. Con la 040 aplicada: integración 3/3 y complejos-prueba 3/3 (más el setup). Vitest 604 ✓ + 3 que se salteaban sin la 040; E2E en 15 tandas de 3 archivos con `--workers=1`: 288 ✓, 0 fallas, 4 salteados (2 del noindex, repetidos después en verde con la 040; "sin la 032"; `PROD_CHECK`).
+
+---
+
 ## Mejoras de diciembre (rama `mejoras-dic`, 2026-12-01) — SIN MERGEAR (espera aprobación)
 
 Migraciones escritas y **sin aplicar** (las aplica el revisor; el código que las usa va después):

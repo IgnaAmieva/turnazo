@@ -7,7 +7,7 @@
  *    página pública del torneo (solo nombres, nunca teléfonos).
  *  - Apertura: solo la primera carga de la sesión, se saltea tocando, nunca en E2E.
  * Toca solo el complejo de prueba (torneos "E2E Franja*", borrados al final).
- * El servidor de Playwright prende SHOW_TEST_VENUE_TOURNAMENTS=1 (en Vercel no existe).
+ * El servidor de Playwright prende SHOW_TEST_VENUES=1 (en Vercel no existe).
  */
 import path from "path";
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";

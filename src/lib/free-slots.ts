@@ -11,6 +11,7 @@
  */
 import { cache } from 'react';
 import { publicCache, publicDb } from '@/lib/supabase/public-db';
+import { withoutTestVenues } from '@/lib/supabase/test-venues';
 import { getBookedByCourt, type CourtWithSchedule } from '@/lib/supabase/queries';
 import {
   generateSlots, mendozaToUtc, todayInMendoza, weekdayInMendoza,
@@ -43,7 +44,7 @@ export type FreeSlot = {
   price: number;
 };
 
-/** Complejos aprobados de la localidad con canchas activas del deporte (una consulta). */
+/** Complejos aprobados (y no de prueba, 040) de la localidad con canchas activas del deporte (una consulta). */
 export const getVenuesForList = cache(publicCache(async (localityId: string, sportId: string): Promise<VenueForList[]> => {
   const supabase = publicDb();
   const { data, error } = await supabase
@@ -60,7 +61,7 @@ export const getVenuesForList = cache(publicCache(async (localityId: string, spo
     .order('name');
   if (error) throw error;
 
-  return (data ?? []).map((v) => ({
+  return (await withoutTestVenues(data ?? [], (r) => r.id)).map((v) => ({
     id: v.id, name: v.name, address: v.address, lat: v.lat, lng: v.lng, logo_path: v.logo_path, cover_path: v.cover_path,
     courts: ((v.courts ?? []) as unknown as {
       id: string; name: string; slot_minutes: number; sport_id: string;
