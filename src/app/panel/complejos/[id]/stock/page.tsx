@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { can } from "@/lib/panel-perms";
+import { NoPerm } from "@/components/panel/no-perm";
 import type { Metadata } from "next";
 import { getPanelVenues } from "@/lib/supabase/panel-access";
 import { getProducts, getTodayBookings } from "@/lib/supabase/stock-queries";
@@ -13,6 +15,7 @@ export default async function StockPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const venue = (await getPanelVenues()).find((v) => v.id === id);
   if (!venue) notFound();
+  if (!can(venue, "stock")) return <NoPerm venue={venue} perm="stock" />;
 
   const [products, bookings] = await Promise.all([getProducts(id), getTodayBookings(id, todayInMendoza(new Date()))]);
   if (products === null) return <Pending032 title="Stock" />;

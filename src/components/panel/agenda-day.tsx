@@ -130,6 +130,8 @@ type Props = {
   onCreateBooking: PanelAction;
   /** Turnos fijos (037): dar de baja la serie desde el día del turno */
   onEndRecurring?: PanelAction;
+  /** "Compartir libres" (historias): solo si lo tiene habilitado (041) */
+  canShare?: boolean;
 };
 
 /** `at`: inicio en ms (las reservas llegan como "2026-11-25 15:30:00+00" y los libres en ISO: se comparan como hora, no como texto). */
@@ -291,7 +293,7 @@ export default function AgendaDay(props: Props) {
 
       {/* Barra fija abajo */}
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0 md:left-60 md:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
-        <div className="mx-auto grid max-w-5xl grid-cols-2 gap-3">
+        <div className={`mx-auto grid max-w-5xl gap-3 ${props.canShare === false ? "grid-cols-1" : "grid-cols-2"}`}>
           <button
             type="button"
             onClick={() => setCreating({})}
@@ -299,13 +301,15 @@ export default function AgendaDay(props: Props) {
           >
             <Icon name="plus" /> Nuevo turno
           </button>
-          <Link
-            href={`/panel/complejos/${venueId}/historia`}
-            data-testid="compartir-turnos"
-            className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-4 text-base font-extrabold text-on-accent shadow-sm hover:opacity-90"
-          >
-            <Icon name="share" /> Compartir libres
-          </Link>
+          {props.canShare !== false && (
+            <Link
+              href={`/panel/complejos/${venueId}/historia`}
+              data-testid="compartir-turnos"
+              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-4 text-base font-extrabold text-on-accent shadow-sm hover:opacity-90"
+            >
+              <Icon name="share" /> Compartir libres
+            </Link>
+          )}
         </div>
       </div>
 

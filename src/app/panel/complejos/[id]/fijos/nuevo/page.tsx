@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { can } from "@/lib/panel-perms";
+import { NoPerm } from "@/components/panel/no-perm";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getPanelVenues } from "@/lib/supabase/panel-access";
@@ -16,6 +18,7 @@ export default async function NuevoFijoPage({ params, searchParams }: Props) {
   const [venues, courts] = await Promise.all([getPanelVenues(), getVenueCourts(id)]);
   const venue = venues.find((v) => v.id === id);
   if (!venue) notFound();
+  if (!can(venue, "fijos")) return <NoPerm venue={venue} perm="fijos" />;
   const active = courts.filter((c) => c.active);
   const today = todayInMendoza();
   const fecha = q.fecha && /^\d{4}-\d{2}-\d{2}$/.test(q.fecha) && q.fecha >= today ? q.fecha : today;

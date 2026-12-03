@@ -223,7 +223,7 @@ test("equipo: invitar por mail, avisar y cancelar la invitación", async ({ page
   test.skip(!has032, "032 sin aplicar");
   await page.goto(`${PANEL}/equipo`);
   await expect(page.getByTestId("miembro").filter({ hasText: "Dueño" })).toBeVisible();
-  await expect(page.getByTestId("que-puede")).toContainText("Encargado");
+  await expect(page.getByTestId("que-puede")).toContainText("Empleado");
   await page.getByTestId("invitar").click();
   await page.getByTestId("invitar-mail").fill(INVITE);
   await page.getByTestId("invitar-enviar").click();

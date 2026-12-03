@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getOwnerVenue } from "@/lib/supabase/panel-queries";
+import { getPanelVenue } from "@/lib/supabase/panel-access";
+import { can } from "@/lib/panel-perms";
+import { NoPerm } from "@/components/panel/no-perm";
 import { getSports } from "@/lib/supabase/queries";
 import { createCourtAction } from "@/app/actions/panel";
 import { CourtForm } from "@/components/panel/court-form";
@@ -14,11 +16,12 @@ export default async function NuevaCanchaPage({
 }) {
   const { id } = await params;
   const [venue, sports] = await Promise.all([
-    getOwnerVenue(id),
+    getPanelVenue(id),
     getSports(),
   ]);
 
   if (!venue) notFound();
+  if (!can(venue, "canchas")) return <NoPerm venue={venue} perm="canchas" />;
 
   const boundAction = createCourtAction.bind(null, id);
 

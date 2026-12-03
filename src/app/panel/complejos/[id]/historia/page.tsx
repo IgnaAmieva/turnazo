@@ -4,12 +4,18 @@ import { getStoryData, STORY_DAYS, dayLabel } from '@/lib/stories';
 import { todayInMendoza } from '@/lib/slots';
 import { nextDate } from '@/lib/free-slots';
 import { StoryPicker } from './story-picker';
+import { getPanelVenue } from '@/lib/supabase/panel-access';
+import { can } from '@/lib/panel-perms';
+import { NoPerm } from '@/components/panel/no-perm';
 
 export const dynamic = 'force-dynamic';
 
 /** "Compartir turnos libres": el dueño elige día, deporte y estilo, y descarga o comparte la historia. */
 export default async function HistoriaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const venue = await getPanelVenue(id);
+  if (!venue) notFound();
+  if (!can(venue, 'historias')) return <NoPerm venue={venue} perm="historias" />;
   const data = await getStoryData(id, {});
   if (!data) notFound();
 

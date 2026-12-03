@@ -3,6 +3,7 @@
  * La base filtra por complejo (RLS is_venue_member); igual se pide el rol antes.
  */
 import { createClient } from "@/lib/supabase/server";
+import { ALL_PERMS, LEGACY_MANAGER_PERMS, cleanPerms, type Perm } from "@/lib/panel-perms";
 import { liveCache, venueTag } from "@/lib/supabase/public-live";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPanelUser, getVenueRole, isMissing032 } from "@/lib/supabase/panel-access";
@@ -134,18 +135,30 @@ export async function getCajaData(venueId: string, from: Date, to: Date) {
   return { bookings, payments, sales, names, me: user?.id ?? null, torneos };
 }
 
-export type TeamMember = { profile_id: string; role: "owner" | "manager"; email: string; name: string; created_at: string };
-export type TeamInvite = { id: string; email: string; created_at: string };
+export type TeamMember = { profile_id: string; role: "owner" | "manager"; email: string; name: string; created_at: string; permissions: Perm[] };
+export type TeamInvite = { id: string; email: string; created_at: string; permissions: Perm[] };
+/** hasPerms: la 041 está aplicada (se pueden elegir permisos) */
+export type Team = { members: TeamMember[]; invites: TeamInvite[]; fetchedAt: number; hasPerms: boolean };
 
-/** Equipo (solo el dueño). null si falta la 032. */
-export async function getTeam(venueId: string): Promise<{ members: TeamMember[]; invites: TeamInvite[]; fetchedAt: number } | null> {
+/** Equipo (solo el dueño), con los permisos de cada uno. null si falta la 032. */
+export async function getTeam(venueId: string): Promise<Team | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("panel_team", { p_venue_id: venueId });
   if (isMissing032(error)) return null;
   if (error) throw error;
-  const res = data as { error?: string; members?: TeamMember[]; invites?: TeamInvite[] };
-  if (res.error) return { members: [], invites: [], fetchedAt: Date.now() };
-  return { members: res.members ?? [], invites: res.invites ?? [], fetchedAt: Date.now() };
+  type Raw = { permissions?: unknown[] };
+  const res = data as { error?: string; members?: (Omit<TeamMember, "permissions"> & Raw)[]; invites?: (Omit<TeamInvite, "permissions"> & Raw)[] };
+  if (res.error) return { members: [], invites: [], fetchedAt: Date.now(), hasPerms: false };
+  // Sin la 041 la respuesta no trae permisos: los encargados tienen lo de siempre
+  const hasPerms = (res.members ?? []).some((m) => Array.isArray(m.permissions));
+  const perms = (r: Raw, role: "owner" | "manager") =>
+    role === "owner" ? ALL_PERMS : hasPerms ? cleanPerms(r.permissions ?? []) : LEGACY_MANAGER_PERMS;
+  return {
+    members: (res.members ?? []).map((m) => ({ ...m, permissions: perms(m, m.role) })),
+    invites: (res.invites ?? []).map((i) => ({ ...i, permissions: perms(i, "manager") })),
+    fetchedAt: Date.now(),
+    hasPerms,
+  };
 }
 
 /** Productos para el jugador (marcados para la app y con stock). [] sin la 032. Caché de 20 s que se borra al cambiar stock o vender. */

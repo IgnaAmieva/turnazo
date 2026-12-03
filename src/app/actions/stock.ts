@@ -9,7 +9,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireVenueRole } from "@/lib/supabase/panel-access";
+import { requireVenuePerm, requireVenueRole } from "@/lib/supabase/panel-access";
 import { detectLogoType, LOGO_BUCKET, LOGO_UPLOAD_MAX_BYTES } from "@/lib/venue-logo";
 import { shrinkImage } from "@/lib/venue-logo-shrink";
 import { parsePrice } from "@/lib/money";
@@ -62,7 +62,7 @@ const ProductSchema = z.object({
 });
 
 export async function saveProductAction(venueId: string, productId: string | null, formData: FormData): Promise<StockResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "stock");
   if ("error" in access) return { error: access.error };
   if (productId && !z.string().guid().safeParse(productId).success) return { error: "Ese producto ya no está." };
 
@@ -123,7 +123,7 @@ export async function saveProductAction(venueId: string, productId: string | nul
 }
 
 export async function deleteProductAction(venueId: string, productId: string): Promise<StockResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "stock");
   if ("error" in access) return { error: access.error };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("panel_delete_product", { p_venue_id: venueId, p_product_id: productId });
@@ -137,7 +137,7 @@ export async function deleteProductAction(venueId: string, productId: string): P
 
 /** "Deshacer" después de borrar un producto. */
 export async function restoreProductAction(venueId: string, productId: string): Promise<StockResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "stock");
   if ("error" in access) return { error: access.error };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("panel_restore_product", { p_venue_id: venueId, p_product_id: productId });
@@ -160,7 +160,7 @@ const SellSchema = z.object({
 });
 
 export async function sellAction(venueId: string, input: { items: { product_id: string; qty: number }[]; method: string; booking_id: string | null }): Promise<StockResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "stock");
   if ("error" in access) return { error: access.error };
   const parsed = SellSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues.some((i) => i.path[0] === "method") ? SELL_ERRORS.invalid_method : SELL_ERRORS.invalid_items };
@@ -185,7 +185,7 @@ export async function sellAction(venueId: string, input: { items: { product_id: 
 }
 
 export async function undoSaleAction(venueId: string, saleId: string): Promise<StockResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "stock");
   if ("error" in access) return { error: access.error };
   if (!z.string().guid().safeParse(saleId).success) return { error: SELL_ERRORS.not_found };
   const supabase = await createClient();

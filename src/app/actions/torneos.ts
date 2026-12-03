@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireVenueRole } from "@/lib/supabase/panel-access";
+import { requireVenuePerm } from "@/lib/supabase/panel-access";
 import { detectLogoType, LOGO_BUCKET, LOGO_UPLOAD_MAX_BYTES } from "@/lib/venue-logo";
 import { shrinkImage } from "@/lib/venue-logo-shrink";
 import { parsePrice } from "@/lib/money";
@@ -87,7 +87,7 @@ const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 // ---------------------------------------------------------------------------
 
 export async function saveTournamentAction(venueId: string, id: string | null, formData: FormData): Promise<TorneoResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "torneos");
   if ("error" in access) return { error: access.error };
   if (id && !uuid.safeParse(id).success) return { error: msg("not_found") };
 
@@ -151,7 +151,7 @@ export async function saveTournamentAction(venueId: string, id: string | null, f
 }
 
 export async function deleteTournamentAction(venueId: string, id: string): Promise<TorneoResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "torneos");
   if ("error" in access) return { error: access.error };
   if (!uuid.safeParse(id).success) return { error: msg("not_found") };
   const supabase = await createClient();
@@ -165,7 +165,7 @@ export async function deleteTournamentAction(venueId: string, id: string): Promi
 }
 
 export async function closeTournamentAction(venueId: string, id: string, closed: boolean): Promise<TorneoResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "torneos");
   if ("error" in access) return { error: access.error };
   if (!uuid.safeParse(id).success) return { error: msg("not_found") };
   const supabase = await createClient();
@@ -198,7 +198,7 @@ function teamFields(formData: FormData): { error?: TorneoResult; p1: string; p2:
 }
 
 export async function addTeamAction(venueId: string, tournamentId: string, formData: FormData): Promise<TorneoResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "torneos");
   if ("error" in access) return { error: access.error };
   if (!uuid.safeParse(tournamentId).success) return { error: msg("not_found") };
   const f = teamFields(formData);
@@ -217,7 +217,7 @@ export async function addTeamAction(venueId: string, tournamentId: string, formD
 }
 
 export async function teamPaidAction(venueId: string, teamId: string, paid: boolean, method: "efectivo" | "transferencia" = "efectivo"): Promise<TorneoResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "torneos");
   if ("error" in access) return { error: access.error };
   if (!uuid.safeParse(teamId).success) return { error: msg("not_found") };
   const supabase = await createClient();
@@ -231,7 +231,7 @@ export async function teamPaidAction(venueId: string, teamId: string, paid: bool
 }
 
 export async function moveTeamAction(venueId: string, teamId: string, category: number, target: string | null, remove: boolean): Promise<TorneoResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "torneos");
   if ("error" in access) return { error: access.error };
   if (!uuid.safeParse(teamId).success || (target && !uuid.safeParse(target).success)) return { error: msg("not_found") };
   if (!Number.isInteger(category) || category < 1 || category > 8) return { error: ERRORS.invalid_category };
@@ -246,7 +246,7 @@ export async function moveTeamAction(venueId: string, teamId: string, category: 
 }
 
 export async function removeTeamAction(venueId: string, teamId: string): Promise<TorneoResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "torneos");
   if ("error" in access) return { error: access.error };
   if (!uuid.safeParse(teamId).success) return { error: msg("not_found") };
   const supabase = await createClient();
@@ -291,7 +291,7 @@ export async function registerTeamAction(tournamentId: string, _s: TorneoResult 
 export async function saveRankingPlayerAction(venueId: string, id: string | null, input: {
   rama: string; name: string; category: number; points: number; wins: Record<string, number>;
 }): Promise<TorneoResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "ranking");
   if ("error" in access) return { error: access.error };
   if (id && !uuid.safeParse(id).success) return { error: msg("not_found") };
   const name = String(input.name ?? "").trim();
@@ -315,7 +315,7 @@ export async function saveRankingPlayerAction(venueId: string, id: string | null
 }
 
 export async function deleteRankingPlayerAction(venueId: string, id: string): Promise<TorneoResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "ranking");
   if ("error" in access) return { error: access.error };
   if (!uuid.safeParse(id).success) return { error: msg("not_found") };
   const supabase = await createClient();
@@ -335,7 +335,7 @@ export async function deleteRankingPlayerAction(venueId: string, id: string): Pr
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
 export async function saveClassAction(venueId: string, id: string | null, formData: FormData): Promise<TorneoResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "clases");
   if ("error" in access) return { error: access.error };
   if (id && !uuid.safeParse(id).success) return { error: msg("not_found") };
   const fieldErrors: Record<string, string> = {};
@@ -377,7 +377,7 @@ export async function saveClassAction(venueId: string, id: string | null, formDa
 }
 
 export async function classTakenAction(venueId: string, id: string, delta: number): Promise<TorneoResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "clases");
   if ("error" in access) return { error: access.error };
   if (!uuid.safeParse(id).success || ![1, -1].includes(delta)) return { error: msg("not_found") };
   const supabase = await createClient();
@@ -391,7 +391,7 @@ export async function classTakenAction(venueId: string, id: string, delta: numbe
 }
 
 export async function deleteClassAction(venueId: string, id: string): Promise<TorneoResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "clases");
   if ("error" in access) return { error: access.error };
   if (!uuid.safeParse(id).success) return { error: msg("not_found") };
   const supabase = await createClient();

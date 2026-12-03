@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { can } from "@/lib/panel-perms";
+import { NoPerm } from "@/components/panel/no-perm";
 import { getBlockedPhones } from "@/lib/supabase/panel-queries";
 import { getPanelVenues } from "@/lib/supabase/panel-access";
 import { UnblockButton } from "./unblock-button";
@@ -17,6 +19,7 @@ export default async function BlockedPhonesPage({
   ]);
 
   if (!venue) notFound();
+  if (!can(venue, "agenda")) return <NoPerm venue={venue} perm="agenda" />;
 
   return (
     <div>

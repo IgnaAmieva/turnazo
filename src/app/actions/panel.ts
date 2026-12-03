@@ -5,7 +5,7 @@ import { PUBLIC_TAG } from "@/lib/supabase/public-db";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { has032, requireVenueRole } from "@/lib/supabase/panel-access";
+import { has032, requireVenuePerm } from "@/lib/supabase/panel-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refundPayment } from "@/lib/mp/refunds";
 import { triggerPushSend } from "@/lib/push";
@@ -644,8 +644,10 @@ export async function createCourtAction(
   formData: FormData
 ): Promise<PanelActionState> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "No autenticado" };
+  // Dueño o empleado con "Canchas" (041); la base lo vuelve a verificar (RLS)
+  const access = await requireVenuePerm(venueId, "canchas");
+  if ("error" in access) return { error: access.error };
+  const { user } = access;
 
   const raw = {
     name:         formData.get("name"),
@@ -721,8 +723,9 @@ export async function updateCourtAction(
   formData: FormData
 ): Promise<PanelActionState> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "No autenticado" };
+  const access = await requireVenuePerm(venueId, "canchas");
+  if ("error" in access) return { error: access.error };
+  const { user } = access;
 
   const raw = {
     name:         formData.get("name"),
@@ -791,8 +794,9 @@ export async function saveCourtHoursAction(
   formData: FormData
 ): Promise<PanelActionState> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "No autenticado" };
+  const access = await requireVenuePerm(venueId, "canchas");
+  if ("error" in access) return { error: access.error };
+  const { user } = access;
 
   let rows: unknown[];
   try {
@@ -856,8 +860,9 @@ export async function saveCourtPricesAction(
   formData: FormData
 ): Promise<PanelActionState> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "No autenticado" };
+  const access = await requireVenuePerm(venueId, "canchas");
+  if ("error" in access) return { error: access.error };
+  const { user } = access;
 
   let rows: unknown[];
   try {
@@ -1105,9 +1110,9 @@ export async function blockPhonePanelAction(
   const date = formData.get("date") as string | null;
 
   const supabase = await createClient();
-  // Dueño o encargado de ESTE complejo (032); la base lo vuelve a verificar (RLS)
-  const access = await requireVenueRole(venueId);
-  if ("error" in access) return { error: access.error === "No autenticado." ? "No autenticado" : "No autorizado" };
+  // Dueño o empleado con Agenda en ESTE complejo (041); la base lo vuelve a verificar (RLS)
+  const access = await requireVenuePerm(venueId, "agenda");
+  if ("error" in access) return { error: access.error === "No autenticado." ? "No autenticado" : access.error };
   const { user } = access;
 
   const normalizedPhone = phone.replace(/\D/g, "");
@@ -1279,9 +1284,9 @@ export async function unblockPhoneAction(
   if (!phone || !venueId) return { error: "Datos incompletos" };
 
   const supabase = await createClient();
-  // Dueño o encargado de ESTE complejo (032); la base lo vuelve a verificar (RLS)
-  const access = await requireVenueRole(venueId);
-  if ("error" in access) return { error: access.error === "No autenticado." ? "No autenticado" : "No autorizado" };
+  // Dueño o empleado con Agenda en ESTE complejo (041); la base lo vuelve a verificar (RLS)
+  const access = await requireVenuePerm(venueId, "agenda");
+  if ("error" in access) return { error: access.error === "No autenticado." ? "No autenticado" : access.error };
   const { user } = access;
 
   const { error } = await supabase

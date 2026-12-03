@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getOwnerVenue, getVenueCourts } from "@/lib/supabase/panel-queries";
+import { getVenueCourts } from "@/lib/supabase/panel-queries";
+import { getPanelVenue } from "@/lib/supabase/panel-access";
+import { can } from "@/lib/panel-perms";
+import { NoPerm } from "@/components/panel/no-perm";
 
 export default async function CanchasPage({
   params,
@@ -9,11 +12,12 @@ export default async function CanchasPage({
 }) {
   const { id } = await params;
   const [venue, courts] = await Promise.all([
-    getOwnerVenue(id),
+    getPanelVenue(id),
     getVenueCourts(id),
   ]);
 
   if (!venue) notFound();
+  if (!can(venue, "canchas")) return <NoPerm venue={venue} perm="canchas" />;
 
   return (
     <div>

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { can } from "@/lib/panel-perms";
+import { NoPerm } from "@/components/panel/no-perm";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getPanelVenues } from "@/lib/supabase/panel-access";
@@ -17,6 +19,7 @@ export default async function CajaPage({ params, searchParams }: Props) {
   const sp = await searchParams;
   const venue = (await getPanelVenues()).find((v) => v.id === id);
   if (!venue) notFound();
+  if (!can(venue, "caja")) return <NoPerm venue={venue} perm="caja" />;
 
   const now = process.env.NODE_ENV !== "production" && sp._now && !Number.isNaN(Date.parse(sp._now)) ? new Date(sp._now) : new Date();
   const range = cajaRange(sp, now);

@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { can } from "@/lib/panel-perms";
+import { NoPerm } from "@/components/panel/no-perm";
 import type { Metadata } from "next";
 import { getPanelVenues } from "@/lib/supabase/panel-access";
 import { getPanelTournament, getPanelTournaments } from "@/lib/supabase/torneos-queries";
@@ -14,6 +16,7 @@ export default async function InscriptosPage({ params, searchParams }: Props) {
   const { id, tid } = await params;
   const venue = (await getPanelVenues()).find((v) => v.id === id);
   if (!venue || !/^[0-9a-f-]{36}$/i.test(tid)) notFound();
+  if (!can(venue, "torneos")) return <NoPerm venue={venue} perm="torneos" />;
   const [data, all] = await Promise.all([getPanelTournament(id, tid), getPanelTournaments(id)]);
   if (!data) notFound();
   return (

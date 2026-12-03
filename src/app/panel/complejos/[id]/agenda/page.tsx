@@ -15,6 +15,9 @@ import {
   createBookingPanelAction,
 } from "@/app/actions/panel";
 import { endRecurringAction } from "@/app/actions/fijos";
+import { getPanelVenue } from "@/lib/supabase/panel-access";
+import { can } from "@/lib/panel-perms";
+import { NoPerm } from "@/components/panel/no-perm";
 
 type Props = {
   params:       Promise<{ id: string }>;
@@ -28,6 +31,9 @@ export default async function AgendaPage({ params, searchParams }: Props) {
   const today = todayInMendoza(now);
   const date  = fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : today;
 
+  const venue = await getPanelVenue(venueId);
+  if (!venue) notFound();
+  if (!can(venue, "agenda")) return <NoPerm venue={venue} perm="agenda" />;
   const [data, extrasAvisos] = await Promise.all([getAgendaData(venueId, date), getExtrasSinStock(venueId)]);
   if (!data) notFound();
 
@@ -69,7 +75,8 @@ export default async function AgendaPage({ params, searchParams }: Props) {
       onBlockPhone={blockPhonePanelAction}
       onCreateBlock={createManualBlockAction}
       onCreateBooking={createBookingPanelAction}
-      onEndRecurring={endRecurringAction}
+      onEndRecurring={can(venue, "fijos") ? endRecurringAction : undefined}
+      canShare={can(venue, "historias")}
     />
     </>
   );

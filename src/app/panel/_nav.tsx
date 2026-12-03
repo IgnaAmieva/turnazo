@@ -7,13 +7,14 @@ import PushSubscribeButton from '@/components/panel/push-subscribe-button';
 import ThemeToggle from '@/components/theme-toggle';
 import { BrandLogo } from '@/components/brand-logo';
 import { APP_NAME } from '@/lib/constants';
-import { MORE_ITEMS, SECTIONS, currentVenueId, sectionOf, venueHref, type NavVenue } from '@/lib/panel-nav';
+import { MORE_ITEMS, SECTIONS, currentVenueId, navVisible, sectionOf, venueHref, type NavVenue } from '@/lib/panel-nav';
 import { NavIcon } from '@/components/panel/nav-icons';
 
 /**
  * Barra del panel: Agenda · Stock · Torneos · Caja · Más.
  * Celular: abajo, siempre a la vista. Computadora: a la izquierda, con lo de
- * "Más" también a la vista. Lo que es solo del dueño no aparece para el encargado.
+ * "Más" también a la vista. El empleado ve solo lo que tiene habilitado (041);
+ * lo que es solo del dueño no le aparece nunca.
  */
 export default function PanelNav({
   email, isSuperadmin = false, venues,
@@ -22,8 +23,8 @@ export default function PanelNav({
   const venueId = currentVenueId(pathname, venues);
   const venue = venues.find((v) => v.id === venueId) ?? null;
   const section = sectionOf(pathname);
-  const isOwner = venue?.role === 'owner';
-  const more = MORE_ITEMS.filter((i) => isOwner || !i.ownerOnly);
+  const sections = SECTIONS.filter((s) => navVisible(venue, s));
+  const more = MORE_ITEMS.filter((i) => navVisible(venue, i));
 
   return (
     <>
@@ -40,8 +41,8 @@ export default function PanelNav({
         data-testid="barra-panel"
         className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
       >
-        <ul className="grid grid-cols-5">
-          {SECTIONS.map((s) => {
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
+          {sections.map((s) => {
             const active = section === s.key || (s.key === 'mas' && MORE_ITEMS.some((i) => i.key === section));
             return (
               <li key={s.key}>
@@ -78,7 +79,7 @@ export default function PanelNav({
         )}
 
         <ul className="space-y-1 px-3 py-2">
-          {SECTIONS.filter((s) => s.key !== 'mas').map((s) => (
+          {sections.filter((s) => s.key !== 'mas').map((s) => (
             <SideLink key={s.key} href={venueHref(venueId, s.key)} active={section === s.key} icon={s.key} label={s.label} />
           ))}
         </ul>
@@ -148,7 +149,7 @@ function VenueSwitcher({ venues, current, pathname, compact = false }: {
         {venues.map((v) => (
           <li key={v.id}>
             <Link href={pathname.replace(current.id, v.id)} className="flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm hover:bg-surface-2">
-              {v.name}{v.role === 'manager' ? ' · encargado' : ''}
+              {v.name}{v.role === 'manager' ? ' · empleado' : ''}
             </Link>
           </li>
         ))}

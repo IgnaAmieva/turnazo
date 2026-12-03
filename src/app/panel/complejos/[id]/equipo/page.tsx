@@ -29,6 +29,7 @@ export default async function EquipoPage({ params }: { params: Promise<{ id: str
       invites={team.invites}
       loginUrl={`${originFrom(await headers())}/login`}
       now={team.fetchedAt}
+      hasPerms={team.hasPerms}
     />
   );
 }

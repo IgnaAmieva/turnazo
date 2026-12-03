@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getOwnerVenue, getCourt, getVenueCourtsWithSchedules } from "@/lib/supabase/panel-queries";
+import { getCourt, getVenueCourtsWithSchedules } from "@/lib/supabase/panel-queries";
+import { getPanelVenue } from "@/lib/supabase/panel-access";
+import { can } from "@/lib/panel-perms";
+import { NoPerm } from "@/components/panel/no-perm";
 import { getSports } from "@/lib/supabase/queries";
 import { updateCourtAction, saveCourtHoursAction, saveCourtPricesAction } from "@/app/actions/panel";
 import { CourtForm } from "@/components/panel/court-form";
@@ -42,13 +45,15 @@ export default async function EditarCanchaPage({
   const { id, cid } = await params;
   const { paso } = await searchParams;
   const [venue, court, sports, otherCourts] = await Promise.all([
-    getOwnerVenue(id),
+    getPanelVenue(id),
     getCourt(cid),
     getSports(),
     getVenueCourtsWithSchedules(id, cid),
   ]);
 
-  if (!venue || !court || court.venue_id !== id) notFound();
+  if (!venue) notFound();
+  if (!can(venue, "canchas")) return <NoPerm venue={venue} perm="canchas" />;
+  if (!court || court.venue_id !== id) notFound();
 
   const boundUpdateCourt = updateCourtAction.bind(null, id, cid);
   const boundSaveHours   = saveCourtHoursAction.bind(null, id, cid);

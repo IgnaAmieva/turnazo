@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { can } from "@/lib/panel-perms";
+import { NoPerm } from "@/components/panel/no-perm";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -20,6 +22,7 @@ export default async function FijosPage({ params, searchParams }: Props) {
   // después de verificar que el usuario es del equipo (getPanelVenues, y el layout).
   const venue = (await getPanelVenues()).find((v) => v.id === id);
   if (!venue) notFound();
+  if (!can(venue, "fijos")) return <NoPerm venue={venue} perm="fijos" />;
   const { data, error } = await createAdminClient()
     .from("recurring_bookings")
     .select("id, weekday, start_time, duration_min, customer_name, customer_phone, starts_on, ends_on, active, courts(name)")
