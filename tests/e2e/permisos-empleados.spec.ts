@@ -86,7 +86,7 @@ test("invitar: casillas por sección, arranca solo con agenda, y se cambian desp
   await expect(page.getByTestId("invitar-permisos")).toContainText("solo tuyos");
 
   await page.getByTestId("invitar-mail").fill(INVITE);
-  await page.getByText("Caja", { exact: true }).click();
+  await boxes.getByText("Caja", { exact: true }).click();
   await expect(boxes.getByTestId("perm-caja")).toBeChecked();
   await page.getByTestId("invitar-permisos").screenshot({ path: path.join(SHOTS, "invitar-casillas-375.png") });
   await page.screenshot({ path: path.join(SHOTS, "invitar-375.png"), fullPage: true });
@@ -134,7 +134,7 @@ test("el empleado ve en el menú solo lo habilitado y un aviso claro si entra po
   test.skip(!has041, "041 sin aplicar: el encargado conserva todo lo de antes");
   // Solo agenda: la barra tiene Agenda y Más
   await page.goto(`${PANEL}/agenda`);
-  const bar = page.getByRole("navigation").last();
+  const bar = page.getByRole("navigation", { name: "Secciones del panel" });
   await expect(page.getByTestId("compartir-turnos")).toHaveCount(0);
   for (const t of ["Stock", "Torneos", "Caja"]) await expect(bar.getByRole("link", { name: t, exact: true })).toHaveCount(0);
   await expect(bar.getByRole("link", { name: "Agenda", exact: true })).toBeVisible();
@@ -159,6 +159,6 @@ test("el empleado ve en el menú solo lo habilitado y un aviso claro si entra po
   expect(up.ok()).toBe(true);
   await page.goto(`${PANEL}/caja`);
   await expect(page.getByTestId("sin-permiso")).toHaveCount(0);
-  await expect(page.getByRole("navigation").last().getByRole("link", { name: "Caja", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Secciones del panel" }).getByRole("link", { name: "Caja", exact: true })).toBeVisible();
   await page.context().close();
 });
