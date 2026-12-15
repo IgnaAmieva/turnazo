@@ -1,4 +1,4 @@
-﻿-- Contención de altas simultáneas en la misma cancha y hora de inicio.
+-- Contención de altas simultáneas en la misma cancha y hora de inicio.
 -- Adquirir antes del INSERT evita que dos tuplas especulativas se esperen
 -- entre sí al verificar la exclusión GiST. no_overlap sigue siendo obligatoria
 -- para cualquier solapamiento, incluso cuando difieren los horarios de inicio.

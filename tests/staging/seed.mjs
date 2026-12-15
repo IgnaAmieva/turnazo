@@ -167,7 +167,7 @@ if (!process.argv.includes("--demo")) {
     name: "Copa del Valle",
     rama,
     cat_min: 4,
-    cat_max: 6,
+    cat_max: 5,
     start_date: day(7),
     end_date: day(8),
     capacity: 16,
