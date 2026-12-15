@@ -16,7 +16,7 @@ const id = "b2c3d4e5-0000-0000-0000-000000000001";
 const venue_id = id;
 const court_id = "c3d4e5f6-0000-0000-0000-000000000001";
 if (!process.argv.includes("--demo")) {
-  for (const name of ["dueno", "superadmin", "agenda", "caja"]) {
+  for (const name of ["dueno", "superadmin", "segundo", "agenda", "caja"]) {
     const password =
       env[
         "E2E_" + (name === "dueno" ? "OWNER" : name.toUpperCase()) + "_PASSWORD"
@@ -31,10 +31,11 @@ if (!process.argv.includes("--demo")) {
     );
     if (name === "superadmin") {
       await check(db.from("profiles").update({ role: name }).eq("id", user.id));
+    } else if (name === "segundo") {
       const { locality_id } = await check(
         db.from("venues").select("locality_id").eq("id", id).single(),
       );
-      await add("venues", {
+      const [second] = await add("venues", {
         id: "ec296ff4-ef0c-4bed-a572-430a87ddce03",
         owner_id: user.id,
         name: "Complejo Test Concurrencia",
@@ -46,6 +47,33 @@ if (!process.argv.includes("--demo")) {
         status: "approved",
         is_test: true,
       });
+      // La prueba de búsqueda recordada requiere un deporte inicial distinto.
+      const sport = await check(
+        db.from("sports").select("id").eq("slug", "futbol").single(),
+      );
+      const [pitch] = await add("courts", {
+        venue_id: second.id,
+        sport_id: sport.id,
+        name: "Fútbol 5",
+        slot_minutes: 60,
+      });
+      const week = Array.from({ length: 7 }, (_, weekday) => ({
+        court_id: pitch.id,
+        weekday,
+      }));
+      await add(
+        "court_hours",
+        week.map((d) => ({ ...d, open_time: "08:00", close_time: "23:00" })),
+      );
+      await add(
+        "court_prices",
+        week.map((d) => ({
+          ...d,
+          from_time: "08:00",
+          to_time: "23:00",
+          price: 20000,
+        })),
+      );
     } else if (name === "dueno") {
       const lookup = async (table, slug) =>
         (await check(db.from(table).select("id").eq("slug", slug).single())).id;
@@ -55,7 +83,7 @@ if (!process.argv.includes("--demo")) {
         name: "Complejo Padelero Tunuyán",
         locality_id: await lookup("localities", "tunuyan"),
         phone: "5492622000000",
-        address: "Calle Demo 123",
+        address: "Av. San Martín 1234",
         lat: -33.58,
         lng: -69.02,
         status: "pending",
@@ -82,11 +110,11 @@ if (!process.argv.includes("--demo")) {
           }));
         await add(
           "court_hours",
-          week({ open_time: "08:00", close_time: "00:30" }),
+          week({ open_time: "08:00", close_time: "23:00" }),
         );
         await add(
           "court_prices",
-          week({ from_time: "08:00", to_time: "00:30", price: 12000 }),
+          week({ from_time: "08:00", to_time: "23:00", price: 12000 }),
         );
       }
     } else
@@ -147,7 +175,6 @@ if (!process.argv.includes("--demo")) {
   });
   await panel("panel_save_class", {
     p_id: null,
-
     p_court_id: court_id,
     p_name: "Iniciación",
     p_days: [2, 4],

@@ -15,7 +15,7 @@ if (
   !values.SERVICE_ROLE_KEY
 )
   throw Error("Se requiere supabase status -o env local");
-const vapid = (await import("web-push")).default.generateVAPIDKeys();
+const vapid = (await import("web-push")).generateVAPIDKeys();
 const settings = {
   NEXT_PUBLIC_VAPID_PUBLIC_KEY: vapid.publicKey,
   VAPID_PUBLIC_KEY: vapid.publicKey,
@@ -37,6 +37,7 @@ for (const key of [
   "PUSH_SEND_SECRET",
   "E2E_OWNER_PASSWORD",
   "E2E_SUPERADMIN_PASSWORD",
+  "E2E_SEGUNDO_PASSWORD",
   "E2E_AGENDA_PASSWORD",
   "E2E_CAJA_PASSWORD",
 ]) {

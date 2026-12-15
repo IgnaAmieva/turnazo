@@ -87,7 +87,9 @@ test.describe("público", () => {
 
 test("panel: logo en el encabezado y sin 'Turnazo' visible", async ({ page }) => {
   await page.goto("/panel/agenda");
-  await expect(page.getByRole("link", { name: "Depoturnos panel, agenda" })).toBeVisible();
+  const logo = page.getByRole("link", { name: "Depoturnos inicio del panel" });
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveAttribute("href", `/panel/complejos/${VENUE_ID}/agenda`);
   for (const path of [`/panel/complejos/${VENUE_ID}/agenda`, "/panel/complejos", `/panel/complejos/${VENUE_ID}`, `/panel/complejos/${VENUE_ID}/historia`]) {
     await page.goto(path);
     expect(await visibleText(page), path).not.toMatch(/turnazo/i);
