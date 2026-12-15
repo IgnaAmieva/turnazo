@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { WaTemplateEditor } from "@/components/panel/wa-template-editor";
 import { useSavedNotice } from "@/components/panel/saved-toast";
 import VenuePinMap from "@/components/venue-pin-map-wrapper";
@@ -25,15 +25,27 @@ function FieldError({ errors }: { errors?: string[] }) {
 
 export function VenueForm({ action, localityName, venue, submitLabel = "Guardar" }: VenueFormProps) {
   const [state, formAction, pending] = useActionState(action, null);
+  const submitting = useRef(false);
+  const alert = useRef<HTMLDivElement>(null);
+  const issues = state?.fieldErrors;
+  const message = state?.error ?? (issues?.lat || issues?.lng
+    ? "Falta la ubicación. Tocá el mapa para marcar el complejo."
+    : issues && Object.values(issues).flat()[0]);
+  useEffect(() => {
+    if (pending) return;
+    submitting.current = false;
+    if (state) alert.current?.focus();
+  }, [pending, state]);
   useSavedNotice(pending, state);
 
   return (
-    <form action={formAction} className="space-y-6 max-w-2xl">
-      {state?.error && (
-        <div className="rounded-lg bg-danger-soft border border-danger/40 px-4 py-3 text-sm text-danger">
-          {state.error}
-        </div>
-      )}
+    <form action={formAction} className="space-y-6 max-w-2xl" aria-busy={pending}
+      onSubmit={event => {
+        if (submitting.current || pending) event.preventDefault();
+        else submitting.current = true;
+      }}
+      // React también intenta resetear el formulario cuando la acción devuelve errores.
+      onReset={event => event.preventDefault()}>
 
       {/* Nombre */}
       <div>
@@ -77,7 +89,7 @@ export function VenueForm({ action, localityName, venue, submitLabel = "Guardar"
           </p>
         )}
         <VenuePinMap initialLat={venue?.lat} initialLng={venue?.lng} />
-        <FieldError errors={state?.fieldErrors?.lat ?? state?.fieldErrors?.lng} />
+        <FieldError errors={issues?.lat ?? issues?.lng} />
       </div>
 
       {/* Alias de pago */}
@@ -88,6 +100,7 @@ export function VenueForm({ action, localityName, venue, submitLabel = "Guardar"
           placeholder="complejo.padel.mp"
           className="w-full rounded-lg border border-line px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/25"
         />
+        <FieldError errors={issues?.payment_alias} />
       </div>
 
       {/* Link de pago */}
@@ -98,6 +111,7 @@ export function VenueForm({ action, localityName, venue, submitLabel = "Guardar"
           placeholder="https://mpago.la/..."
           className="w-full rounded-lg border border-line px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/25"
         />
+        <FieldError errors={issues?.payment_link} />
       </div>
 
       {/* Plantilla de WhatsApp */}
@@ -110,13 +124,19 @@ export function VenueForm({ action, localityName, venue, submitLabel = "Guardar"
         <FieldError errors={state?.fieldErrors?.whatsapp_template} />
       </div>
 
+      {!pending && message && (
+        <div ref={alert} role="alert" tabIndex={-1}
+          className="rounded-lg bg-danger-soft border border-danger/40 px-4 py-3 text-sm text-danger">
+          {issues ? `Revisá el formulario. ${message}` : message}
+        </div>
+      )}
       <div>
         <button
           type="submit"
           disabled={pending}
           className="rounded-xl bg-primary px-5 py-2 text-sm font-medium text-on-primary shadow-sm hover:opacity-90 disabled:opacity-60 transition-colors"
         >
-          {pending ? "Guardando…" : submitLabel}
+          {pending ? (venue ? "Guardando…" : "Creando…") : submitLabel}
         </button>
       </div>
     </form>

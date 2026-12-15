@@ -10,8 +10,12 @@ const STATUS_HELP: Record<string, string> = {
   suspended: "Está suspendido: no aparece en la web y no se puede reservar.",
 };
 
-export default async function ComplejosPage() {
+export default async function ComplejosPage({ searchParams }: {
+  searchParams: Promise<{ creado?: string }>;
+}) {
   const venues = await getOwnerVenues();
+  const { creado } = await searchParams;
+  const created = venues.find(v => v.id === creado && v.role === "owner");
 
   return (
     <div>
@@ -25,6 +29,12 @@ export default async function ComplejosPage() {
         </Link>
       </div>
 
+      {created && (
+        <p role="status" className="mb-4 text-sm font-medium text-ink">
+          Complejo creado: {created.name}.
+          {created.status === "pending" && " Queda pendiente de aprobación del superadmin antes de aparecer en la web."}
+        </p>
+      )}
       {venues.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line p-10 text-center">
           <p className="text-ink-muted text-sm mb-4">Todavía no tenés complejos registrados.</p>

@@ -109,17 +109,20 @@ const LOCALITY_ERROR = "No pudimos ubicar el complejo. Intentá de nuevo.";
 
 /** lat/lng del pin: obligatorios (sin pin, los campos llegan vacíos y no valen 0). */
 const coord = (min: number, max: number) =>
-  z.string().trim().min(1, PIN_MISSING).transform(Number).pipe(z.number({ error: PIN_MISSING }).min(min, PIN_MISSING).max(max, PIN_MISSING));
+  z.string({ error: PIN_MISSING }).trim().min(1, PIN_MISSING).transform(Number).pipe(z.number({ error: PIN_MISSING }).min(min, PIN_MISSING).max(max, PIN_MISSING));
 
 // La localidad NO viene del formulario: sale del pin en el servidor (lib/locality-resolver).
 const VenueSchema = z.object({
-  name:               z.string().min(2, "Mínimo 2 caracteres").max(80),
-  phone:              z.string().min(8, "Mínimo 8 dígitos").max(15),
-  address:            z.string().min(5, "Mínimo 5 caracteres").max(200),
+  name:               z.string().trim().min(2, "El nombre necesita al menos 2 caracteres.").max(80, "El nombre admite hasta 80 caracteres."),
+  phone:              z.string().trim().regex(/^\+?[\d\s().-]+$/, "Ingresá un teléfono válido, sin letras.")
+    .transform(value => value.replace(/\D/g, ""))
+    .pipe(z.string().min(8, "El teléfono necesita al menos 8 dígitos.").max(15, "El teléfono admite hasta 15 dígitos.")),
+  address:            z.string().trim().min(5, "La dirección necesita al menos 5 caracteres.").max(200, "La dirección admite hasta 200 caracteres."),
   lat:                coord(-90, 90),
   lng:                coord(-180, 180),
-  payment_alias:      z.string().max(100).optional(),
-  payment_link:       z.string().max(500).optional(),
+  payment_alias:      z.string().trim().max(100, "El alias admite hasta 100 caracteres.").optional(),
+  payment_link:       z.string().trim().max(500, "El link de pago admite hasta 500 caracteres.")
+    .refine(value => !value || (URL.canParse(value) && /^https?:\/\//i.test(value)), "Ingresá un link de pago válido que empiece con https:// o http://.").optional(),
   whatsapp_template:  z.string().max(500, "El mensaje puede tener hasta 500 caracteres.").optional(),
 });
 
@@ -146,11 +149,15 @@ export async function createVenueAction(
 ): Promise<PanelActionState> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "No autenticado" };
+  if (!user) return { error: "Tu sesión venció. Volvé a iniciar sesión para crear el complejo." };
 
   const raw = Object.fromEntries(formData);
   const parsed = VenueSchema.safeParse(raw);
-  if (!parsed.success) return { fieldErrors: parsed.error.flatten().fieldErrors };
+  if (!parsed.success) {
+    const fieldErrors = parsed.error.flatten().fieldErrors;
+    console.info("[panel] alta inválida", Object.keys(fieldErrors));
+    return { fieldErrors };
+  }
 
   const { name, phone, address, lat, lng, payment_alias, payment_link, whatsapp_template } = parsed.data;
 
@@ -182,7 +189,12 @@ export async function createVenueAction(
     .select("id")
     .single();
 
-  if (error) return dbError(error);
+  if (error) {
+    console.error("[panel] alta de complejo", error.code);
+    if (error.code === "42501") return { error: "No tenés permiso para crear complejos. Verificá que ingresaste con una cuenta de propietario." };
+    if (error.code === "23505") return { error: "Ya existe ese registro. Revisá Mis complejos antes de volver a enviarlo." };
+    return { error: "No pudimos confirmar el alta. Revisá Mis complejos antes de volver a intentarlo." };
+  }
 
   const { error: auditErr } = await supabase.from("audit_log").insert({
     profile_id: user.id,
@@ -193,13 +205,14 @@ export async function createVenueAction(
     // locality_source 'fallback' = Georef no respondió: el superadmin revisa la localidad al aprobar
     new_data:   { ...parsed.data, locality_id, locality_source: loc.source },
   });
-  if (auditErr) return auditError(auditErr);
+  // La inserción ya se confirmó. Un error de auditoría no debe inducir otra alta.
+  if (auditErr) console.error("[panel] auditoría de alta", auditErr.code);
   const locAuditErr = await auditCreatedLocality(supabase, user.id, venue.id, loc, { lat, lng });
-  if (locAuditErr) return auditError(locAuditErr);
+  if (locAuditErr) console.error("[panel] auditoría de localidad", locAuditErr.code);
 
   revalidatePath("/panel/complejos");
   updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
-  redirect("/panel/complejos");
+  redirect(`/panel/complejos?creado=${venue.id}`);
 }
 
 export async function updateVenueAction(
