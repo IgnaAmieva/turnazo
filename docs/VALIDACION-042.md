@@ -19,7 +19,7 @@ $zip = Join-Path $tools 'postgrest16.zip'
 Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/PostgREST/postgrest/releases/download/v16.8/postgrest-v16.8-windows-x86-64.zip' -OutFile $zip
 if ((Get-FileHash $zip).Hash -ne 'e78d098287053bd4cdc81158a96028f45257210a2509e4f47828c22ac648e750') { throw 'SHA-256 incorrecto' }
 Expand-Archive -LiteralPath $zip -DestinationPath $tools
-$env:NEXT_PUBLIC_SUPABASE_URL = 'http://127.0.0.1:59998'
+$env:NEXT_PUBLIC_SUPABASE_URL = 'http://127.0.0.1:3195'
 $env:NEXT_PUBLIC_SUPABASE_ANON_KEY = 'local-test'
 $env:SUPABASE_SERVICE_ROLE_KEY = 'local-test'
 $env:MP_TOKEN_ENCRYPTION_KEY = 'a' * 64
