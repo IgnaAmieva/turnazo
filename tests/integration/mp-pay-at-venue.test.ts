@@ -24,7 +24,7 @@ class RedirectSignal extends Error {
   constructor(public url: string) { super("NEXT_REDIRECT " + url); }
 }
 
-const flags = vi.hoisted(() => ({ failExpire: false }));
+const flags = vi.hoisted(() => ({ failExpire: false, rpcCode: "", calls: 0 }));
 
 vi.mock("next/navigation", () => ({ redirect: (url: string) => { throw new RedirectSignal(url); } }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), revalidateTag: vi.fn(), unstable_cache: (fn: unknown) => fn }));
@@ -58,6 +58,14 @@ vi.mock("@/lib/supabase/admin", async (importOriginal) => {
   return {
     createAdminClient: () => {
       const client = real.createAdminClient();
+      if (flags.rpcCode) {
+        const rpc = client.rpc.bind(client);
+        (client as unknown as { rpc: unknown }).rpc = (name: string, args: unknown) => {
+          if (name === "create_booking" && ++flags.calls === 1)
+            return Promise.resolve({ data: null, error: { code: flags.rpcCode, message: "simulado" } });
+          return rpc(name as never, args as never);
+        };
+      }
       if (!flags.failExpire) return client;
       const from = client.from.bind(client);
       (client as unknown as { from: unknown }).from = (table: string) => {
@@ -146,6 +154,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
   flags.failExpire = false;
+  flags.rpcCode = "";
+  flags.calls = 0;
   getMpTokenMock.mockReset();
   createMpOrderMock.mockReset();
   getMpTokenMock.mockResolvedValue({ accessToken: "APP_USR-fake", mpUserId: "test-mp-lugar" });
@@ -213,6 +223,22 @@ describe("error de Mercado Pago → Pagar en el lugar", () => {
     const rows = await rowsFor(slot);
     expect(active(rows)).toEqual([expect.objectContaining({ status: "confirmed", customer_phone: PHONE })]);
     expect(rows.filter((r) => r.status === "expired")).toHaveLength(1); // el intento online, vencido
+  });
+
+  it("reintenta la reserva abortada por deadlock una vez", async () => {
+    flags.rpcCode = "40P01";
+    const slot = slotAt08(7);
+    expect((await payAtVenue(slot)).redirect).toMatch(/^\/turnos\//);
+    expect(flags.calls).toBe(2);
+    expect(active(await rowsFor(slot))).toHaveLength(1);
+  });
+
+  it("no reintenta si se desconoce el resultado", async () => {
+    flags.rpcCode = "08006";
+    const slot = slotAt08(8);
+    expect((await payAtVenue(slot)).state?.error).toBeTruthy();
+    expect(flags.calls).toBe(1);
+    expect(active(await rowsFor(slot))).toHaveLength(0);
   });
 
   it("dos toques en 'Pagar en el lugar': la segunda no crea otra reserva", async () => {
