@@ -1,5 +1,10 @@
 # Turnazo — Guía para Claude
 
+## Validación de permisos (14/12/2026)
+
+La rama `permisos-empleados` requiere la 042 para Stock, Caja, Fijos y avisos. La 041 ya está aplicada en la base compartida.
+Antes de usar los comandos de prueba históricos de esta guía, consultar [el entorno aislado](docs/VALIDACION-042.md). No usar credenciales compartidas para fixtures, limpieza ni cobros.
+
 ## Qué es el proyecto
 
 Plataforma de reservas de canchas deportivas en Mendoza, Argentina.
@@ -31,7 +36,7 @@ La clave `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` están en
 # Desarrollo (puerto 3001 para no colisionar con Playwright)
 pnpm dev --port 3001
 
-# Tests unitarios + integración (carga .env.local automáticamente)
+# Solo en una copia con .env.local de pruebas aislado. Incluye escrituras y limpieza.
 pnpm test
 
 # Tests E2E (Playwright levanta el dev server en :3001; no arrancarlo a mano)

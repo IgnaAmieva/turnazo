@@ -1,6 +1,12 @@
 # Estado del proyecto — Turnazo
 
-Última actualización: 2026-12-01 (`club-link` en main; migraciones aplicadas hasta la 031)
+## Estado operativo al 14/12/2026
+
+- GitHub main y Vercel Production continúan en `d0faa63`. La rama local `permisos-empleados` conserva `a5b5f83` y `025d126`.
+- La base compartida registra `20261209122820 / 041_permisos_empleados`. El SQL normalizado coincide con la copia local. No repetir la migración.
+- `042_panel_minimo_privilegio.sql` está preparada para revisión. Solo se ejecutó en bases locales descartables. El código nuevo requiere esta migración.
+- Los empleados acceden a la primera sección permitida. Con cero permisos ven Más. La sesión vuelve a consultar permisos al retomar la ventana y cada 30 segundos en primer plano. Las operaciones de servidor se autorizan independientemente.
+- Validación y pasos de publicación en [VALIDACION-042](docs/VALIDACION-042.md). Pendientes la validación en staging con Auth real, los circuitos de pagos y la aprobación comercial. Las notas siguientes describen estados históricos.
 
 ---
 
@@ -624,16 +630,16 @@ Para que sea atómico cambiaría `create_booking` (migración nueva, misma firma
 - La acción de pago tendría que dejar de liberar el hold en los errores de MP y devolver su `cancel_token` (solo al cliente que lo creó) para pasarlo a `create_booking`; la orden de MP, si llegó a crearse, se cancela como en `cancelHoldAction`.
 - Grants: los mismos (solo service_role).
 
-## Permisos por empleado (rama `permisos-empleados`, 2026-12-03) — SIN MERGEAR, 041 SIN APLICAR
+## Permisos por empleado (rama `permisos-empleados`, 2026-12-03) — sin integrar, 041 aplicada el 09/12
 
-**Migración `041_permisos_empleados.sql` — SIN APLICAR (la aplica el revisor).**
+**Migración `041_permisos_empleados.sql` aplicada el 09/12/2026.**
 - `venue_members.permissions` y `venue_invites.permissions` (`text[]`, por defecto `{agenda}`), con CHECK contra la lista: agenda, fijos, canchas, stock, caja, torneos, clases, ranking, historias. Los encargados y las invitaciones pendientes que ya existen pasan a `{agenda,fijos,stock,caja,torneos,clases,ranking}` (lo que tenían; canchas e historias eran solo del dueño).
 - `has_venue_perm(venue, perms[])`: dueño siempre; empleado si tiene alguno. Reemplaza a `is_venue_member` en las RLS de bookings, payments, blocked_phones, recurring_bookings, products, stock_movements, sales, sale_items, tournaments, tournament_teams, classes, ranking_players, y en 27 RPC del panel (se reescriben tomando su definición actual). Canchas: nuevas policies de escritura en courts, court_hours y court_prices con `canchas`.
 - Solo del dueño, nunca habilitable: suscripción, Mercado Pago, Mi complejo, equipo.
 - `panel_invite_member(venue, mail, permisos)`, `panel_set_member_permissions`, `panel_set_invite_permissions` (con auditoría), `panel_team` devuelve los permisos y `accept_my_invites` los copia.
 - Probada en PGlite (Postgres en memoria con roles de Supabase): sin caja → 0 filas en sales, sin stock no vende, sin canchas no escribe precios, encargado viejo conserva todo, lo del dueño se rechaza, anon sigue leyendo lo público.
 
-**App:** menú (barra y "Más") según permisos; aviso "No tenés habilitada esta sección" con links a lo habilitado si entra por link; chequeo en cada acción (`requireVenuePerm`) y en el Excel de la caja (403). Equipo: casillas al invitar (arranca solo con agenda) y "Cambiar" en cada empleado e invitación. Sin la 041 todo sigue como antes (encargados con lo de siempre, invitar sin casillas).
+**App:** menú (barra y "Más") según permisos; aviso "No tenés habilitada esta sección" con links a lo habilitado si entra por link; chequeo en cada acción (`requireVenuePerm`) y en el Excel de la caja (403). Equipo: casillas al invitar (arranca solo con agenda) y "Cambiar" en cada empleado e invitación. Desde la revisión del 14/12, una lectura fallida de permisos no concede acceso al empleado.
 
 **Tests:** `tests/unit/panel-perms.test.ts`, nav en `money-xlsx-nav.test.ts`, `tests/integration/permisos-empleados.test.ts` (empleado sin caja lee `sales` por la API REST → `[]`; se saltea sin la 041) y `tests/e2e/permisos-empleados.spec.ts` (partes con 041 se saltean). Capturas en `diseno/capturas-permisos/` (375 y 320 px).
 
