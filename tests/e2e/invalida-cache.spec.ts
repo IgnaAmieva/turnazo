@@ -3,7 +3,7 @@
  * mostrarlo libre AL TOQUE (sin esperar los 20 s de la caché), tanto la
  * pre-armada (ISR) como la de ?fecha=. Solo tiene sentido con la caché
  * prendida, o sea contra un build de producción (en dev no hay caché):
- *   pnpm build && pnpm start -p 3001
+ *   pnpm build && pnpm start -p 3196
  *   PROD_CHECK=1 pnpm test:e2e --workers=1 tests/e2e/invalida-cache.spec.ts
  * Sin PROD_CHECK se saltea. Borra el bloqueo que crea.
  */

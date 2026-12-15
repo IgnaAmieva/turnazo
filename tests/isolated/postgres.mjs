@@ -12,7 +12,7 @@ for (const key of Object.keys(process.env)) {
   if (/^(NEXT_PUBLIC_|SUPABASE_|MP_|VAPID_|TURNSTILE_|PUSH_|RATE_LIMIT_)/.test(key)) process.env[key] = 'local-only';
 }
 Object.assign(process.env, {
-  NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:59998',
+  NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:3195',
   SUPABASE_SERVICE_ROLE_KEY: 'local-test',
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-test',
   NEXT_PUBLIC_APP_URL: 'http://127.0.0.1:3194',

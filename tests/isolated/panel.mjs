@@ -7,7 +7,7 @@ import { once } from 'node:events';
 
 export async function checkPanel(real) {
   const origin = 'http://127.0.0.1:3194';
-  const api = 'http://127.0.0.1:59998';
+  const api = 'http://127.0.0.1:3195';
   assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL, api);
   assert.equal(process.env.SUPABASE_SERVICE_ROLE_KEY, 'local-test');
   const user = {
@@ -46,7 +46,7 @@ export async function checkPanel(real) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(replies[path] ?? []));
   });
-  mock.listen(59998, '127.0.0.1');
+  mock.listen(3195, '127.0.0.1');
   await once(mock, 'listening');
   // Compilar con PostgREST disponible también durante la generación estática.
   const build = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'build'], {

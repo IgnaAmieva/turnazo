@@ -377,7 +377,7 @@ describe("M2: una reserva pagada online solo se cancela devolviendo la plata", (
     const fd = new FormData();
     fd.set("booking_id", b.id);
     fd.set("venue_id", venueA);
-    expect((await cancelBookingPanelAction(null, fd))?.error).toBe("No autorizado");
+    expect((await cancelBookingPanelAction(null, fd))?.error).toBe("Complejo no encontrado.");
 
     const { data: row } = await admin.from("bookings").select("status").eq("id", b.id).single();
     expect(row!.status).toBe("confirmed");

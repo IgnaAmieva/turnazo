@@ -13,7 +13,7 @@ import { LOCALITY, OWNER_EMAIL, SPORT, SUPABASE_URL, VENUE_PATH, userCookies } f
 
 process.loadEnvFile(path.join(__dirname, "../../.env.local"));
 
-const BASE = "http://localhost:3001";
+const BASE = "http://localhost:3196";
 const PLAYER_EMAIL = "jugador-isr@turnazo.test";
 const PLAYER_NAME = "Jugadora Isr Prueba";
 const PLAYER_PHONE = "2622 000777";

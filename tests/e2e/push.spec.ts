@@ -30,14 +30,14 @@ async function loginAsOwner(page: import("@playwright/test").Page) {
 // ---------------------------------------------------------------------------
 
 test("POST /api/push/send without x-push-secret returns 401", async ({ request }) => {
-  const res = await request.post("http://localhost:3001/api/push/send");
+  const res = await request.post("http://localhost:3196/api/push/send");
   expect(res.status()).toBe(401);
   const body = await res.json() as { error?: string };
   expect(body.error).toBe("Unauthorized");
 });
 
 test("POST /api/push/send with wrong x-push-secret returns 401", async ({ request }) => {
-  const res = await request.post("http://localhost:3001/api/push/send", {
+  const res = await request.post("http://localhost:3196/api/push/send", {
     headers: { "x-push-secret": "wrong-secret" },
   });
   expect(res.status()).toBe(401);
