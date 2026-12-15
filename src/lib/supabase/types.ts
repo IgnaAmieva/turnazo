@@ -1345,6 +1345,7 @@ export type Database = {
           email: string
           id: string
           invited_by: string | null
+          permissions: string[]
           revoked_at: string | null
           role: string
           venue_id: string
@@ -1357,6 +1358,7 @@ export type Database = {
           email: string
           id?: string
           invited_by?: string | null
+          permissions?: string[]
           revoked_at?: string | null
           role?: string
           venue_id: string
@@ -1368,6 +1370,7 @@ export type Database = {
           email?: string
           id?: string
           invited_by?: string | null
+          permissions?: string[]
           revoked_at?: string | null
           role?: string
           venue_id?: string
@@ -1400,6 +1403,7 @@ export type Database = {
         Row: {
           added_by: string | null
           created_at: string
+          permissions: string[]
           profile_id: string
           role: string
           venue_id: string
@@ -1408,6 +1412,7 @@ export type Database = {
         Insert: {
           added_by?: string | null
           created_at?: string
+          permissions?: string[]
           profile_id: string
           role: string
           venue_id: string
@@ -1415,6 +1420,7 @@ export type Database = {
         Update: {
           added_by?: string | null
           created_at?: string
+          permissions?: string[]
           profile_id?: string
           role?: string
           venue_id?: string
@@ -1515,7 +1521,6 @@ export type Database = {
           allow_full_payment: boolean
           allow_pay_at_venue: boolean
           billing_hidden: boolean
-          is_test: boolean
           cancel_limit_hours: number
           club_slug: string | null
           cover_path: string | null
@@ -1525,6 +1530,7 @@ export type Database = {
           deposit_value: number | null
           extras_payment: string
           id: string
+          is_test: boolean
           lat: number
           lng: number
           locality_id: string
@@ -1547,7 +1553,6 @@ export type Database = {
           allow_full_payment?: boolean
           allow_pay_at_venue?: boolean
           billing_hidden?: boolean
-          is_test?: boolean
           cancel_limit_hours?: number
           club_slug?: string | null
           cover_path?: string | null
@@ -1557,6 +1562,7 @@ export type Database = {
           deposit_value?: number | null
           extras_payment?: string
           id?: string
+          is_test?: boolean
           lat: number
           lng: number
           locality_id: string
@@ -1578,7 +1584,6 @@ export type Database = {
           allow_full_payment?: boolean
           allow_pay_at_venue?: boolean
           billing_hidden?: boolean
-          is_test?: boolean
           cancel_limit_hours?: number
           club_slug?: string | null
           cover_path?: string | null
@@ -1588,6 +1593,7 @@ export type Database = {
           deposit_value?: number | null
           extras_payment?: string
           id?: string
+          is_test?: boolean
           lat?: number
           lng?: number
           locality_id?: string
@@ -1771,6 +1777,10 @@ export type Database = {
           period: unknown
         }[]
       }
+      has_venue_perm: {
+        Args: { p_perms: string[]; p_venue_id: string }
+        Returns: boolean
+      }
       is_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_venue_member: { Args: { p_venue_id: string | null }; Returns: boolean }
       is_venue_owner: { Args: { p_venue_id: string | null }; Returns: boolean }
@@ -1795,6 +1805,7 @@ export type Database = {
           venue_name: string
         }[]
       }
+      normalize_venue_perms: { Args: { p_perms: string[] }; Returns: string[] }
       owner_cancel_subscription: { Args: { p_venue_id: string | null }; Returns: Json }
       owner_withdraw_subscription: {
         Args: { p_venue_id: string | null }
@@ -1866,11 +1877,28 @@ export type Database = {
       panel_delete_ranking_player: { Args: { p_id: string | null }; Returns: Json }
       panel_delete_tournament: { Args: { p_id: string | null }; Returns: Json }
       panel_end_recurring: {
-        Args: { p_from: string | null; p_id: string | null }
+        Args: { p_from: string; p_id: string }
         Returns: Json
       }
+      // 042 local. Regenerar desde staging tras aplicar la migración.
+      panel_caja_resumen: {
+        Args: { p_venue_id: string; p_desde: string; p_hasta: string }
+        Returns: Json
+      }
+      panel_stock_turnos: {
+        Args: { p_venue_id: string }
+        Returns: { id: string; inicio: string; cancha: string }[]
+      }
+      panel_extras_avisos: {
+        Args: { p_venue_id: string }
+        Returns: { id: string; payload: Json; created_at: string }[]
+      }
+      panel_extras_listo: {
+        Args: { p_venue_id: string; p_id: string }
+        Returns: boolean
+      }
       panel_invite_member: {
-        Args: { p_email: string | null; p_venue_id: string | null }
+        Args: { p_email: string; p_permissions?: string[]; p_venue_id: string }
         Returns: Json
       }
       panel_mark_no_show: {
@@ -1992,6 +2020,18 @@ export type Database = {
           p_items: Json | null
           p_method: string | null
           p_venue_id: string | null
+        }
+        Returns: Json
+      }
+      panel_set_invite_permissions: {
+        Args: { p_invite_id: string; p_permissions: string[] }
+        Returns: Json
+      }
+      panel_set_member_permissions: {
+        Args: {
+          p_permissions: string[]
+          p_profile_id: string
+          p_venue_id: string
         }
         Returns: Json
       }

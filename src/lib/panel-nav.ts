@@ -60,6 +60,14 @@ export function sectionOf(pathname: string): string | null {
   return 'complejo';
 }
 
+/** La pantalla de Torneos elige la primera pestaña permitida. */
+export function panelHome(venue: NavVenue): string {
+  const first = [...SECTIONS, ...MORE_ITEMS].find(
+    (item) => item.perms.length > 0 && navVisible(venue, item),
+  );
+  return venueHref(venue.id, first?.key ?? 'mas');
+}
+
 /** Link a una sección del complejo. Sin complejo, a donde se crea uno. */
 export function venueHref(venueId: string | null, key: string): string {
   if (!venueId) return key === 'mas' ? '/panel/complejos' : key === 'agenda' ? '/panel/agenda' : '/panel/complejos';

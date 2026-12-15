@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { logoutAction } from '@/app/actions/auth';
 import PushSubscribeButton from '@/components/panel/push-subscribe-button';
 import ThemeToggle from '@/components/theme-toggle';
 import { BrandLogo } from '@/components/brand-logo';
 import { APP_NAME } from '@/lib/constants';
-import { MORE_ITEMS, SECTIONS, currentVenueId, navVisible, sectionOf, venueHref, type NavVenue } from '@/lib/panel-nav';
+import { MORE_ITEMS, SECTIONS, currentVenueId, panelHome, navVisible, sectionOf, venueHref, type NavVenue } from '@/lib/panel-nav';
 import { NavIcon } from '@/components/panel/nav-icons';
 
 /**
@@ -20,6 +21,37 @@ export default function PanelNav({
   email, isSuperadmin = false, venues,
 }: { email: string; isSuperadmin?: boolean; venues: NavVenue[] }) {
   const pathname = usePathname();
+  const access = JSON.stringify(venues.map(({ id, role, permissions }) => [id, role, permissions]));
+  const hasEmployeeAccess = venues.some((v) => v.role === 'manager');
+  useEffect(() => {
+    if (!hasEmployeeAccess) return;
+    const controller = new AbortController();
+    let busy = false;
+    async function check() {
+      if (document.hidden || busy) return;
+      busy = true;
+      try {
+        const res = await fetch('/panel/acceso', { cache: 'no-store', signal: controller.signal });
+        if (!res.ok || JSON.stringify(await res.json()) !== access) window.location.reload();
+      } catch {
+        if (!controller.signal.aborted) window.location.reload();
+      } finally { busy = false; }
+    }
+    function restored(event: PageTransitionEvent) {
+      if (event.persisted) void check();
+    }
+    const timer = window.setInterval(check, 30000);
+    window.addEventListener('focus', check);
+    window.addEventListener('pageshow', restored);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener('focus', check);
+      window.removeEventListener('pageshow', restored);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [access, hasEmployeeAccess]);
   const venueId = currentVenueId(pathname, venues);
   const venue = venues.find((v) => v.id === venueId) ?? null;
   const section = sectionOf(pathname);
@@ -30,10 +62,10 @@ export default function PanelNav({
     <>
       {/* Celular: arriba, el complejo; abajo, la barra */}
       <header className="md:hidden sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-line bg-surface px-4">
-        <Link href={venueHref(venueId, 'agenda')} aria-label={`${APP_NAME} panel, agenda`} className="flex min-h-11 items-center gap-1.5">
+        <Link href={venue ? panelHome(venue) : '/panel/agenda'} aria-label={`${APP_NAME} inicio del panel`} className="flex min-h-11 items-center gap-1.5">
           <BrandLogo size={24} />
         </Link>
-        {venue && <VenueSwitcher venues={venues} current={venue} pathname={pathname} compact />}
+        {venue && <VenueSwitcher venues={venues} current={venue} compact />}
       </header>
 
       <nav
@@ -74,7 +106,7 @@ export default function PanelNav({
         </div>
         {venue && (
           <div className="px-3 pb-2">
-            <VenueSwitcher venues={venues} current={venue} pathname={pathname} />
+            <VenueSwitcher venues={venues} current={venue} />
           </div>
         )}
 
@@ -124,8 +156,8 @@ function SideLink({ href, active, icon, label }: { href: string; active: boolean
 }
 
 /** Con más de un complejo: cambiar de complejo sin salir de la sección. */
-function VenueSwitcher({ venues, current, pathname, compact = false }: {
-  venues: NavVenue[]; current: NavVenue; pathname: string; compact?: boolean;
+function VenueSwitcher({ venues, current, compact = false }: {
+  venues: NavVenue[]; current: NavVenue; compact?: boolean;
 }) {
   if (venues.length < 2) {
     return compact
@@ -148,7 +180,7 @@ function VenueSwitcher({ venues, current, pathname, compact = false }: {
       <ul className="absolute right-0 z-50 mt-1 min-w-full rounded-xl border border-line bg-surface p-1 text-ink shadow-lg">
         {venues.map((v) => (
           <li key={v.id}>
-            <Link href={pathname.replace(current.id, v.id)} className="flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm hover:bg-surface-2">
+            <Link href={panelHome(v)} className="flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm hover:bg-surface-2">
               {v.name}{v.role === 'manager' ? ' · empleado' : ''}
             </Link>
           </li>

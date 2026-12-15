@@ -25,8 +25,8 @@ export default async function HistoriaPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="max-w-2xl">
-      <Link href={`/panel/complejos/${id}/agenda`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-ink">
-        ← Agenda
+      <Link href={`/panel/complejos/${id}/${can(venue, 'agenda') ? 'agenda' : 'mas'}`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-ink">
+        ← {can(venue, 'agenda') ? 'Agenda' : 'Más'}
       </Link>
       <h1 className="text-xl font-extrabold text-ink">Compartir turnos libres</h1>
       <p className="mt-1 text-sm text-ink-muted">

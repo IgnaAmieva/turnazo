@@ -1,3 +1,4 @@
+import { panelHome } from "@/lib/panel-nav";
 import Link from "next/link";
 import { getOwnerVenues } from "@/lib/supabase/panel-queries";
 import { venueStatus } from "@/lib/venue-status";
@@ -56,6 +57,11 @@ export default async function ComplejosPage() {
                   )}
                 </div>
                 <div className="shrink-0 flex gap-2">
+                  {v.role === "manager" ? (
+                    <Link href={panelHome(v)} className="inline-flex min-h-11 items-center px-3 text-sm text-brand">
+                      Abrir panel
+                    </Link>
+                  ) : <>
                   <Link
                     href={`/panel/complejos/${v.id}/canchas`}
                     className="text-sm text-ink hover:text-ink border border-line rounded-lg px-3 min-h-11 inline-flex items-center"
@@ -68,6 +74,7 @@ export default async function ComplejosPage() {
                   >
                     Editar
                   </Link>
+                  </>}
                 </div>
               </div>
             );

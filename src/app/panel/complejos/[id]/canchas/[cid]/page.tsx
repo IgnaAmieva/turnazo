@@ -46,7 +46,7 @@ export default async function EditarCanchaPage({
   const { paso } = await searchParams;
   const [venue, court, sports, otherCourts] = await Promise.all([
     getPanelVenue(id),
-    getCourt(cid),
+    getCourt(id, cid),
     getSports(),
     getVenueCourtsWithSchedules(id, cid),
   ]);
@@ -143,9 +143,9 @@ export default async function EditarCanchaPage({
           </>
         )}
         <div className="flex flex-col gap-3">
-          <Link href={`/panel/complejos/${id}/agenda`} className={`${link} ${unpriced.length === 0 ? "bg-primary text-on-primary" : "border border-line bg-surface text-ink"}`}>
+          {can(venue, "agenda") && <Link href={`/panel/complejos/${id}/agenda`} className={`${link} ${unpriced.length === 0 ? "bg-primary text-on-primary" : "border border-line bg-surface text-ink"}`}>
             Ver la agenda
-          </Link>
+          </Link>}
           <Link href={`/panel/complejos/${id}/canchas/nuevo`} className={`${link} border border-line bg-surface text-ink`}>
             Cargar otra cancha
           </Link>

@@ -33,6 +33,11 @@ export default async function MasPage({ params }: { params: Promise<{ id: string
   return (
     <div className="mx-auto max-w-2xl" data-testid="mas">
       <p className="truncate text-xs text-ink-muted">{venue.name}{venue.role === "manager" ? " · sos empleado" : ""}</p>
+      {venue.role === "manager" && venue.permissions.length === 0 && (
+        <p className="mb-4 rounded-2xl border border-line bg-surface p-4" role="status">
+          Todavía no tenés secciones habilitadas. Pedile al dueño del complejo que revise tus permisos en Equipo.
+        </p>
+      )}
       <h1 className="mb-4 text-2xl font-extrabold">Más</h1>
 
       <ul className="overflow-hidden rounded-2xl border border-line bg-surface">

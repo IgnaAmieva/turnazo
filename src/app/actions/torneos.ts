@@ -58,10 +58,10 @@ const ERRORS: Record<string, string> = {
 };
 const msg = (code: string | undefined, fallback = "No se pudo guardar. Intentá de nuevo.") => ERRORS[code ?? ""] ?? fallback;
 
-async function audit(venueId: string, userId: string, entity: string, entityId: string | null, action: string, data: Record<string, unknown>) {
+async function audit(venueId: string, userId: string, entity: string, entityId: string | null, action: string, data: { [key: string]: import("@/lib/supabase/types").Json | undefined }) {
   const supabase = await createClient();
   const { error } = await supabase.from("audit_log").insert({
-    profile_id: userId, venue_id: venueId, entity, entity_id: entityId, action, new_data: data as never,
+    profile_id: userId, venue_id: venueId, entity, entity_id: entityId, action, new_data: data,
   });
   return error ? "No se pudo registrar el cambio. Intentá de nuevo." : null;
 }
@@ -96,7 +96,7 @@ export async function saveTournamentAction(venueId: string, id: string | null, f
   if (name.length < 2 || name.length > 80) fieldErrors.name = "Poné el nombre (de 2 a 80 letras).";
   const sport = String(formData.get("sport") ?? "padel");
   if (sport !== "padel" && sport !== "tenis" && sport !== "futbol") fieldErrors.sport = ERRORS.invalid_sport;
-  const rama = formData.get("rama");
+  const rama = String(formData.get("rama") ?? "");
   if (rama !== "masculino" && rama !== "femenino" && rama !== "mixto") fieldErrors.rama = ERRORS.invalid_rama;
   // Pádel: una categoría o dos seguidas (obligatorio). Tenis: opcional. Fútbol: sin categorías, equipos de 5, 7 u 11.
   const cats = sport === "futbol" ? [] : formData.getAll("categoria").map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 8);
@@ -133,7 +133,7 @@ export async function saveTournamentAction(venueId: string, id: string | null, f
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("panel_save_tournament_v2", {
-    p_venue_id: venueId, p_id: id, p_sport: sport, p_name: name, p_rama: rama as string,
+    p_venue_id: venueId, p_id: id, p_sport: sport, p_name: name, p_rama: rama,
     p_cat_min: range?.min ?? null, p_cat_max: range?.max ?? null, p_team_size: teamSize, p_start_date: start, p_end_date: end,
     p_capacity: capacity, p_price: price!, p_flyer_path: flyerPath, p_keep_flyer: formData.get("remove_flyer") !== "1",
   });

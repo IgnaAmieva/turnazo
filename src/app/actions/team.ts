@@ -36,11 +36,9 @@ export async function inviteMemberAction(venueId: string, _s: TeamState, formDat
   const perms = formData.has("perms_sent") ? cleanPerms(formData.getAll("perm")) : DEFAULT_PERMS;
 
   const supabase = await createClient();
-  const first = await supabase.rpc("panel_invite_member" as never, { p_venue_id: venueId, p_email: email, p_permissions: perms } as never);
-  // Sin la 041 la función no tiene permisos: se invita como antes (encargado)
-  const { data, error } = first.error && isMissing032(first.error)
-    ? await supabase.rpc("panel_invite_member", { p_venue_id: venueId, p_email: email })
-    : (first as { data: unknown; error: typeof first.error });
+  const { data, error } = await supabase.rpc("panel_invite_member", {
+    p_venue_id: venueId, p_email: email, p_permissions: perms,
+  });
   const res = (data ?? {}) as { ok?: boolean; error?: string; email?: string; existing_user?: boolean };
   if (error || !res.ok) return { error: ERRORS[res.error ?? ""] ?? "No se pudo invitar. Intentá de nuevo." };
   // La RPC ya escribió audit_log
@@ -79,11 +77,12 @@ export async function setMemberPermissionsAction(venueId: string, profileId: str
   const access = await requireVenueRole(venueId, "owner");
   if ("error" in access) return { error: access.error };
   if (!z.string().guid().safeParse(profileId).success) return { error: ERRORS.not_member };
+  if (!Array.isArray(perms)) return { error: ERRORS.invalid_permissions };
   const clean = cleanPerms(perms);
   if (clean.length !== new Set(perms).size) return { error: ERRORS.invalid_permissions };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("panel_set_member_permissions" as never,
-    { p_venue_id: venueId, p_profile_id: profileId, p_permissions: clean } as never);
+  const { data, error } = await supabase.rpc("panel_set_member_permissions",
+    { p_venue_id: venueId, p_profile_id: profileId, p_permissions: clean });
   if (error && isMissing032(error)) return { error: NEEDS_041 };
   const res = (data ?? {}) as { ok?: boolean; error?: string };
   if (error || !res.ok) return { error: ERRORS[res.error ?? ""] ?? "No se pudo guardar. Intentá de nuevo." };
@@ -96,11 +95,12 @@ export async function setInvitePermissionsAction(venueId: string, inviteId: stri
   const access = await requireVenueRole(venueId, "owner");
   if ("error" in access) return { error: access.error };
   if (!z.string().guid().safeParse(inviteId).success) return { error: "No encontramos esa invitación." };
+  if (!Array.isArray(perms)) return { error: ERRORS.invalid_permissions };
   const clean = cleanPerms(perms);
   if (clean.length !== new Set(perms).size) return { error: ERRORS.invalid_permissions };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("panel_set_invite_permissions" as never,
-    { p_invite_id: inviteId, p_permissions: clean } as never);
+  const { data, error } = await supabase.rpc("panel_set_invite_permissions",
+    { p_invite_id: inviteId, p_permissions: clean });
   if (error && isMissing032(error)) return { error: NEEDS_041 };
   const res = (data ?? {}) as { ok?: boolean; error?: string };
   if (error || !res.ok) return { error: res.error === "not_found" ? "No encontramos esa invitación." : ERRORS[res.error ?? ""] ?? "No se pudo guardar." };

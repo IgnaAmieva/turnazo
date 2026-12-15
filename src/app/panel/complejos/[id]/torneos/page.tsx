@@ -29,7 +29,7 @@ export default async function TorneosPage({ params, searchParams }: Props) {
   const tab: TorneosTab = tabs.includes(asked) ? asked : tabs[0];
   const today = todayInMendoza(new Date());
 
-  const tournaments = await getPanelTournaments(id);
+  const tournaments = tab === "torneos" ? await getPanelTournaments(id) : [];
   if (tournaments === null) {
     return (
       <div className="mx-auto max-w-2xl" data-testid="torneos">

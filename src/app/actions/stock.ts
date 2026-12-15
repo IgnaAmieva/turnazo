@@ -9,7 +9,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireVenuePerm, requireVenueRole } from "@/lib/supabase/panel-access";
+import { requireVenuePerm } from "@/lib/supabase/panel-access";
 import { detectLogoType, LOGO_BUCKET, LOGO_UPLOAD_MAX_BYTES } from "@/lib/venue-logo";
 import { shrinkImage } from "@/lib/venue-logo-shrink";
 import { parsePrice } from "@/lib/money";
@@ -37,10 +37,10 @@ const PRODUCT_ERRORS: Record<string, string> = {
   not_found: "Ese producto ya no está.",
 };
 
-async function audit(venueId: string, userId: string, entity: string, entityId: string | null, action: string, data: Record<string, unknown>) {
+async function audit(venueId: string, userId: string, entity: string, entityId: string | null, action: string, data: { [key: string]: import("@/lib/supabase/types").Json | undefined }) {
   const supabase = await createClient();
   const { error } = await supabase.from("audit_log").insert({
-    profile_id: userId, venue_id: venueId, entity, entity_id: entityId, action, new_data: data as never,
+    profile_id: userId, venue_id: venueId, entity, entity_id: entityId, action, new_data: data,
   });
   return error ? "No se pudo registrar el cambio. Intentá de nuevo." : null;
 }
@@ -200,13 +200,12 @@ export async function undoSaleAction(venueId: string, saleId: string): Promise<S
 
 /** "Listo" en el aviso de extras sin stock (034): se borra el aviso. */
 export async function dismissExtrasAvisoAction(venueId: string, avisoId: string): Promise<StockResult> {
-  const access = await requireVenueRole(venueId);
+  const access = await requireVenuePerm(venueId, "agenda");
   if ("error" in access) return { error: access.error };
   if (!z.string().guid().safeParse(avisoId).success) return { error: "Ese aviso ya no está." };
   const supabase = await createClient();
-  const { error } = await supabase.from("notification_outbox").delete()
-    .eq("id", avisoId).eq("venue_id", venueId).eq("type", "extras_sin_stock");
-  if (error) return { error: "No se pudo cerrar el aviso. Intentá de nuevo." };
+  const { data, error } = await supabase.rpc("panel_extras_listo", { p_venue_id: venueId, p_id: avisoId });
+  if (error || !data) return { error: "No se pudo cerrar el aviso. Actualizá la agenda." };
   const auditErr = await audit(venueId, access.user.id, "notification", avisoId, "dismiss", { type: "extras_sin_stock" });
   if (auditErr) return { error: auditErr };
   revalidatePath(`/panel/complejos/${venueId}/agenda`);

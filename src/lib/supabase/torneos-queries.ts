@@ -5,7 +5,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isMissing032 } from "@/lib/supabase/panel-access";
+import { requireVenuePerm, isMissing032 } from "@/lib/supabase/panel-access";
 import { activeState, type ActiveState, type Rama, type TorneoSport, type Wins } from "@/lib/torneos";
 import { liveCache, TORNEOS_TAG, venueTag } from "@/lib/supabase/public-live";
 import { isTestVenue, showTestVenues, withoutTestVenues } from "@/lib/supabase/test-venues";
@@ -46,6 +46,7 @@ async function withSpots(db: Db, rows: Omit<Tournament, "taken">[]): Promise<Tou
 
 /** Torneos del complejo (próximos primero, después los terminados). null si falta la 033. */
 export async function getPanelTournaments(venueId: string): Promise<Tournament[] | null> {
+  if ("error" in await requireVenuePerm(venueId, "torneos")) return null;
   const supabase = await createClient();
   const { data, error } = await supabase.from("tournaments").select(T_COLS)
     .eq("venue_id", venueId).is("deleted_at", null).order("start_date", { ascending: true });
@@ -55,6 +56,7 @@ export async function getPanelTournaments(venueId: string): Promise<Tournament[]
 }
 
 export async function getPanelTournament(venueId: string, id: string): Promise<{ tournament: Tournament; teams: Team[] } | null> {
+  if ("error" in await requireVenuePerm(venueId, "torneos")) return null;
   const supabase = await createClient();
   const { data, error } = await supabase.from("tournaments").select(T_COLS)
     .eq("venue_id", venueId).eq("id", id).is("deleted_at", null).maybeSingle();
@@ -67,6 +69,7 @@ export async function getPanelTournament(venueId: string, id: string): Promise<{
 }
 
 export async function getRanking(venueId: string, admin = false): Promise<RankingPlayer[] | null> {
+  if (!admin && "error" in await requireVenuePerm(venueId, "ranking")) return null;
   const db = admin ? createAdminClient() : await createClient();
   const { data, error } = await db.from("ranking_players").select("id, rama, name, category, points, wins").eq("venue_id", venueId);
   if (isMissing032(error)) return null;
@@ -75,6 +78,7 @@ export async function getRanking(venueId: string, admin = false): Promise<Rankin
 }
 
 export async function getClasses(venueId: string, admin = false): Promise<ClassRow[] | null> {
+  if (!admin && "error" in await requireVenuePerm(venueId, "clases")) return null;
   const db = admin ? createAdminClient() : await createClient();
   const { data, error } = await db.from("classes")
     .select("id, venue_id, court_id, name, days, start_time, end_time, capacity, taken, price, coach_name, coach_phone, courts(name, sports(slug))")
@@ -93,6 +97,7 @@ export const getPublicRanking = liveCache((venueId: string) => getRanking(venueI
 
 /** Mantiene los bloqueos de las clases 12 semanas adelante (al abrir "Clases"). */
 export async function topUpClassBlocks(venueId: string): Promise<void> {
+  if ("error" in await requireVenuePerm(venueId, "clases")) return;
   const supabase = await createClient();
   await supabase.rpc("panel_class_topup", { p_venue_id: venueId });
 }

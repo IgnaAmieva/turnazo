@@ -96,6 +96,9 @@ export async function endRecurringAction(_prev: PanelActionState, formData: Form
   const access = await requireVenuePerm(venue_id, "fijos");
   if ("error" in access) return { error: access.error };
   const supabase = await createClient();
+  const { data: recurring, error: readError } = await supabase.from("recurring_bookings").select("id")
+    .eq("venue_id", venue_id).eq("id", recurring_id).maybeSingle();
+  if (readError || !recurring) return { error: "No encontramos el turno fijo en este complejo." };
   const { data, error } = await supabase.rpc("panel_end_recurring", { p_id: recurring_id, p_from: from });
   if (error) {
     console.error("[fijos] panel_end_recurring", error.code, error.message);

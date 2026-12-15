@@ -21,7 +21,10 @@ export default function PwaInstallGuide() {
   useEffect(() => {
     if (isIosSafari() && !isStandalone()) {
       const dismissed = localStorage.getItem(DISMISS_KEY);
-      if (!dismissed) setVisible(true);
+      if (!dismissed) {
+        const frame = requestAnimationFrame(() => setVisible(true));
+        return () => cancelAnimationFrame(frame);
+      }
     }
   }, []);
 

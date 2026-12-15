@@ -4,18 +4,17 @@
  * - Dueño ('owner'): venues.owner_id. Todo.
  * - Empleado ('manager'): fila en venue_members con sus secciones
  *   (permissions, 041; ver lib/panel-perms.ts). Nunca suscripción, Mercado
- *   Pago, datos del complejo ni equipo. Sin la 041, los encargados tienen lo
- *   de siempre (LEGACY_MANAGER_PERMS).
+ *   Pago, datos del complejo ni equipo. Sin permisos verificables no se concede acceso.
  *
  * Ojo: venues_public_read deja leer cualquier complejo aprobado, así que leer
  * el complejo NO alcanza: siempre se mira owner_id o la fila de venue_members.
- * La base lo vuelve a verificar (RLS e is_venue_member en cada RPC).
+ * La base lo vuelve a verificar (RLS e has_venue_perm en cada operación de sección).
  *
  * Sin la 032 aplicada no existe venue_members: todo sigue como antes (solo el dueño).
  */
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { ALL_PERMS, LEGACY_MANAGER_PERMS, can, cleanPerms, permLabel, type Perm } from "@/lib/panel-perms";
+import { ALL_PERMS, can, cleanPerms, permLabel, type Perm } from "@/lib/panel-perms";
 
 export type PanelRole = "owner" | "manager";
 
@@ -59,22 +58,20 @@ export const getPanelVenues = cache(async (): Promise<PanelVenue[]> => {
 
   const select = "id, name, address, status, status_reason, owner_id, created_at, localities(name)";
   // Los propios y donde es encargado, a la vez (antes, tres consultas seguidas)
-  const members = (cols: string) =>
-    supabase.from("venue_members").select(`venue_id, ${cols}venues(${select})`).eq("profile_id", user.id).eq("role", "manager");
+  const members = supabase.from("venue_members")
+    .select(`venue_id, permissions, venues(${select})`).eq("profile_id", user.id).eq("role", "manager");
   const [{ data: owned, error }, first] = await Promise.all([
     supabase.from("venues").select(select).eq("owner_id", user.id).order("created_at", { ascending: false }),
-    members("permissions, "),
+    members,
   ]);
   if (error) throw error;
-  // Sin la 041 no existe la columna: los encargados conservan lo de siempre
-  const has041 = !isMissing032(first.error);
-  const { data: rows, error: mErr } = has041 ? first : await members("");
+  const { data: rows, error: mErr } = first;
 
   type Row = NonNullable<typeof owned>[number];
   type MemberRow = { venue: Row; permissions: Perm[] };
   const managed: MemberRow[] = mErr ? [] : ((rows ?? []) as unknown as { venues: Row | null; permissions?: unknown[] }[])
-    .flatMap((r) => r.venues ? [{ venue: r.venues, permissions: has041 ? cleanPerms(r.permissions ?? []) : LEGACY_MANAGER_PERMS }] : [])
-    .sort((a, b) => b.venue.created_at.localeCompare(a.venue.created_at));
+    .flatMap((r) => r.venues ? [{ venue: r.venues, permissions: Array.isArray(r.permissions) ? cleanPerms(r.permissions) : [] }] : [])
+    .sort((a, b) => b.venue.created_at.localeCompare(a.venue.created_at) || a.venue.id.localeCompare(b.venue.id));
 
   const toVenue = (v: NonNullable<typeof owned>[number], role: PanelRole, permissions: Perm[]): PanelVenue => ({
     id: v.id,
@@ -135,7 +132,7 @@ export async function requireVenuePerm(venueId: string, perm: Perm, ...orPerms: 
 /** Al entrar al panel: las invitaciones pendientes para mi mail se aceptan solas. */
 export async function acceptMyInvites(): Promise<number> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("accept_my_invites" as never);
+  const { data, error } = await supabase.rpc("accept_my_invites");
   if (error) return 0; // sin la 032, nada
   return Number(data ?? 0);
 }

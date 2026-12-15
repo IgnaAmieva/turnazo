@@ -3,7 +3,7 @@
  * Solo devuelven datos del complejo propio.
  */
 import { createClient } from "@/lib/supabase/server";
-import { getPanelVenues, getVenueRole, getPanelUser } from "@/lib/supabase/panel-access";
+import { getPanelVenues, requireVenuePerm, getVenueRole, getPanelUser } from "@/lib/supabase/panel-access";
 
 // ---------------------------------------------------------------------------
 // Complejos
@@ -56,7 +56,8 @@ export async function getVenueCourts(venueId: string) {
   }));
 }
 
-export async function getCourt(courtId: string) {
+export async function getCourt(venueId: string, courtId: string) {
+  if ("error" in await requireVenuePerm(venueId, "canchas")) return null;
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -68,7 +69,7 @@ export async function getCourt(courtId: string) {
       court_hours(id, weekday, open_time, close_time),
       court_prices(id, weekday, from_time, to_time, price)
     `)
-    .eq("id", courtId)
+    .eq("venue_id", venueId).eq("id", courtId)
     .single();
 
   if (error) return null;
@@ -159,16 +160,12 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
   // cualquiera lee los aprobados (venues_public_read).
   // A la vez: turnos fijos (037) hasta 12 semanas adelante, así la agenda los muestra
   // (la función verifica que sea del equipo y no repite días ya creados ni cancelados)
-  const [role] = await Promise.all([
-    getVenueRole(venueId),
-    supabase.rpc("panel_recurring_topup", { p_venue_id: venueId }).then(({ error }) => {
-      if (error) console.error("[agenda] panel_recurring_topup", error.code);
-    }),
-  ]);
-  if (!role) return null;
+  if ("error" in await requireVenuePerm(venueId, "agenda")) return null;
+  const { error: topupError } = await supabase.rpc("panel_recurring_topup", { p_venue_id: venueId });
+  if (topupError) console.error("[agenda] panel_recurring_topup", topupError.code);
 
   // Complejo, canchas y reservas a la vez (antes, tres pasos seguidos)
-  const [{ data: venue }, { data: rawCourts }, { data: rawBookings }] = await Promise.all([
+  const [{ data: venue }, { data: rawCourts, error: courtsError }, { data: rawBookings, error: bookingsError }] = await Promise.all([
     supabase
       .from("venues")
       .select("id, name, whatsapp_template")
@@ -182,11 +179,12 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
       .order("name"),
     supabase
       .from("bookings")
-      .select("id, court_id, customer_name, customer_phone, period, status, kind, price_total, amount_paid, payment_status, cancel_token, class_id, recurring_id, payments(amount, status)")
+      .select("id, court_id, customer_name, customer_phone, period, status, kind, price_total, amount_paid, payment_status, class_id, recurring_id, payments(amount, status)")
       .eq("venue_id", venueId)
       .filter("period", "ov", rangeFilter)
       .in("status", ["confirmed", "hold", "completed", "no_show", "cancelled"]),
   ]);
+  if (courtsError || bookingsError) throw courtsError ?? bookingsError;
   if (!venue) return null;
 
   const courts: AgendaCourt[] = (rawCourts ?? []).map((c) => ({
@@ -222,7 +220,7 @@ export async function getAgendaData(venueId: string, date: string): Promise<Agen
       online_paid:    ((b.payments ?? []) as { amount: number; status: string }[])
         .filter((p) => p.status === "approved")
         .reduce((sum, p) => sum + Number(p.amount), 0),
-      cancel_token:   b.cancel_token,
+      cancel_token:   null,
       class_id:       b.class_id ?? null,
       recurring_id:   b.recurring_id ?? null,
       sport_slug:     courts.find((c) => c.id === b.court_id)?.sport_slug ?? "",
@@ -249,7 +247,7 @@ export async function getBlockedPhones(venueId: string) {
   if (!user) return [];
 
   // Dueño o encargado de este complejo (032)
-  if (!(await getVenueRole(venueId))) return [];
+  if ("error" in await requireVenuePerm(venueId, "agenda")) return [];
 
   const { data, error } = await supabase
     .from("blocked_phones")
@@ -266,6 +264,7 @@ export async function getBlockedPhones(venueId: string) {
 // ---------------------------------------------------------------------------
 
 export async function getMpConnectionStatus(venueId: string) {
+  if (await getVenueRole(venueId) !== "owner") return null;
   const supabase = await createClient();
   const user = await getPanelUser(); // una sola vez por pedido (React cache)
   if (!user) return null;
@@ -282,6 +281,7 @@ export async function getMpConnectionStatus(venueId: string) {
 
 // Todas las canchas del complejo con sus horarios y precios (para "copiar desde otra cancha")
 export async function getVenueCourtsWithSchedules(venueId: string, excludeCourtId?: string) {
+  if ("error" in await requireVenuePerm(venueId, "canchas")) return [];
   const supabase = await createClient();
 
   let query = supabase
