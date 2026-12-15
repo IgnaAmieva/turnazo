@@ -1,11 +1,12 @@
 /**
  * Historias de turnos libres (panel): datos de la imagen 1080×1920.
  *
- * Solo el dueño del complejo: se verifica la sesión y venues.owner_id con el
- * cliente del servidor (RLS del dueño). Si no es el dueño, null (la ruta
- * responde 404 sin decir si el complejo existe).
+ * El dueño o un empleado con "Compartir turnos libres" (historias, 041). Si
+ * no, null (la ruta responde 404 sin decir si el complejo existe).
  */
 import { createClient } from '@/lib/supabase/server';
+import { getPanelVenue } from '@/lib/supabase/panel-access';
+import { can } from '@/lib/panel-perms';
 import { freeSlots, type VenueForList } from '@/lib/free-slots';
 import { formatDateMendoza, formatTimeMendoza, mendozaToUtc, todayInMendoza } from '@/lib/slots';
 import type { CourtWithSchedule } from '@/lib/supabase/queries';
@@ -42,7 +43,7 @@ export function dayLabel(date: string, today: string): string {
   return date === today ? `Hoy · ${short}` : short.charAt(0).toUpperCase() + short.slice(1);
 }
 
-/** Datos de la historia, o null si el que pide no es el dueño del complejo. */
+/** Datos de la historia, o null si el que pide no puede compartir turnos de ese complejo. */
 export async function getStoryData(
   venueId: string,
   opts: { sport?: string | null; date?: string | null; now?: Date },
@@ -51,13 +52,13 @@ export async function getStoryData(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
 
+  if (!can(await getPanelVenue(venueId), 'historias')) return null;
   const { data: venue } = await supabase
     .from('venues')
-    .select('id, name, owner_id, logo_path, localities(name, slug)')
+    .select('id, name, logo_path, localities(name, slug)')
     .eq('id', venueId)
-    .eq('owner_id', user.id)
     .maybeSingle();
-  if (!venue || venue.owner_id !== user.id) return null;
+  if (!venue) return null;
   const locality = venue.localities as unknown as { name: string; slug: string } | null;
 
   const { data: courtRows } = await supabase

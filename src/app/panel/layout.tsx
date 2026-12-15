@@ -25,7 +25,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <PanelNav
         email={user.email ?? ''}
         isSuperadmin={superadmin}
-        venues={venues.map(({ id, name, role }) => ({ id, name, role }))}
+        venues={venues.map(({ id, name, role, permissions }) => ({ id, name, role, permissions }))}
       />
       {/* En el celular la barra va abajo: lugar para que no tape lo último */}
       <main className="flex-1 min-w-0 overflow-auto p-4 pb-28 md:p-6 md:pb-6">

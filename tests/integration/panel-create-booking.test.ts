@@ -138,7 +138,7 @@ describe("026 — acción del panel", () => {
     expect((await createBookingPanelAction(null, form({ ...base, customer_name: "J", customer_phone: "2622000772" })))?.fieldErrors?.customer_name?.[0]).toMatch(/nombre/);
     expect((await createBookingPanelAction(null, form({ ...base, customer_name: "Juan", customer_phone: "12" })))?.fieldErrors?.customer_phone?.[0]).toMatch(/celular/);
     current.client = ownerB;
-    expect((await createBookingPanelAction(null, form({ ...base, customer_name: "Juan", customer_phone: "2622000772" })))?.error).toBe("No autorizado");
+    expect((await createBookingPanelAction(null, form({ ...base, customer_name: "Juan", customer_phone: "2622000772" })))?.error).toBe("Complejo no encontrado.");
   });
 
   it("carga el turno y escribe audit_log (create, source manual)", async () => {

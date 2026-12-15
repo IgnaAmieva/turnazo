@@ -37,7 +37,7 @@ test("panel redirects unauthenticated users to /login", async ({ browser }) => {
   });
   const page = await context.newPage();
   // Navigate directly to the panel; middleware must redirect to /login
-  await page.goto("http://localhost:3001/panel/complejos");
+  await page.goto("http://localhost:3196/panel/complejos");
   await page.waitForURL(/\/login/, { timeout: 15_000 });
   expect(page.url()).toContain("/login");
   await context.close();

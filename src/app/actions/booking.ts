@@ -79,7 +79,7 @@ export async function createBookingAction(
 
   const admin = createAdminClient();
 
-  const { data: result, error: rpcError } = await admin.rpc('create_booking', {
+  const reserve = () => admin.rpc('create_booking', {
     p_court_id:       data.court_id,
     p_venue_id:       data.venue_id,
     p_start:          data.start,
@@ -87,6 +87,11 @@ export async function createBookingAction(
     p_customer_name:  data.customer_name,
     p_customer_phone: data.customer_phone,
   });
+  // En dos envíos simultáneos, PostgreSQL puede abortar uno por deadlock
+  // antes de devolver slot_taken. Solo 40P01 garantiza aquí el aborto.
+  const first = await reserve();
+  const { data: result, error: rpcError } =
+    first.error?.code === '40P01' ? await reserve() : first;
 
   if (rpcError) {
     // Complejo oculto por falta de pago (030): lo rechaza el trigger de bookings
@@ -97,14 +102,14 @@ export async function createBookingAction(
 
   const res = result as Record<string, unknown>;
 
+  // También si otro jugador ocupó el turno mientras la hoja estaba abierta.
+  if (!res.error || res.error === 'slot_taken') invalidateVenue(data.venue_id);
   if (res.error) {
     const code = res.error as string;
     return { error: RPC_ERROR_MESSAGES[code] ?? GENERIC_BOOKING_ERROR };
   }
 
   const cancelToken = res.cancel_token as string;
-  // La web pública deja de mostrar el turno libre al toque (caché de 20 s)
-  invalidateVenue(data.venue_id);
   // Extras (032): "¿Sumás algo?". Si alguno se quedó sin stock, el turno sigue sin extras.
   const extras = parseExtras(formData.get('extras'));
   if (extras.length > 0 && typeof res.booking_id === 'string') await addExtrasToBooking(res.booking_id, extras);

@@ -1,8 +1,5 @@
-import path from "path";
+import { SUPABASE_URL } from "../local-only";
 import { Page } from "@playwright/test";
-
-// Secretos de los tests (nunca en el repo): .env.local
-process.loadEnvFile(path.join(__dirname, "../../.env.local"));
 
 /**
  * Como waitForLoadState("networkidle"), pero sin contar los pedidos de
@@ -89,9 +86,8 @@ export const OWNER_EMAIL    = "dueno@turnazo.test";
 export const OWNER_PASSWORD = process.env.E2E_OWNER_PASSWORD ?? "";
 if (!OWNER_PASSWORD) throw new Error("Falta E2E_OWNER_PASSWORD en .env.local");
 
-// Supabase public constants (safe to store here — these are NEXT_PUBLIC_ values)
-export const SUPABASE_URL      = "https://mysomysshywixbaamuyw.supabase.co";
-export const SUPABASE_ANON_KEY = "sb_publishable_UgVj5Rp4lyPko1Hi1e8Hbg_N_wfHBxY";
+export { SUPABASE_URL };
+export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 /**
  * service_role para preparar y limpiar datos de prueba. Desde la migración
@@ -220,12 +216,12 @@ export const SUPERADMIN_EMAIL = "superadmin@turnazo.test";
  * generado con service_role (como iniciar sesión) y la cookie escrita por el
  * mismo @supabase/ssr que usa la app (encoding y partes iguales).
  */
-export async function superadminCookies(baseURL = "http://localhost:3001") {
+export async function superadminCookies(baseURL = "http://localhost:3196") {
   return userCookies(SUPERADMIN_EMAIL, baseURL);
 }
 
 /** Lo mismo para cualquier usuario de prueba (por ejemplo, el jugador de cuentas-fijos.spec). */
-export async function userCookies(email: string, baseURL = "http://localhost:3001") {
+export async function userCookies(email: string, baseURL = "http://localhost:3196") {
   const { createClient } = await import("@supabase/supabase-js");
   const { createServerClient } = await import("@supabase/ssr");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";

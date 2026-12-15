@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { can } from "@/lib/panel-perms";
 import { getPanelVenues } from "@/lib/supabase/panel-access";
 import { getCajaData } from "@/lib/supabase/stock-queries";
 import { buildCaja, cajaRange } from "@/lib/caja";
@@ -11,6 +12,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const venue = (await getPanelVenues()).find((v) => v.id === id);
   if (!venue) return new NextResponse("No encontrado", { status: 404 });
+  if (!can(venue, "caja")) return new NextResponse("No tenés habilitada la Caja.", { status: 403 });
 
   const sp = Object.fromEntries(req.nextUrl.searchParams);
   const now = new Date();

@@ -1,7 +1,8 @@
 'use client';
 
 import { useActionState, useState, useTransition } from 'react';
-import { inviteMemberAction, removeMemberAction, revokeInviteAction } from '@/app/actions/team';
+import { inviteMemberAction, removeMemberAction, revokeInviteAction, setInvitePermissionsAction, setMemberPermissionsAction } from '@/app/actions/team';
+import { DEFAULT_PERMS, PERMS, cleanPerms, permLabel, type Perm } from '@/lib/panel-perms';
 import { UndoToast } from '@/components/panel/sheet';
 import { initials } from '@/lib/venue-logo';
 import type { TeamInvite, TeamMember } from '@/lib/supabase/stock-queries';
@@ -15,20 +16,108 @@ function hace(iso: string, now: number): string {
   return `hace ${d} día${d !== 1 ? 's' : ''}`;
 }
 
-/** El mensaje para mandarle a quien se invita (mail o WhatsApp). */
-export function inviteMessage(venueName: string, email: string, loginUrl: string) {
-  return `¡Hola! Te sumé como encargado de ${venueName} en Depoturnos. ` +
-    `Entrá con este mail (${email}) en ${loginUrl} — si todavía no tenés cuenta, creala con ese mismo mail — y vas a ver la agenda, el stock y la caja.`;
+/** "Agenda y turnos, Caja, Stock y ventas" (los nombres ya tienen "y" adentro: solo comas) */
+function listaPerms(perms: readonly Perm[]): string {
+  return cleanPerms([...perms]).map(permLabel).join(', ');
 }
 
-export default function TeamScreen({ venueId, venueName, me, members, invites, loginUrl, now }: {
-  venueId: string; venueName: string; me: string; members: TeamMember[]; invites: TeamInvite[]; loginUrl: string; now: number;
+/** El mensaje para mandarle a quien se invita (mail o WhatsApp). */
+export function inviteMessage(venueName: string, email: string, loginUrl: string, perms: readonly Perm[] = DEFAULT_PERMS) {
+  const ve = perms.length ? ` y vas a poder usar: ${listaPerms(perms)}.` : '.';
+  return `¡Hola! Te sumé al equipo de ${venueName} en Depoturnos. ` +
+    `Entrá con este mail (${email}) en ${loginUrl} — si todavía no tenés cuenta, creala con ese mismo mail —${ve}`;
+}
+
+/** Las casillas de secciones. name="perm" para el formulario de invitar. */
+function PermBoxes({ value, onChange, idPrefix, name }: {
+  value: readonly Perm[]; onChange: (v: Perm[]) => void; idPrefix: string; name?: string;
 }) {
+  return (
+    <ul className="space-y-1" data-testid={`${idPrefix}-casillas`}>
+      {PERMS.map((p) => {
+        const id = `${idPrefix}-${p.key}`;
+        const on = value.includes(p.key);
+        return (
+          <li key={p.key}>
+            <label htmlFor={id} className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl px-2 py-2 hover:bg-surface-2">
+              <input id={id} type="checkbox" name={name} value={p.key} checked={on} data-testid={`perm-${p.key}`}
+                onChange={() => onChange(on ? value.filter((x) => x !== p.key) : PERMS.map((x) => x.key).filter((k) => k === p.key || value.includes(k)))}
+                className="mt-0.5 h-6 w-6 shrink-0 accent-[var(--color-primary)]" />
+              <span className="min-w-0">
+                <span className="block font-bold">{p.label}</span>
+                <span className="block text-xs text-ink-muted">{p.hint}</span>
+              </span>
+            </label>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Lo que tiene habilitado, en chips, y el botón para cambiarlo. */
+function PermsRow({ perms, canEdit, onSave, testId }: {
+  perms: Perm[]; canEdit: boolean; onSave: (v: Perm[]) => Promise<string | null>; testId: string;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Perm[]>(perms);
+  const [err, setErr] = useState<string | null>(null);
+  const [saving, start] = useTransition();
+  return (
+    <div className="mt-2" data-testid={testId}>
+      {!editing && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {perms.length === 0
+            ? <span className="text-xs font-bold text-warning" data-testid="sin-secciones">Sin secciones habilitadas</span>
+            : perms.map((p) => (
+              <span key={p} className="rounded-full bg-surface-2 px-2.5 py-1 text-xs font-bold" data-testid="perm-chip">{permLabel(p)}</span>
+            ))}
+          {canEdit && (
+            <button type="button" onClick={() => { setDraft(perms); setErr(null); setEditing(true); }} data-testid="cambiar-permisos"
+              className="min-h-11 rounded-full px-3 text-sm font-bold underline underline-offset-4">
+              Cambiar
+            </button>
+          )}
+        </div>
+      )}
+      {editing && (
+        <div className="rounded-2xl border border-line p-2">
+          <p className="px-2 pb-1 text-sm font-extrabold">Qué puede usar</p>
+          <PermBoxes value={draft} onChange={setDraft} idPrefix={`${testId}-edit`} />
+          {err && <p role="alert" className="px-2 text-sm font-bold text-danger">{err}</p>}
+          <div className="mt-2 flex gap-2">
+            <button type="button" disabled={saving} data-testid="guardar-permisos"
+              onClick={() => start(async () => { const e = await onSave(draft); if (e) setErr(e); else setEditing(false); })}
+              className="min-h-12 flex-1 rounded-2xl bg-primary font-extrabold text-on-primary disabled:opacity-60">
+              {saving ? 'Guardando…' : 'Guardar'}
+            </button>
+            <button type="button" onClick={() => setEditing(false)} className="min-h-12 rounded-2xl px-4 font-bold text-ink-muted">Cancelar</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function TeamScreen({ venueId, venueName, me, members, invites, loginUrl, now, hasPerms = true }: {
+  venueId: string; venueName: string; me: string; members: TeamMember[]; invites: TeamInvite[]; loginUrl: string; now: number;
+  /** false: falta la 041 (no se pueden elegir permisos todavía) */
+  hasPerms?: boolean;
+}) {
+  const [newPerms, setNewPerms] = useState<Perm[]>(DEFAULT_PERMS);
   const [state, action, inviting] = useActionState(inviteMemberAction.bind(null, venueId), null);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+
+  const savePerms = async (fn: () => Promise<{ error?: string }>, who: string): Promise<string | null> => {
+    const r = await fn();
+    if (r.error) return r.error;
+    setToast(`Guardado: lo que puede usar ${who}`);
+    setTimeout(() => setToast(null), 4000);
+    return null;
+  };
 
   const run = (fn: () => Promise<{ error?: string } | null>, done: string) => start(async () => {
     setError(null);
@@ -39,7 +128,7 @@ export default function TeamScreen({ venueId, venueName, me, members, invites, l
   });
 
   const invited = state?.ok ? state.invitedEmail! : null;
-  const msg = invited ? inviteMessage(venueName, invited, loginUrl) : '';
+  const msg = invited ? inviteMessage(venueName, invited, loginUrl, hasPerms ? newPerms : undefined) : '';
 
   return (
     <div className="mx-auto max-w-2xl" data-testid="equipo">
@@ -48,7 +137,8 @@ export default function TeamScreen({ venueId, venueName, me, members, invites, l
 
       <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
         {members.map((m) => (
-          <li key={m.profile_id} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0" data-testid="miembro">
+          <li key={m.profile_id} className="border-b border-line px-4 py-3 last:border-b-0" data-testid="miembro">
+            <div className="flex items-center gap-3">
             <span aria-hidden="true" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-extrabold
               ${m.role === 'owner' ? 'bg-primary text-accent' : 'bg-surface-2'}`}>{initials(m.name)}</span>
             <span className="min-w-0 flex-1">
@@ -56,7 +146,7 @@ export default function TeamScreen({ venueId, venueName, me, members, invites, l
               <span className="block truncate text-xs text-ink-muted">{m.email}</span>
             </span>
             <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${m.role === 'owner' ? 'bg-primary text-on-primary' : 'bg-accent text-on-accent'}`}>
-              {m.role === 'owner' ? 'Dueño' : 'Encargado'}
+              {m.role === 'owner' ? 'Dueño' : 'Empleado'}
             </span>
             {m.role !== 'owner' && (
               <button type="button" disabled={pending} data-testid="sacar"
@@ -64,6 +154,13 @@ export default function TeamScreen({ venueId, venueName, me, members, invites, l
                 className="min-h-11 shrink-0 rounded-full px-3 text-sm font-bold text-danger underline underline-offset-4">
                 Sacar
               </button>
+            )}
+            </div>
+            {m.role !== 'owner' && (
+              <div className="pl-14">
+                <PermsRow perms={m.permissions} canEdit={hasPerms} testId="permisos-miembro"
+                  onSave={(v) => savePerms(() => setMemberPermissionsAction(venueId, m.profile_id, v), m.name)} />
+              </div>
             )}
           </li>
         ))}
@@ -84,6 +181,8 @@ export default function TeamScreen({ venueId, venueName, me, members, invites, l
                   Cancelar
                 </button>
               </span>
+              <PermsRow perms={i.permissions} canEdit={hasPerms} testId="permisos-invitacion"
+                onSave={(v) => savePerms(() => setInvitePermissionsAction(venueId, i.id, v), i.email)} />
             </span>
           </li>
         ))}
@@ -105,7 +204,17 @@ export default function TeamScreen({ venueId, venueName, me, members, invites, l
             <input type="email" name="email" required autoComplete="off" placeholder="lucas@gmail.com" data-testid="invitar-mail"
               className="min-h-12 w-full rounded-xl border border-line bg-surface px-4 text-lg focus:border-primary focus:outline-none" />
           </label>
-          <p className="text-xs text-ink-muted">Entra como <strong>Encargado</strong>. Cuando entre a Depoturnos con ese mail, ya va a ver tu complejo.</p>
+          {hasPerms ? (
+            <fieldset data-testid="invitar-permisos">
+              <legend className="mb-1 font-bold">Qué le habilitás</legend>
+              <p className="mb-1 text-xs text-ink-muted">Arranca solo con la agenda. Lo podés cambiar cuando quieras.</p>
+              <input type="hidden" name="perms_sent" value="1" />
+              <PermBoxes value={newPerms} onChange={setNewPerms} idPrefix="invitar" name="perm" />
+              <p className="mt-1 text-xs text-ink-muted">Suscripción, Mercado Pago, datos del complejo y equipo son solo tuyos.</p>
+            </fieldset>
+          ) : (
+            <p className="text-xs text-ink-muted">Entra como <strong>empleado</strong> con agenda, turnos fijos, stock, caja y torneos. Cuando entre a Depoturnos con ese mail, ya va a ver tu complejo.</p>
+          )}
           {state?.error && <p role="alert" className="text-sm font-bold text-danger" data-testid="invitar-error">{state.error}</p>}
           <div className="flex gap-2">
             <button type="submit" disabled={inviting} data-testid="invitar-enviar"
@@ -137,9 +246,9 @@ export default function TeamScreen({ venueId, venueName, me, members, invites, l
 
       <section className="mt-6 rounded-2xl border border-line bg-surface p-4 text-sm" data-testid="que-puede">
         <h2 className="mb-2 font-extrabold">Qué puede hacer cada uno</h2>
-        <p><strong>Dueño:</strong> todo. Además, suscripción, Mercado Pago, precios de canchas y equipo.</p>
-        <p className="mt-2"><strong>Encargado:</strong> agenda, turnos, bloqueos, caja y stock. No ve la suscripción ni toca Mercado Pago.</p>
-        <p className="mt-2 text-xs text-ink-muted">Podés sacar a alguien cuando quieras. Cada turno, venta y cambio de stock muestra quién lo hizo.</p>
+        <p><strong>Dueño:</strong> todo. Además, solo vos: suscripción, Mercado Pago, datos del complejo y equipo.</p>
+        <p className="mt-2"><strong>Empleado:</strong> solo las secciones que le habilitaste. Lo demás no le aparece en el menú, y si entra por un link le avisa que no lo tiene habilitado.</p>
+        <p className="mt-2 text-xs text-ink-muted">Podés cambiarle las secciones o sacarlo cuando quieras. Cada turno, venta y cambio de stock muestra quién lo hizo.</p>
       </section>
 
       {toast && <UndoToast message={toast} testId="aviso-equipo" />}

@@ -108,6 +108,8 @@ export async function startPaymentAction(
 
   const res = result as Record<string, unknown>;
 
+  // La disponibilidad cambia tanto al crear el hold como al detectar un conflicto.
+  if (!res.error || res.error === 'slot_taken') invalidateVenue(data.venue_id);
   if (res.error) {
     const code = res.error as string;
     return { error: PAYMENT_ERROR_MESSAGES[code] ?? GENERIC_BOOKING_ERROR };
@@ -115,8 +117,6 @@ export async function startPaymentAction(
 
   const bookingId   = res.booking_id as string;
   const cancelToken = res.cancel_token as string;
-  // El hold ya ocupa el turno: la web pública lo deja de mostrar libre
-  invalidateVenue(data.venue_id);
   // El monto sale SIEMPRE de la base (amount_to_pay), nunca del formulario.
   let amount       = Number(res.amount_to_pay);
 

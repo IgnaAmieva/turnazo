@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getOwnerVenue } from '@/lib/supabase/panel-queries';
+import { getPanelVenue } from '@/lib/supabase/panel-access';
+import { OwnerOnly } from '@/components/panel/pending-032';
 import {
   activateSubscriptionAction, cancelSubscriptionAction, withdrawSubscriptionAction,
 } from '@/app/actions/subscription';
@@ -25,6 +27,8 @@ const PAY_STATUS: Record<string, string> = { approved: 'Acreditado', rejected: '
 export default async function SuscripcionPage({ params, searchParams }: Props) {
   const { id } = await params;
   const { volviste } = await searchParams;
+  // Solo el dueño; el empleado ve un aviso (nunca se le habilita)
+  if ((await getPanelVenue(id))?.role === 'manager') return <OwnerOnly title="Suscripción" />;
   const venue = await getOwnerVenue(id);
   if (!venue) notFound();
 

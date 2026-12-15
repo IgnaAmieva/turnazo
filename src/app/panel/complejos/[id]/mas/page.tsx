@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { getPanelUser, getPanelVenues } from "@/lib/supabase/panel-access";
 import { isCurrentUserSuperadmin } from "@/lib/supabase/admin-queries";
 import { logoutAction } from "@/app/actions/auth";
-import { MORE_ITEMS, venueHref } from "@/lib/panel-nav";
+import { MORE_ITEMS, navVisible, venueHref } from "@/lib/panel-nav";
 import { NavIcon } from "@/components/panel/nav-icons";
 import ThemeToggle from "@/components/theme-toggle";
 import PushSubscribeButton from "@/components/panel/push-subscribe-button";
@@ -14,24 +14,30 @@ export const metadata: Metadata = { title: "Más" };
 const HINT: Record<string, string> = {
   fijos: "El mismo día y hora todas las semanas",
   canchas: "Horarios y precios de cada cancha",
+  historia: "Una historia con los turnos libres",
   equipo: "Quién más maneja el complejo",
   complejo: "Datos, logo, foto y link del club",
   cobros: "Mercado Pago, señas y suscripción",
   bloqueados: "Números que no pueden reservar",
 };
 
-/** "Más": lo que se toca una vez al mes. El encargado ve solo lo suyo. */
+/** "Más": lo que se toca una vez al mes. El empleado ve solo lo que tiene habilitado. */
 export default async function MasPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [venues, user, superadmin] = await Promise.all([getPanelVenues(), getPanelUser(), isCurrentUserSuperadmin()]);
   const venue = venues.find((v) => v.id === id);
   if (!venue) notFound();
-  const items = MORE_ITEMS.filter((i) => venue.role === "owner" || !i.ownerOnly);
+  const items = MORE_ITEMS.filter((i) => navVisible(venue, i));
 
   const row = "flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-surface-2";
   return (
     <div className="mx-auto max-w-2xl" data-testid="mas">
-      <p className="truncate text-xs text-ink-muted">{venue.name}{venue.role === "manager" ? " · sos encargado" : ""}</p>
+      <p className="truncate text-xs text-ink-muted">{venue.name}{venue.role === "manager" ? " · sos empleado" : ""}</p>
+      {venue.role === "manager" && venue.permissions.length === 0 && (
+        <p className="mb-4 rounded-2xl border border-line bg-surface p-4" role="status">
+          Todavía no tenés secciones habilitadas. Pedile al dueño del complejo que revise tus permisos en Equipo.
+        </p>
+      )}
       <h1 className="mb-4 text-2xl font-extrabold">Más</h1>
 
       <ul className="overflow-hidden rounded-2xl border border-line bg-surface">

@@ -33,7 +33,7 @@ export default async function MisTurnosPage() {
   const { data, error } = await supabase.rpc('my_bookings');
   if (error) console.error('[mis-turnos] my_bookings', error.code);
   const rows = (data ?? []) as MyBooking[];
-  const now = Date.now();
+  const now = new Date().getTime();
   const upcoming = rows.filter((b) => b.status === 'confirmed' && Date.parse(b.ends_at) > now)
     .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   const past = rows.filter((b) => !upcoming.includes(b));

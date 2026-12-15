@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { normalizeArgentinePhone } from "@/lib/phone";
 import type { PanelActionState } from "@/app/actions/panel";
 import { invalidateVenue } from "@/lib/supabase/public-live";
+import { requireVenuePerm } from "@/lib/supabase/panel-access";
 
 /**
  * Turnos fijos (037): el mismo día y hora todas las semanas. La serie crea
@@ -52,6 +53,8 @@ export async function createRecurringAction(_prev: PanelActionState, formData: F
   const d = parsed.data;
   if (d.ends_on && d.ends_on < d.starts_on) return { fieldErrors: { ends_on: ["Tiene que ser después del inicio"] } };
 
+  const access = await requireVenuePerm(d.venue_id, "fijos");
+  if ("error" in access) return { error: access.error };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("panel_create_recurring", {
     p_venue_id: d.venue_id,
@@ -90,7 +93,12 @@ export async function endRecurringAction(_prev: PanelActionState, formData: Form
   if (!parsed.success) return { error: "Datos incompletos" };
   const { venue_id, recurring_id, from } = parsed.data;
 
+  const access = await requireVenuePerm(venue_id, "fijos");
+  if ("error" in access) return { error: access.error };
   const supabase = await createClient();
+  const { data: recurring, error: readError } = await supabase.from("recurring_bookings").select("id")
+    .eq("venue_id", venue_id).eq("id", recurring_id).maybeSingle();
+  if (readError || !recurring) return { error: "No encontramos el turno fijo en este complejo." };
   const { data, error } = await supabase.rpc("panel_end_recurring", { p_id: recurring_id, p_from: from });
   if (error) {
     console.error("[fijos] panel_end_recurring", error.code, error.message);

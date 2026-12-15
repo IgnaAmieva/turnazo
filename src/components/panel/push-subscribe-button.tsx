@@ -22,8 +22,8 @@ export default function PushSubscribeButton() {
 
   useEffect(() => {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      setState('unsupported');
-      return;
+      const frame = requestAnimationFrame(() => setState('unsupported'));
+      return () => cancelAnimationFrame(frame);
     }
     // Use Permissions API (more reliable than Notification.permission in some contexts)
     const checkPermAndSub = async () => {

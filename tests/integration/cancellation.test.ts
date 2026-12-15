@@ -488,7 +488,7 @@ describe("cancelBookingPanelAction — cancelación del dueño", () => {
   it("otro dueño no puede cancelar ni disparar la devolución", async () => {
     const b = await insertConfirmed({ paidOnline: 2500 });
     currentClient = otherOwnerClient;
-    expect((await cancelBookingPanelAction(null, form(b.id)))?.error).toBe("No autorizado");
+    expect((await cancelBookingPanelAction(null, form(b.id)))?.error).toBe("Complejo no encontrado.");
     expect(refundMpOrderMock).not.toHaveBeenCalled();
     expect(await booking(b.id)).toMatchObject({ status: "confirmed" });
     expect((await payment(b.paymentId!)).status).toBe("approved");

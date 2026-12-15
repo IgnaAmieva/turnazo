@@ -48,9 +48,9 @@ export default function PaymentStatusPanel({ token, initial, club = null }: Prop
   // Cuenta regresiva (1 s)
   useEffect(() => {
     if (status.state !== 'pendiente') return;
-    setNow(Date.now());
+    const first = requestAnimationFrame(() => setNow(Date.now()));
     const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
+    return () => { cancelAnimationFrame(first); clearInterval(id); };
   }, [status.state]);
 
   const remainingMs = now === null ? null : status.expiresAt ? new Date(status.expiresAt).getTime() - now : 0;

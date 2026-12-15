@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.18"
-  }
   public: {
     Tables: {
       audit_log: {
@@ -27,7 +22,6 @@ export type Database = {
           profile_id: string | null
           venue_id: string | null
         }
-        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -76,7 +70,6 @@ export type Database = {
           phone: string
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -129,7 +122,6 @@ export type Database = {
           updated_at: string
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           amount_paid?: number
           cancel_token?: string | null
@@ -266,7 +258,6 @@ export type Database = {
           updated_at: string
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           capacity: number
           coach_name: string
@@ -330,7 +321,6 @@ export type Database = {
           updated_at: string
           weekday: number
         }
-        ComputedFields: never
         Insert: {
           close_time: string
           court_id: string
@@ -370,7 +360,6 @@ export type Database = {
           updated_at: string
           weekday: number
         }
-        ComputedFields: never
         Insert: {
           court_id: string
           created_at?: string
@@ -418,7 +407,6 @@ export type Database = {
           updated_at: string
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           active?: boolean
           covered?: boolean
@@ -478,7 +466,6 @@ export type Database = {
           slug: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -511,7 +498,6 @@ export type Database = {
           updated_at: string
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           access_token_enc: string
           created_at?: string
@@ -556,7 +542,6 @@ export type Database = {
           updated_at: string
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -604,7 +589,6 @@ export type Database = {
           type: Database["public"]["Enums"]["payment_type"]
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           amount: number
           booking_id: string
@@ -659,7 +643,6 @@ export type Database = {
           updated_by: string | null
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -721,7 +704,6 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -746,7 +728,6 @@ export type Database = {
           profile_id: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -788,7 +769,6 @@ export type Database = {
           venue_id: string
           wins: NonNullable<Json>
         }
-        ComputedFields: never
         Insert: {
           category: number
           created_at?: string
@@ -830,7 +810,6 @@ export type Database = {
           key_hash: string
           window_start: string
         }
-        ComputedFields: never
         Insert: {
           bucket: string
           hits?: number
@@ -862,7 +841,6 @@ export type Database = {
           venue_id: string
           weekday: number
         }
-        ComputedFields: never
         Insert: {
           active?: boolean
           court_id: string
@@ -928,7 +906,6 @@ export type Database = {
           sale_id: string
           unit_price: number
         }
-        ComputedFields: never
         Insert: {
           id?: string
           name: string
@@ -977,7 +954,6 @@ export type Database = {
           voided_at: string | null
           voided_by: string | null
         }
-        ComputedFields: never
         Insert: {
           booking_id?: string | null
           created_at?: string
@@ -1046,7 +1022,6 @@ export type Database = {
           slug: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           default_slot_minutes: number
@@ -1077,7 +1052,6 @@ export type Database = {
           stock_after: number | null
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1147,7 +1121,6 @@ export type Database = {
           status: string
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           amount_ars?: number
           covered_from?: string | null
@@ -1213,7 +1186,6 @@ export type Database = {
           tournament_id: string
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           category?: number | null
           created_at?: string
@@ -1286,7 +1258,6 @@ export type Database = {
           updated_at: string
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           capacity: number
           cat_max?: number | null
@@ -1345,11 +1316,11 @@ export type Database = {
           email: string
           id: string
           invited_by: string | null
+          permissions: string[]
           revoked_at: string | null
           role: string
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accepted_by?: string | null
@@ -1357,6 +1328,7 @@ export type Database = {
           email: string
           id?: string
           invited_by?: string | null
+          permissions?: string[]
           revoked_at?: string | null
           role?: string
           venue_id: string
@@ -1368,6 +1340,7 @@ export type Database = {
           email?: string
           id?: string
           invited_by?: string | null
+          permissions?: string[]
           revoked_at?: string | null
           role?: string
           venue_id?: string
@@ -1400,14 +1373,15 @@ export type Database = {
         Row: {
           added_by: string | null
           created_at: string
+          permissions: string[]
           profile_id: string
           role: string
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           added_by?: string | null
           created_at?: string
+          permissions?: string[]
           profile_id: string
           role: string
           venue_id: string
@@ -1415,6 +1389,7 @@ export type Database = {
         Update: {
           added_by?: string | null
           created_at?: string
+          permissions?: string[]
           profile_id?: string
           role?: string
           venue_id?: string
@@ -1462,7 +1437,6 @@ export type Database = {
           updated_at: string
           venue_id: string
         }
-        ComputedFields: never
         Insert: {
           cancel_reason?: string | null
           cancelled_at?: string | null
@@ -1515,7 +1489,6 @@ export type Database = {
           allow_full_payment: boolean
           allow_pay_at_venue: boolean
           billing_hidden: boolean
-          is_test: boolean
           cancel_limit_hours: number
           club_slug: string | null
           cover_path: string | null
@@ -1525,6 +1498,7 @@ export type Database = {
           deposit_value: number | null
           extras_payment: string
           id: string
+          is_test: boolean
           lat: number
           lng: number
           locality_id: string
@@ -1541,13 +1515,11 @@ export type Database = {
           updated_at: string
           whatsapp_template: string | null
         }
-        ComputedFields: never
         Insert: {
           address: string
           allow_full_payment?: boolean
           allow_pay_at_venue?: boolean
           billing_hidden?: boolean
-          is_test?: boolean
           cancel_limit_hours?: number
           club_slug?: string | null
           cover_path?: string | null
@@ -1557,6 +1529,7 @@ export type Database = {
           deposit_value?: number | null
           extras_payment?: string
           id?: string
+          is_test?: boolean
           lat: number
           lng: number
           locality_id: string
@@ -1578,7 +1551,6 @@ export type Database = {
           allow_full_payment?: boolean
           allow_pay_at_venue?: boolean
           billing_hidden?: boolean
-          is_test?: boolean
           cancel_limit_hours?: number
           club_slug?: string | null
           cover_path?: string | null
@@ -1588,6 +1560,7 @@ export type Database = {
           deposit_value?: number | null
           extras_payment?: string
           id?: string
+          is_test?: boolean
           lat?: number
           lng?: number
           locality_id?: string
@@ -1631,7 +1604,6 @@ export type Database = {
           received_at: string
           status: string
         }
-        ComputedFields: never
         Insert: {
           event_id: string
           id?: string
@@ -1771,6 +1743,10 @@ export type Database = {
           period: unknown
         }[]
       }
+      has_venue_perm: {
+        Args: { p_perms: string[]; p_venue_id: string }
+        Returns: boolean
+      }
       is_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_venue_member: { Args: { p_venue_id: string | null }; Returns: boolean }
       is_venue_owner: { Args: { p_venue_id: string | null }; Returns: boolean }
@@ -1795,6 +1771,7 @@ export type Database = {
           venue_name: string
         }[]
       }
+      normalize_venue_perms: { Args: { p_perms: string[] }; Returns: string[] }
       owner_cancel_subscription: { Args: { p_venue_id: string | null }; Returns: Json }
       owner_withdraw_subscription: {
         Args: { p_venue_id: string | null }
@@ -1808,6 +1785,10 @@ export type Database = {
           p_player2: string | null
           p_tournament_id: string | null
         }
+        Returns: Json
+      }
+      panel_caja_resumen: {
+        Args: { p_desde: string; p_hasta: string; p_venue_id: string }
         Returns: Json
       }
       panel_cancel_booking: {
@@ -1866,11 +1847,23 @@ export type Database = {
       panel_delete_ranking_player: { Args: { p_id: string | null }; Returns: Json }
       panel_delete_tournament: { Args: { p_id: string | null }; Returns: Json }
       panel_end_recurring: {
-        Args: { p_from: string | null; p_id: string | null }
+        Args: { p_from: string; p_id: string }
         Returns: Json
       }
+      panel_extras_avisos: {
+        Args: { p_venue_id: string }
+        Returns: {
+          created_at: string
+          id: string
+          payload: Json
+        }[]
+      }
+      panel_extras_listo: {
+        Args: { p_id: string; p_venue_id: string }
+        Returns: boolean
+      }
       panel_invite_member: {
-        Args: { p_email: string | null; p_venue_id: string | null }
+        Args: { p_email: string; p_permissions?: string[]; p_venue_id: string }
         Returns: Json
       }
       panel_mark_no_show: {
@@ -1995,6 +1988,26 @@ export type Database = {
         }
         Returns: Json
       }
+      panel_set_invite_permissions: {
+        Args: { p_invite_id: string; p_permissions: string[] }
+        Returns: Json
+      }
+      panel_set_member_permissions: {
+        Args: {
+          p_permissions: string[]
+          p_profile_id: string
+          p_venue_id: string
+        }
+        Returns: Json
+      }
+      panel_stock_turnos: {
+        Args: { p_venue_id: string }
+        Returns: {
+          cancha: string
+          id: string
+          inicio: string
+        }[]
+      }
       panel_team: { Args: { p_venue_id: string | null }; Returns: Json }
       panel_team_paid: {
         Args: { p_method?: string | null; p_paid: boolean | null; p_team_id: string | null }
@@ -2114,23 +2127,14 @@ export type Database = {
       booking_kind: "booking" | "block"
       booking_source: "app" | "manual"
       booking_status:
-        | "hold"
-        | "confirmed"
-        | "cancelled"
-        | "expired"
-        | "completed"
-        | "no_show"
+        "hold" | "confirmed" | "cancelled" | "expired" | "completed" | "no_show"
       deposit_type: "fixed" | "percent"
       notification_status: "pending" | "sent" | "failed" | "discarded"
       payment_status: "unpaid" | "deposit_paid" | "paid" | "refunded"
       payment_type: "deposit" | "full"
       refund_policy: "full" | "none"
       subscription_status:
-        | "trial"
-        | "active"
-        | "grace"
-        | "expired"
-        | "cancelled"
+        "trial" | "active" | "grace" | "expired" | "cancelled"
       user_role: "owner" | "superadmin" | "player"
       venue_status: "pending" | "approved" | "suspended" | "rejected"
     }
@@ -2175,8 +2179,7 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -2200,8 +2203,7 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -2225,8 +2227,7 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }

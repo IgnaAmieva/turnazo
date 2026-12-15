@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { can } from "@/lib/panel-perms";
+import { NoPerm } from "@/components/panel/no-perm";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { getPanelVenues } from "@/lib/supabase/panel-access";
 import { formatArgentinePhone } from "@/lib/phone";
 import { WEEKDAYS, fmtDay } from "@/lib/fijos";
@@ -15,19 +17,17 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ nuevo?: 
 export default async function FijosPage({ params, searchParams }: Props) {
   const { id } = await params;
   const { nuevo, choques } = await searchParams;
-  // authenticated no tiene SELECT sobre recurring_bookings (la 037 solo da las funciones):
-  // se lee con el cliente del servidor, siempre filtrado por ESTE complejo y solo
-  // después de verificar que el usuario es del equipo (getPanelVenues, y el layout).
   const venue = (await getPanelVenues()).find((v) => v.id === id);
   if (!venue) notFound();
-  const { data, error } = await createAdminClient()
+  if (!can(venue, "fijos")) return <NoPerm venue={venue} perm="fijos" />;
+  const { data, error } = await (await createClient())
     .from("recurring_bookings")
     .select("id, weekday, start_time, duration_min, customer_name, customer_phone, starts_on, ends_on, active, courts(name)")
     .eq("venue_id", id)
     .order("active", { ascending: false })
     .order("weekday")
     .order("start_time");
-  if (error) console.error("[fijos] list", error.code, error.message);
+  if (error) throw error;
   const rows = data ?? [];
   const conflicts = (choques ?? "").split(",").filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
 
