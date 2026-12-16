@@ -38,7 +38,6 @@ test("panel: un archivo que no es imagen se rechaza por su contenido", async ({ 
   const section = page.getByTestId("seccion-portada");
   await expect(section.getByTestId("portada-vacia")).toBeVisible();
   await section.getByLabel("Archivo de la foto de portada").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no soy una foto") });
-  await section.getByRole("button", { name: "Subir foto" }).click();
   await expect(section.getByTestId("portada-error")).toHaveText(/PNG, JPG o WebP/);
   await expect(section.getByTestId("portada-vacia")).toBeVisible();
 });
@@ -53,11 +52,10 @@ test("panel: sube una foto JPG grande; se guarda en 1600 px, < 500 KB y sigue JP
   await page.goto(PANEL);
   const section = page.getByTestId("seccion-portada");
   await section.getByLabel("Archivo de la foto de portada").setInputFiles({ name: "canchas.jpg", mimeType: "image/jpeg", buffer: jpg });
-  await section.getByRole("button", { name: "Subir foto" }).click();
   await expect(section.getByTestId("portada-actual")).toBeVisible({ timeout: 30_000 });
 
   const stored = (await storedCover(request))!;
-  expect(stored.path).toMatch(new RegExp(`^${VENUE_ID}/cover-\\d+\\.jpg$`));
+  expect(stored.path).toMatch(new RegExp(`^${VENUE_ID}/cover-[a-f0-9-]{36}\\.jpg$`));
   expect(stored.bytes).toBeLessThanOrEqual(500 * 1024);
   expect(Math.max(stored.meta.width!, stored.meta.height!)).toBeLessThanOrEqual(1600);
   expect(stored.meta.format).toBe("jpeg");

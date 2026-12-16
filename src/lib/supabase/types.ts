@@ -1629,6 +1629,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      duplicate_court: {
+        Args: { p_venue: string; p_source: string; p_court: Json; p_hours: Json; p_prices: Json }
+        Returns: string
+      }
       _booking_extras_restore: { Args: { p_booking_id: string | null }; Returns: Json }
       _class_clear_blocks: { Args: { p_class_id: string | null }; Returns: undefined }
       _class_fill_blocks: { Args: { p_class_id: string | null }; Returns: Json }

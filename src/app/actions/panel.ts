@@ -115,8 +115,9 @@ const coord = (min: number, max: number) =>
 const VenueSchema = z.object({
   name:               z.string().trim().min(2, "El nombre necesita al menos 2 caracteres.").max(80, "El nombre admite hasta 80 caracteres."),
   phone:              z.string().trim().regex(/^\+?[\d\s().-]+$/, "Ingresá un teléfono válido, sin letras.")
-    .transform(value => value.replace(/\D/g, ""))
-    .pipe(z.string().min(8, "El teléfono necesita al menos 8 dígitos.").max(15, "El teléfono admite hasta 15 dígitos.")),
+    .transform(value => value.replace(/^00/, "+").replace(/[^+0-9]/g, "").replace(/^\+54/, "54"))
+    .refine(value => value.replace(/\D/g, "").length >= 8, "El teléfono necesita al menos 8 dígitos.")
+    .refine(value => value.replace(/\D/g, "").length <= 15, "El teléfono admite hasta 15 dígitos."),
   address:            z.string().trim().min(5, "La dirección necesita al menos 5 caracteres.").max(200, "La dirección admite hasta 200 caracteres."),
   lat:                coord(-90, 90),
   lng:                coord(-180, 180),
@@ -176,7 +177,7 @@ export async function createVenueAction(
     .insert({
       owner_id:           user.id,
       name,
-      phone:              phone.replace(/\D/g, ""),
+      phone,
       address,
       locality_id,
       lat,
@@ -255,7 +256,7 @@ export async function updateVenueAction(
     .from("venues")
     .update({
       name,
-      phone:              phone.replace(/\D/g, ""),
+      phone,
       address,
       locality_id,
       lat,
@@ -341,6 +342,18 @@ async function ownedVenueImages(supabase: Awaited<ReturnType<typeof createClient
   return data;
 }
 
+async function cleanupVenueImage(supabase: Awaited<ReturnType<typeof createClient>>, venueId: string, path: string) {
+  if (!path.startsWith(venueId + "/") || !/^[a-zA-Z0-9./_-]+$/.test(path) || path.includes("..")) return;
+  // La RLS del dueño no permite descartar referencias de otros establecimientos.
+  const admin = createAdminClient();
+  const { data, error } = await admin.from("venues").select("id")
+    .or(`logo_path.eq.${path},cover_path.eq.${path}`).limit(1);
+  if (!error && data?.length === 0) {
+    const { error: cleanup } = await supabase.storage.from(LOGO_BUCKET).remove([path]);
+    if (cleanup) console.error("[panel] image cleanup failed");
+  }
+}
+
 async function uploadVenueImage(kind: VenueImageKind, venueId: string, formData: FormData): Promise<PanelActionState> {
   const cfg = IMAGE[kind];
   const supabase = await createClient();
@@ -364,7 +377,7 @@ async function uploadVenueImage(kind: VenueImageKind, venueId: string, formData:
   if (!bytes) return { fieldErrors: { [kind]: [cfg.errors.shrink] } };
 
   // Nombre nuevo en cada subida: la URL pública cambia y nadie ve la imagen vieja de caché
-  const path = `${venueId}/${kind}-${Date.now()}.${type.ext}`;
+  const path = `${venueId}/${kind}-${crypto.randomUUID()}.${type.ext}`;
   const { error: upErr } = await supabase.storage
     .from(LOGO_BUCKET)
     .upload(path, bytes, { contentType: type.mime, upsert: false, cacheControl: "31536000" });
@@ -373,21 +386,20 @@ async function uploadVenueImage(kind: VenueImageKind, venueId: string, formData:
     return { error: cfg.errors.upload };
   }
 
-  const { error } = await supabase
+  const old = venue[cfg.column];
+  const update = supabase
     .from("venues")
     .update(cfg.column === "logo_path" ? { logo_path: path } : { cover_path: path })
     .eq("id", venueId)
     .eq("owner_id", user.id);
+  const { error } = await (old === null ? update.is(cfg.column, null) : update.eq(cfg.column, old))
+    .select("id").single();
   if (error) {
-    await supabase.storage.from(LOGO_BUCKET).remove([path]);
+    await cleanupVenueImage(supabase, venueId, path);
     return dbError(error);
   }
 
-  const old = venue[cfg.column];
-  if (old && old !== path) {
-    const { error: rmErr } = await supabase.storage.from(LOGO_BUCKET).remove([old]);
-    if (rmErr) console.error(`[panel] old ${kind} remove failed:`, rmErr.message);
-  }
+  if (old && old !== path) await cleanupVenueImage(supabase, venueId, old);
 
   const { error: auditErr } = await supabase.from("audit_log").insert({
     profile_id: user.id,
@@ -397,7 +409,7 @@ async function uploadVenueImage(kind: VenueImageKind, venueId: string, formData:
     action:     "update",
     new_data:   { [cfg.column]: path },
   });
-  if (auditErr) return auditError(auditErr);
+  if (auditErr) console.error("[panel] image audit", auditErr.code);
 
   revalidatePath(`/panel/complejos/${venueId}`);
   updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
@@ -419,11 +431,10 @@ async function removeVenueImage(kind: VenueImageKind, venueId: string): Promise<
     .from("venues")
     .update(cfg.column === "logo_path" ? { logo_path: null } : { cover_path: null })
     .eq("id", venueId)
-    .eq("owner_id", user.id);
+    .eq("owner_id", user.id).eq(cfg.column, old).select("id").single();
   if (error) return dbError(error);
 
-  const { error: rmErr } = await supabase.storage.from(LOGO_BUCKET).remove([old]);
-  if (rmErr) console.error(`[panel] ${kind} remove failed:`, rmErr.message);
+  await cleanupVenueImage(supabase, venueId, old);
 
   const { error: auditErr } = await supabase.from("audit_log").insert({
     profile_id: user.id,
@@ -679,6 +690,26 @@ export async function createCourtAction(
 
   const { slug: sportSlug, format } = await formatForSport(supabase, parsed.data.sport_id, parsed.data.format);
   parsed.data.format = format as typeof parsed.data.format;
+
+  const source = formData.get("duplicate_source");
+  if (source !== null) {
+    if (!z.string().guid().safeParse(source).success) return { error: "Cancha de origen inválida." };
+    const decode = (key: string) => {
+      try { return JSON.parse(String(formData.get(key))); } catch { return null; }
+    };
+    const hours = HoursSchema.safeParse(decode("hours"));
+    const prices = PricesSchema.safeParse(decode("prices"));
+    if (!hours.success || !prices.success) return { error: "Revisá los horarios y las franjas de precios." };
+    const { data: id, error } = await supabase.rpc("duplicate_court", {
+      p_venue: venueId, p_source: String(source), p_court: parsed.data,
+      p_hours: hours.data, p_prices: prices.data,
+    });
+    if (error?.code === "23505") return { error: "Ya existe una cancha con ese nombre o una franja repetida." };
+    if (error || !id) return { error: "No se pudo duplicar. Revisá los horarios, precios y permisos." };
+    revalidatePath(`/panel/complejos/${venueId}/canchas`);
+    updateTag(PUBLIC_TAG);
+    redirect(`/panel/complejos/${venueId}/canchas/${id}`);
+  }
 
   const { data: court, error } = await supabase
     .from("courts")

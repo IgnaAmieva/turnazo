@@ -46,7 +46,7 @@ export function SaveLink({ url }: { url: string }) {
 }
 
 type ActionsProps = {
-  whatsappHref: string;
+  whatsappHref: string | null;
   calendarHref: string;
   mapsHref: string;
 };
@@ -55,10 +55,10 @@ type ActionsProps = {
 export function TurnoActions({ whatsappHref, calendarHref, mapsHref }: ActionsProps) {
   return (
     <div className="mb-6 grid gap-2 sm:grid-cols-3" data-testid="turno-acciones">
-      <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={BTN}>
+      {whatsappHref ? <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={BTN}>
         <Icon d="M20.5 3.5A11 11 0 0 0 3.2 17.1L2 22l5-1.3a11 11 0 0 0 13.5-17.2ZM12 20a8 8 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Z" />
-        Compartir por WhatsApp
-      </a>
+        Enviar reserva por WhatsApp
+      </a> : <p role="status" className="text-sm text-ink-muted">El complejo no tiene un número de WhatsApp válido.</p>}
       <a href={calendarHref} download="turno.ics" className={BTN}>
         <Icon d="M7 2v3M17 2v3M3.5 9h17M5 4.5h14A1.5 1.5 0 0 1 20.5 6v13a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V6A1.5 1.5 0 0 1 5 4.5Z" />
         Agregar al calendario

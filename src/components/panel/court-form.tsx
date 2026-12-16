@@ -1,5 +1,7 @@
 "use client";
 
+import { CourtHoursEditor } from "./court-hours-editor";
+import { CourtPricesEditor } from "./court-prices-editor";
 import { useActionState, useState } from "react";
 import type { PanelActionState } from "@/app/actions/panel";
 import { SURFACES } from "@/lib/court-tags";
@@ -15,6 +17,11 @@ interface CourtFormProps {
     surface?: string | null; covered?: boolean; lit?: boolean; has_locker_room?: boolean;
     format?: string | null;
     notes?: string | null;
+  };
+  copy?: {
+    source: string;
+    hours: { weekday: number; open_time: string; close_time: string }[];
+    prices: { weekday: number; from_time: string; to_time: string; price: number }[];
   };
   submitLabel?: string;
 }
@@ -45,7 +52,7 @@ function Choice({ name, value, checked, onChange, children }: {
   );
 }
 
-export function CourtForm({ action, sports, court, submitLabel = "Guardar" }: CourtFormProps) {
+export function CourtForm({ action, sports, court, copy, submitLabel = "Guardar" }: CourtFormProps) {
   const [state, formAction, pending] = useActionState(action, null);
   // Al editar, cada vez que se guarda bien: "Guardado". Al crear, la acción
   // lleva al paso de precios con el aviso "Cancha cargada".
@@ -67,7 +74,7 @@ export function CourtForm({ action, sports, court, submitLabel = "Guardar" }: Co
   }
 
   return (
-    <form action={formAction} className="space-y-6 max-w-md">
+    <form onReset={event => event.preventDefault()} action={formAction} className="space-y-6 max-w-md">
       {state?.error && (
         <div role="alert" className="rounded-lg bg-danger-soft border border-danger/40 px-4 py-3 text-sm text-danger">
           {state.error}
@@ -174,6 +181,17 @@ export function CourtForm({ action, sports, court, submitLabel = "Guardar" }: Co
         <FieldError errors={state?.fieldErrors?.notes} />
       </div>
 
+      {copy && <>
+        <input type="hidden" name="duplicate_source" value={copy.source} />
+        <section>
+          <h2 className="mb-3 font-semibold text-ink">Horarios</h2>
+          <CourtHoursEditor embedded initialHours={copy.hours} />
+        </section>
+        <section>
+          <h2 className="mb-3 font-semibold text-ink">Precios</h2>
+          <CourtPricesEditor embedded initialPrices={copy.prices} slotMinutes={minutes} />
+        </section>
+      </>}
       <button
         type="submit" disabled={pending}
         className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-primary px-5 text-base font-extrabold text-on-primary shadow-sm hover:opacity-90 disabled:opacity-60 transition-colors"

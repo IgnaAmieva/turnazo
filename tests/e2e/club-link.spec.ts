@@ -59,7 +59,10 @@ async function player(browser: Browser, mobile = false): Promise<Page> {
 async function expectOnlyClubLinks(page: Page) {
   // Fuera del encabezado y el pie de la app (están en el HTML pero ocultos en modo club)
   const hrefs = await page.locator("a[href]").evaluateAll((as) =>
-    as.filter((a) => !a.closest("[data-site-chrome]")).map((a) => a.getAttribute("href") ?? ""));
+    as.filter((a) => !a.closest("[data-site-chrome]"))
+        // Acceso opcional a la cuenta en otra pestaña, sin abandonar la reserva del club.
+        .filter(a => !a.matches('form a[target="_blank"][rel~="noopener"]:is([href="/login"], [href="/registro?tipo=jugador"])'))
+        .map((a) => a.getAttribute("href") ?? ""));
   const outside = hrefs.filter((h) =>
     !(h.startsWith(`/${CLUB}`) || h.startsWith("/terminos") || h.startsWith("/privacidad") ||
       // /reservar sin JavaScript: lleva el club y la página lo verifica contra el complejo
@@ -111,7 +114,6 @@ test("foto de portada también en la tarjeta del complejo en la lista", async ({
   await page.goto(PANEL);
   const section = page.getByTestId("seccion-portada");
   await section.getByLabel("Archivo de la foto de portada").setInputFiles({ name: "cancha.png", mimeType: "image/png", buffer: png });
-  await section.getByRole("button", { name: "Subir foto" }).click();
   await expect(section.getByTestId("portada-actual")).toBeVisible({ timeout: 30_000 });
 
   const p = await player(browser, true);

@@ -21,7 +21,7 @@ export default async function CanchasPage({
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex flex-wrap items-center gap-3 mb-6">
         <Link href="/panel/complejos" className="text-sm text-ink-muted hover:text-ink">← Complejos</Link>
         <span className="text-ink-muted">/</span>
         <Link href={`/panel/complejos/${id}`} className="text-sm text-ink-muted hover:text-ink">{venue.name}</Link>
@@ -45,8 +45,8 @@ export default async function CanchasPage({
       ) : (
         <div className="space-y-3">
           {courts.map((c) => (
-            <div key={c.id} className="bg-surface rounded-2xl border border-line px-5 py-4 flex items-center gap-4">
-              <div className="flex-1 min-w-0">
+            <div key={c.id} className="bg-surface rounded-2xl border border-line px-5 py-4 flex flex-wrap items-center gap-3">
+              <div className="w-full sm:flex-1 min-w-0 break-words">
                 <p className="font-medium text-ink">{c.name}</p>
                 <p className="text-sm text-ink-muted">{c.sport_name} · {c.slot_minutes} min</p>
               </div>
@@ -55,6 +55,10 @@ export default async function CanchasPage({
                   Inactiva
                 </span>
               )}
+              <Link href={`/panel/complejos/${id}/canchas/nuevo?duplicar=${c.id}`}
+                className="inline-flex min-h-11 items-center text-sm text-brand hover:text-ink">
+                Duplicar cancha
+              </Link>
               <Link
                 href={`/panel/complejos/${id}/canchas/${c.id}`}
                 className="shrink-0 text-sm text-brand hover:text-ink border border-line rounded-lg px-3 min-h-11 inline-flex items-center"

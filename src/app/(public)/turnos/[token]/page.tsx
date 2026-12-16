@@ -1,11 +1,12 @@
 export const dynamic = 'force-dynamic';
 
+import { reservationWhatsApp } from '@/lib/reservation-whatsapp';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import Breadcrumbs from "@/components/breadcrumbs";
 import { formatTimeMendoza, formatDateMendoza } from '@/lib/slots';
 import { formatArgentinePhone } from '@/lib/phone';
-import { getBookingByToken, getBookingExtras, directionsUrl, originFrom } from '@/lib/mi-turno';
+import { getBookingByToken, getBookingExtras, bookingContact, originFrom } from '@/lib/mi-turno';
 import CancelForm from './cancel-form';
 import { SaveLink, TurnoActions } from './turno-actions';
 import { cancelBookingAction, type CancelActionState } from '@/app/actions/booking';
@@ -66,11 +67,12 @@ export default async function TurnoPage({ params, searchParams }: Props) {
 
   // M4: link para guardar, WhatsApp, calendario y cómo llegar
   const turnoUrl = withClub(`${originFrom(await headers())}/turnos/${token}`, club);
-  const mapsHref = isConfirmedStatus(booking.status) ? await directionsUrl(token, booking) : '';
+  const { mapsHref, template } = isConfirmedStatus(booking.status) ? await bookingContact(token, booking) : { mapsHref: '', template: null };
   // Lo que se comparte NO lleva el link del turno: con él se puede cancelar.
   const shareText = [
     `Turno en ${booking.venue_name} · ${booking.court_name}`,
     `${dateLabel}, de ${startLabel} a ${endLabel}`,
+    "Estado: confirmado",
     booking.venue_address,
     mapsHref && `Cómo llegar: ${mapsHref}`,
   ].filter(Boolean).join('\n');
@@ -153,6 +155,7 @@ export default async function TurnoPage({ params, searchParams }: Props) {
               {extras.items.map((i) => `${i.qty > 1 ? `${i.qty} × ` : ''}${i.name}`).join(', ')}
             </p>
           )}
+          {isConfirmed && <p className="text-sm text-ink">Abonado: {paidLabel} · Saldo: ${Math.max(0, debeEnCancha).toLocaleString('es-AR')}</p>}
           {booking.amount_paid > 0 ? (
             <p className="text-sm text-brand font-medium mt-0.5">
               {booking.payment_status === 'refunded'
@@ -171,7 +174,10 @@ export default async function TurnoPage({ params, searchParams }: Props) {
 
       {isConfirmed && (
         <TurnoActions
-          whatsappHref={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+          whatsappHref={reservationWhatsApp(booking.venue_phone ?? "", template, {
+            nombre: booking.customer_name, cancha: booking.court_name, dia: dateLabel,
+            hora: startLabel, total: "$" + (booking.price_total + extrasTotal).toLocaleString('es-AR'),
+          }, shareText)}
           calendarHref={`/turnos/${token}/calendario`}
           mapsHref={mapsHref}
         />

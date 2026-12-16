@@ -28,7 +28,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         venues={venues.map(({ id, name, role, permissions }) => ({ id, name, role, permissions }))}
       />
       {/* En el celular la barra va abajo: lugar para que no tape lo último */}
-      <main className="flex-1 min-w-0 overflow-auto p-4 pb-28 md:p-6 md:pb-6">
+      <main className="panel-content flex-1 min-w-0 overflow-auto p-4 pb-[calc(7rem+env(safe-area-inset-bottom))] md:p-6 md:pb-6">
         {children}
       </main>
       <PwaInstallGuide />

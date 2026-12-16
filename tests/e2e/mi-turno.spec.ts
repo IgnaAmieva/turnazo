@@ -62,9 +62,9 @@ test("compartir por WhatsApp, agregar al calendario y cómo llegar", async ({ pa
   const actions = page.getByTestId("turno-acciones");
 
   // WhatsApp: datos del turno y cómo llegar, SIN el link privado (con él se puede cancelar)
-  const wa = actions.getByRole("link", { name: "Compartir por WhatsApp" });
+  const wa = actions.getByRole("link", { name: "Enviar reserva por WhatsApp" });
   const waHref = (await wa.getAttribute("href"))!;
-  expect(waHref).toMatch(/^https:\/\/wa\.me\/\?text=/);
+  expect(waHref).toMatch(/^https:\/\/wa\.me\/549\d{10}\?text=/);
   const text = decodeURIComponent(waHref.split("text=")[1]);
   expect(text).toContain("15:30 a 17:00");
   expect(text).toContain("Cómo llegar: https://www.google.com/maps/dir/");

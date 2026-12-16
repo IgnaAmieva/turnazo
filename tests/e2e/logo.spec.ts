@@ -137,7 +137,6 @@ test.describe("celular", () => {
     const section = page.getByTestId("seccion-logo");
     await expect(section.getByTestId("logo-iniciales")).toBeVisible();
     await section.getByLabel("Archivo del logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from("no soy una imagen") });
-    await section.getByRole("button", { name: "Subir logo" }).click();
     await expect(section.getByTestId("logo-error")).toHaveText(/PNG, JPG o WebP/);
     await expect(section.getByTestId("logo-iniciales")).toBeVisible();
   });
@@ -147,21 +146,21 @@ test.describe("celular", () => {
     const section = page.getByTestId("seccion-logo");
     await section.getByLabel("Archivo del logo").setInputFiles({ name: "grande.png", mimeType: "image/png", buffer: Buffer.concat([PNG, Buffer.alloc(10 * 1024 * 1024)]) });
     await expect(section.getByTestId("logo-error")).toHaveText(/10 MB/);
-    await expect(section.getByRole("button", { name: "Subir logo" })).toBeDisabled();
+    await expect(section.getByRole("button", { name: "Subir logo" })).toHaveCount(0);
   });
 
   test("el dueño sube un PNG transparente y después una foto JPG de más de 4 MB: se guardan achicados, en su formato; se ven enteros y lo quita", async ({ page, request }) => {
     test.setTimeout(90_000);
     await page.goto(PANEL);
     const section = page.getByTestId("seccion-logo");
-    const upload = section.getByRole("button", { name: "Subir logo" });
+    const upload = section.getByLabel("Archivo del logo");
     expect((await upload.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     // Escudo 1600×1600 con fondo transparente
     const escudo = await sharp({ create: { width: 1600, height: 1600, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
       .composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600"><circle cx="800" cy="800" r="600" fill="#0b4f3c"/></svg>`) }])
       .png().toBuffer();
     await section.getByLabel("Archivo del logo").setInputFiles({ name: "escudo.png", mimeType: "image/png", buffer: escudo });
-    await upload.click();
+
     await expect(section.getByTestId("logo-actual")).toBeVisible();
     await expect(section.getByTestId("logo-error")).toHaveCount(0);
     const png = await storedLogo(request);
@@ -185,7 +184,6 @@ test.describe("celular", () => {
     expect(foto.length).toBeGreaterThan(4 * 1024 * 1024);
     await page.goto(PANEL);
     await section.getByLabel("Archivo del logo").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: foto });
-    await section.getByRole("button", { name: "Cambiar logo" }).click();
     await expect.poll(async () => (await storedLogo(request)).path, { timeout: 60_000 }).toMatch(/\.jpg$/);
     const jpg = await storedLogo(request);
     expect(jpg.meta.format).toBe("jpeg");
@@ -199,4 +197,22 @@ test.describe("celular", () => {
     await remove.click();
     await expect(section.getByTestId("logo-iniciales")).toBeVisible();
   });
+});
+
+test("el logo se puede reintentar tras una desconexión y perdura al recargar", async ({ page, request }) => {
+  await page.goto(PANEL);
+  const section = page.getByTestId("seccion-logo");
+  const input = section.getByLabel("Archivo del logo");
+  const png = await sharp({create:{width:80,height:80,channels:3,background:"green"}}).png().toBuffer();
+  const old = await storedLogo(request);
+  await page.route("**" + PANEL, route => route.request().method() === "POST" ? route.abort() : route.continue());
+  await input.setInputFiles({ name:"uno.png", mimeType:"image/png", buffer:png });
+  await expect(section.getByTestId("logo-error")).toBeVisible();
+  expect((await storedLogo(request)).path).toBe(old.path);
+  await page.unroute("**" + PANEL);
+  await section.getByRole("button", {name:"Reintentar"}).click();
+  await expect(section.getByTestId("logo-actual")).toBeVisible();
+  await page.reload();
+  await expect(section.getByTestId("logo-actual")).toBeVisible();
+  expect((await storedLogo(request)).meta.width).toBe(80);
 });

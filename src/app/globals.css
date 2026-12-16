@@ -300,3 +300,27 @@ html.splash .splash-overlay {
   .splash-logo { transform: translate(-50%, -50%); opacity: 1; animation: none; }
   html.splash .splash-overlay { animation: splash-out 0.4s ease-out 0s forwards; }
 }
+
+/* Evita que el tamaño intrínseco de los controles nativos ensanche la grilla en iOS. */
+.panel-content :where(form, fieldset, input, select, textarea) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.panel-content input:is([type=date], [type=time], [type=datetime-local]) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.75rem;
+}
+.panel-content input::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
+}
+@media (max-width: 767px) {
+  .panel-content :is(input, select, textarea, button, [contenteditable]) {
+    scroll-margin-block: 1rem calc(7rem + env(safe-area-inset-bottom));
+  }
+  .panel-content :is(input, select, textarea):focus {
+    font-size: max(16px, 1em);
+  }
+}

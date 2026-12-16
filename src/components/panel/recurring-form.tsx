@@ -7,7 +7,7 @@ import { WEEKDAYS, weekdayOf } from "@/lib/fijos";
 
 type Court = { id: string; name: string; sport_name: string; slot_minutes: number };
 
-const INPUT = "w-full min-h-11 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25";
+const INPUT = "box-border w-full min-w-0 max-w-full h-12 min-h-12 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25";
 const LABEL = "mb-1 block text-sm font-extrabold text-ink";
 
 /** Formulario del turno fijo: cancha, día, hora, duración, nombre, celular, desde y hasta (opcional). */
@@ -23,7 +23,7 @@ export default function RecurringForm({ venueId, courts, initial }: {
   return (
     // onSubmit (no action=): si vuelve con un error, lo escrito no se borra
     <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }}
-      className="grid gap-4" data-testid="form-fijo">
+      className="@container grid min-w-0 grid-cols-1 gap-4" data-testid="form-fijo">
       <input type="hidden" name="venue_id" value={venueId} />
       {state?.error && <p role="alert" className="rounded-xl border border-danger/40 bg-danger-soft p-3 text-sm text-danger">{state.error}</p>}
 
@@ -34,7 +34,7 @@ export default function RecurringForm({ venueId, courts, initial }: {
         </select>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 @min-[21rem]:grid-cols-2 gap-3 items-start [&>*]:min-w-0">
         <div>
           <label htmlFor="weekday" className={LABEL}>Día</label>
           <select id="weekday" name="weekday" defaultValue={weekdayOf(initial.fecha)} className={INPUT}>
@@ -66,7 +66,7 @@ export default function RecurringForm({ venueId, courts, initial }: {
         {err("phone") && <p className="mt-1 text-xs text-danger">{err("phone")}</p>}
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 @min-[21rem]:grid-cols-2 gap-3 items-start [&>*]:min-w-0">
         <div>
           <label htmlFor="starts_on" className={LABEL}>Desde</label>
           <input id="starts_on" name="starts_on" type="date" required defaultValue={initial.fecha} className={INPUT} />

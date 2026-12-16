@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from "react-leaflet";
 
 interface VenuePinMapProps {
-  initialLat?: number;
-  initialLng?: number;
+  pos: { lat: number; lng: number } | null;
+  onChange: (p: { lat: number; lng: number }) => void;
 }
 
 // Centro del mapa sin pin: Valle de Uco y Gran Mendoza a la vista. NO es un pin:
@@ -27,12 +27,17 @@ function ClickHandler({
   return null;
 }
 
-export default function VenuePinMap({ initialLat, initialLng }: VenuePinMapProps) {
+function Center({ pos }: Pick<VenuePinMapProps, "pos">) {
+  const map = useMap();
+  useEffect(() => {
+    if (pos) map.setView(pos, Math.max(map.getZoom(), 16));
+  }, [map, pos]);
+  return null;
+}
+
+export default function VenuePinMap({ pos, onChange: setPos }: VenuePinMapProps) {
   const [mounted, setMounted] = useState(false);
   const [L, setL] = useState<typeof import("leaflet") | null>(null);
-  const [pos, setPos] = useState<{ lat: number; lng: number } | null>(
-    initialLat !== undefined && initialLng !== undefined ? { lat: initialLat, lng: initialLng } : null,
-  );
   const hidden = (
     <>
       <input type="hidden" name="lat" value={pos ? String(pos.lat) : ""} readOnly />
@@ -82,6 +87,7 @@ export default function VenuePinMap({ initialLat, initialLng }: VenuePinMapProps
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <Center pos={pos} />
         <ClickHandler onMove={(lat, lng) => setPos({ lat, lng })} />
         {pos && (
           <Marker

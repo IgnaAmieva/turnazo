@@ -19,7 +19,8 @@ interface OtherCourt {
 }
 
 interface CourtHoursEditorProps {
-  action: (state: PanelActionState, formData: FormData) => Promise<PanelActionState>;
+  embedded?: boolean;
+  action?: (state: PanelActionState, formData: FormData) => Promise<PanelActionState>;
   initialHours: HourRow[];
   otherCourts?: OtherCourt[];
 }
@@ -28,7 +29,7 @@ function normalizeTime(t: string) {
   return t.slice(0, 5); // "HH:MM:SS" → "HH:MM"
 }
 
-export function CourtHoursEditor({ action, initialHours, otherCourts = [] }: CourtHoursEditorProps) {
+export function CourtHoursEditor({ action, embedded, initialHours, otherCourts = [] }: CourtHoursEditorProps) {
   const [rows, setRows] = useState<HourRow[]>(
     initialHours.map((h) => ({
       weekday:    h.weekday,
@@ -36,7 +37,7 @@ export function CourtHoursEditor({ action, initialHours, otherCourts = [] }: Cou
       close_time: normalizeTime(h.close_time),
     }))
   );
-  const [state, formAction, pending] = useActionState(action, null);
+  const [state, formAction, pending] = useActionState(action ?? (async () => null), null);
   useSavedNotice(pending, state, "Horarios guardados");
 
   function addRow() {
@@ -71,17 +72,8 @@ export function CourtHoursEditor({ action, initialHours, otherCourts = [] }: Cou
     );
   }
 
-  return (
-    <form
-      // onSubmit y no action=: al terminar una acción de formulario React 19 hace
-      // form.reset() y los selects controlados quedan mostrando el primer día
-      // ("Dom") aunque lo guardado y el estado sean correctos.
-      onSubmit={(e) => {
-        e.preventDefault();
-        const formData = new FormData(e.currentTarget);
-        startTransition(() => formAction(formData));
-      }}
-    >
+  const fields = (
+    <>
       <input type="hidden" name="hours" value={JSON.stringify(rows)} readOnly />
 
       {state?.error && <p className="mb-3 text-sm text-danger">{state.error}</p>}
@@ -155,13 +147,21 @@ export function CourtHoursEditor({ action, initialHours, otherCourts = [] }: Cou
             Copiar a todos los días
           </button>
         )}
-        <button
+        {!embedded && <button
           type="submit" disabled={pending}
           className="min-h-11 rounded-xl bg-primary px-4 text-sm font-medium text-on-primary hover:opacity-90 disabled:opacity-60 transition-colors"
         >
           {pending ? "Guardando…" : "Guardar horarios"}
-        </button>
+        </button>}
       </div>
-    </form>
+    </>
+  );
+  if (embedded) return fields;
+  return (
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      startTransition(() => formAction(data));
+    }}>{fields}</form>
   );
 }

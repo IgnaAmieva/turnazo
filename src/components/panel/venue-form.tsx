@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { WaTemplateEditor } from "@/components/panel/wa-template-editor";
 import { useSavedNotice } from "@/components/panel/saved-toast";
-import VenuePinMap from "@/components/venue-pin-map-wrapper";
+import { AddressMap } from "./address-map";
 import type { PanelActionState } from "@/app/actions/panel";
 
 interface VenueFormProps {
@@ -24,6 +24,7 @@ function FieldError({ errors }: { errors?: string[] }) {
 }
 
 export function VenueForm({ action, localityName, venue, submitLabel = "Guardar" }: VenueFormProps) {
+  const [address, setAddress] = useState(venue?.address ?? "");
   const [state, formAction, pending] = useActionState(action, null);
   const submitting = useRef(false);
   const alert = useRef<HTMLDivElement>(null);
@@ -72,7 +73,7 @@ export function VenueForm({ action, localityName, venue, submitLabel = "Guardar"
       <div>
         <label className="block text-sm font-medium text-ink mb-1">Dirección</label>
         <input
-          type="text" name="address" defaultValue={venue?.address ?? ""}
+          type="text" name="address" value={address} onChange={e => setAddress(e.target.value)}
           placeholder="Calle Falsa 123, Mendoza"
           className="w-full rounded-lg border border-line px-3 py-2 text-sm shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/25"
         />
@@ -88,7 +89,7 @@ export function VenueForm({ action, localityName, venue, submitLabel = "Guardar"
             <span className="text-ink-muted"> · si movés el pin, se actualiza sola</span>
           </p>
         )}
-        <VenuePinMap initialLat={venue?.lat} initialLng={venue?.lng} />
+        <AddressMap address={address} initial={venue} locality={localityName} />
         <FieldError errors={issues?.lat ?? issues?.lng} />
       </div>
 

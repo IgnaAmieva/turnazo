@@ -76,7 +76,7 @@ export function ClassForm({ venueId, venueName, courts, klass }: {
   const [error, setError] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<string[] | null>(null);
   const [pending, start] = useTransition();
-  const field = 'min-h-12 w-full rounded-xl border border-line bg-surface px-4 text-base focus:border-primary focus:outline-none';
+  const field = 'box-border min-w-0 max-w-full min-h-12 h-12 w-full rounded-xl border border-line bg-surface px-4 text-base focus:border-primary focus:outline-none';
 
   const submit = (fd: FormData) => start(async () => {
     setErrors({}); setError(null);
@@ -108,7 +108,7 @@ export function ClassForm({ venueId, venueName, courts, klass }: {
   }
 
   return (
-    <form action={submit} className="mx-auto max-w-xl space-y-4 pb-8" data-testid="clase-form">
+    <form action={submit} className="@container mx-auto min-w-0 max-w-xl space-y-4 pb-8" data-testid="clase-form">
       <div>
         <p className="truncate text-xs text-ink-muted">{venueName}</p>
         <h1 className="text-2xl font-extrabold">{c ? 'Editar entrenamiento' : 'Nuevo entrenamiento'}</h1>
@@ -134,7 +134,7 @@ export function ClassForm({ venueId, venueName, courts, klass }: {
         </div>
         {errors.days && <span role="alert" className="text-sm text-danger">{errors.days}</span>}
       </fieldset>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 @min-[21rem]:grid-cols-2 gap-3 items-start [&>*]:min-w-0">
         <label className="block">
           <span className="mb-1 block text-sm font-bold">Desde</span>
           <input type="time" name="start_time" required defaultValue={c ? hhmm(c.start_time) : '20:00'} step={1800} className={field} data-testid="clase-desde" />
@@ -151,7 +151,7 @@ export function ClassForm({ venueId, venueName, courts, klass }: {
           {courts.map((ct) => <option key={ct.id} value={ct.id}>{ct.sport_name ? `${ct.name} · ${ct.sport_name}` : ct.name}</option>)}
         </select>
       </label>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 @min-[21rem]:grid-cols-2 gap-3 items-start [&>*]:min-w-0">
         <label className="block">
           <span className="mb-1 block text-sm font-bold">Lugares</span>
           <input name="capacity" inputMode="numeric" required defaultValue={c?.capacity ?? 6} className={field} data-testid="clase-lugares" />
@@ -170,7 +170,7 @@ export function ClassForm({ venueId, venueName, courts, klass }: {
         </span>
         {errors.price && <span role="alert" className="text-sm text-danger">{errors.price}</span>}
       </label>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 @min-[21rem]:grid-cols-2 gap-3 items-start [&>*]:min-w-0">
         <label className="block">
           <span className="mb-1 block text-sm font-bold">Profe</span>
           <input name="coach_name" required maxLength={60} defaultValue={c?.coach_name ?? ''} placeholder="Martín" className={field} data-testid="clase-profe" />

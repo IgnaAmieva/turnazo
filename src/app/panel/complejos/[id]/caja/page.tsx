@@ -57,18 +57,18 @@ export default async function CajaPage({ params, searchParams }: Props) {
             {t.label}
           </Link>
         ))}
-        <details className="group" open={range.key === "fechas"}>
+        <details className="group min-w-0 max-w-full open:w-full" open={range.key === "fechas"}>
           <summary className={`flex min-h-11 cursor-pointer list-none items-center rounded-full border px-4 text-sm font-bold
             ${range.key === "fechas" ? "border-primary bg-primary text-on-primary" : "border-line bg-surface"}`} data-testid="rango-fechas">
             Elegir fechas
           </summary>
           <form method="get" action={base} className="mt-2 flex flex-wrap items-end gap-2 rounded-2xl border border-line bg-surface p-3">
             <input type="hidden" name="rango" value="fechas" />
-            <label className="text-sm">
+            <label className="min-w-0 max-w-full text-sm">
               <span className="block font-bold">Desde</span>
               <input type="date" name="desde" defaultValue={range.desde} required className="min-h-11 rounded-xl border border-line bg-surface px-3" />
             </label>
-            <label className="text-sm">
+            <label className="min-w-0 max-w-full text-sm">
               <span className="block font-bold">Hasta</span>
               <input type="date" name="hasta" defaultValue={range.hasta} required className="min-h-11 rounded-xl border border-line bg-surface px-3" />
             </label>

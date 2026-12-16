@@ -219,7 +219,7 @@ function BookingSheet({ venue, slot, club, extras, onClose, onSlotGone }: {
           </button>
         </div>
 
-        <div className="overflow-y-auto px-4 pt-4">
+        <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 pt-4 pb-[env(safe-area-inset-bottom)]">
           {options.length === 0 ? (
             <p className="pb-4 text-sm text-ink">Este complejo no tiene habilitada ninguna forma de pago por ahora.</p>
           ) : (
