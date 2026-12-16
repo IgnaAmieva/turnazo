@@ -9,7 +9,7 @@ import { VenueForm } from "@/components/panel/venue-form";
 import { OwnerOnly } from "@/components/panel/pending-032";
 import { VenueLogoSection } from "@/components/panel/venue-logo-section";
 import { VenueCoverSection } from "@/components/panel/venue-cover-section";
-import Link from "next/link";
+import Link from '@/components/panel/panel-link';
 import { headers } from "next/headers";
 import { ClubLinkSection } from "@/components/panel/club-link-section";
 import { updateClubSlugAction } from "@/app/actions/club-link";
@@ -101,7 +101,11 @@ export default async function EditarComplejoPage({
         <VenueForm
           action={boundAction}
           localityName={venue.locality_name}
-          venue={venue}
+          venue={{
+            name: venue.name, phone: venue.phone, address: venue.address,
+            lat: venue.lat, lng: venue.lng, payment_alias: venue.payment_alias,
+            payment_link: venue.payment_link, whatsapp_template: venue.whatsapp_template,
+          }}
           submitLabel="Guardar cambios"
         />
       </div>

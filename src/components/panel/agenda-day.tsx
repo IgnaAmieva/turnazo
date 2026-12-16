@@ -15,7 +15,7 @@
  * - Libres punteados con "+ Cargar turno". Línea "AHORA" si el día es hoy.
  * - Barra fija abajo: "+ Nuevo turno" y "Compartir libres".
  */
-import Link from "next/link";
+import Link from '@/components/panel/panel-link';
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";

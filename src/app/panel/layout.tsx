@@ -29,6 +29,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       />
       {/* En el celular la barra va abajo: lugar para que no tape lo último */}
       <main className="panel-content flex-1 min-w-0 overflow-auto p-4 pb-[calc(7rem+env(safe-area-inset-bottom))] md:p-6 md:pb-6">
+        <div id="panel-loading" />
         {children}
       </main>
       <PwaInstallGuide />

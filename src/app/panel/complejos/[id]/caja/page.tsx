@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from '@/components/panel/panel-link';
 import { can } from "@/lib/panel-perms";
 import { NoPerm } from "@/components/panel/no-perm";
 import { notFound } from "next/navigation";

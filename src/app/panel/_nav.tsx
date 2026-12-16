@@ -1,6 +1,7 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/panel/panel-link';
+import { useLinkStatus } from 'next/link';
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { logoutAction } from '@/app/actions/auth';
@@ -10,6 +11,17 @@ import { BrandLogo } from '@/components/brand-logo';
 import { APP_NAME } from '@/lib/constants';
 import { MORE_ITEMS, SECTIONS, currentVenueId, panelHome, navVisible, sectionOf, venueHref, type NavVenue } from '@/lib/panel-nav';
 import { NavIcon } from '@/components/panel/nav-icons';
+
+// Los enlaces dinámicos del panel disparan Auth incluso para precargar solo el esqueleto.
+// Indicamos la transición en la barra sin adelantar lecturas de datos privados.
+function SectionIcon({ name, active }: { name: typeof SECTIONS[number]["key"]; active: boolean }) {
+  const { pending } = useLinkStatus();
+  return (
+    <span aria-busy={pending} className={`flex h-8 w-12 items-center justify-center rounded-full ${active || pending ? 'bg-accent text-on-accent' : ''}`}>
+      <NavIcon name={name} />
+    </span>
+  );
+}
 
 /**
  * Barra del panel: Agenda · Stock · Torneos · Caja · Más.
@@ -84,9 +96,7 @@ export default function PanelNav({
                   data-testid={`barra-${s.key}`}
                   className="flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-bold text-ink-muted aria-[current=page]:text-ink"
                 >
-                  <span className={`flex h-8 w-12 items-center justify-center rounded-full ${active ? 'bg-accent text-on-accent' : ''}`}>
-                    <NavIcon name={s.key} />
-                  </span>
+                  <SectionIcon name={s.key} active={active} />
                   {s.label}
                 </Link>
               </li>

@@ -21,7 +21,7 @@ export async function getOwnerVenue(venueId: string) {
 
   const { data, error } = await supabase
     .from("venues")
-    .select("*, localities(name)")
+    .select("name, phone, address, lat, lng, payment_alias, payment_link, whatsapp_template, club_slug, logo_path, cover_path, extras_payment, deposit_required, deposit_type, deposit_value, allow_full_payment, allow_pay_at_venue, cancel_limit_hours, refund_policy, localities(name)")
     .eq("id", venueId)
     .eq("owner_id", user.id)
     .single();

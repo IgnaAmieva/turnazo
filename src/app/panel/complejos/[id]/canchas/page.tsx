@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Link from '@/components/panel/panel-link';
 import { getVenueCourts } from "@/lib/supabase/panel-queries";
 import { getPanelVenue } from "@/lib/supabase/panel-access";
 import { can } from "@/lib/panel-perms";
