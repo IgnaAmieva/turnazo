@@ -111,7 +111,6 @@ test("foto de portada también en la tarjeta del complejo en la lista", async ({
   await page.goto(PANEL);
   const section = page.getByTestId("seccion-portada");
   await section.getByLabel("Archivo de la foto de portada").setInputFiles({ name: "cancha.png", mimeType: "image/png", buffer: png });
-  await section.getByRole("button", { name: "Subir foto" }).click();
   await expect(section.getByTestId("portada-actual")).toBeVisible({ timeout: 30_000 });
 
   const p = await player(browser, true);

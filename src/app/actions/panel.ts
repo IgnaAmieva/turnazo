@@ -341,6 +341,18 @@ async function ownedVenueImages(supabase: Awaited<ReturnType<typeof createClient
   return data;
 }
 
+async function cleanupVenueImage(venueId: string, path: string) {
+  if (!path.startsWith(venueId + "/") || !/^[a-zA-Z0-9./_-]+$/.test(path) || path.includes("..")) return;
+  // La RLS del dueño no permite descartar referencias de otros establecimientos.
+  const admin = createAdminClient();
+  const { data, error } = await admin.from("venues").select("id")
+    .or(`logo_path.eq.${path},cover_path.eq.${path}`).limit(1);
+  if (!error && data?.length === 0) {
+    const { error: cleanup } = await admin.storage.from(LOGO_BUCKET).remove([path]);
+    if (cleanup) console.error("[panel] image cleanup failed");
+  }
+}
+
 async function uploadVenueImage(kind: VenueImageKind, venueId: string, formData: FormData): Promise<PanelActionState> {
   const cfg = IMAGE[kind];
   const supabase = await createClient();
@@ -364,7 +376,7 @@ async function uploadVenueImage(kind: VenueImageKind, venueId: string, formData:
   if (!bytes) return { fieldErrors: { [kind]: [cfg.errors.shrink] } };
 
   // Nombre nuevo en cada subida: la URL pública cambia y nadie ve la imagen vieja de caché
-  const path = `${venueId}/${kind}-${Date.now()}.${type.ext}`;
+  const path = `${venueId}/${kind}-${crypto.randomUUID()}.${type.ext}`;
   const { error: upErr } = await supabase.storage
     .from(LOGO_BUCKET)
     .upload(path, bytes, { contentType: type.mime, upsert: false, cacheControl: "31536000" });
@@ -377,17 +389,14 @@ async function uploadVenueImage(kind: VenueImageKind, venueId: string, formData:
     .from("venues")
     .update(cfg.column === "logo_path" ? { logo_path: path } : { cover_path: path })
     .eq("id", venueId)
-    .eq("owner_id", user.id);
+    .eq("owner_id", user.id).select("id").single();
   if (error) {
-    await supabase.storage.from(LOGO_BUCKET).remove([path]);
+    await cleanupVenueImage(venueId, path);
     return dbError(error);
   }
 
   const old = venue[cfg.column];
-  if (old && old !== path) {
-    const { error: rmErr } = await supabase.storage.from(LOGO_BUCKET).remove([old]);
-    if (rmErr) console.error(`[panel] old ${kind} remove failed:`, rmErr.message);
-  }
+  if (old && old !== path) await cleanupVenueImage(venueId, old);
 
   const { error: auditErr } = await supabase.from("audit_log").insert({
     profile_id: user.id,
@@ -397,7 +406,7 @@ async function uploadVenueImage(kind: VenueImageKind, venueId: string, formData:
     action:     "update",
     new_data:   { [cfg.column]: path },
   });
-  if (auditErr) return auditError(auditErr);
+  if (auditErr) console.error("[panel] image audit", auditErr.code);
 
   revalidatePath(`/panel/complejos/${venueId}`);
   updateTag(PUBLIC_TAG); // la web pública lo ve al toque (caché de 60 s)
@@ -419,11 +428,10 @@ async function removeVenueImage(kind: VenueImageKind, venueId: string): Promise<
     .from("venues")
     .update(cfg.column === "logo_path" ? { logo_path: null } : { cover_path: null })
     .eq("id", venueId)
-    .eq("owner_id", user.id);
+    .eq("owner_id", user.id).eq(cfg.column, old).select("id").single();
   if (error) return dbError(error);
 
-  const { error: rmErr } = await supabase.storage.from(LOGO_BUCKET).remove([old]);
-  if (rmErr) console.error(`[panel] ${kind} remove failed:`, rmErr.message);
+  await cleanupVenueImage(venueId, old);
 
   const { error: auditErr } = await supabase.from("audit_log").insert({
     profile_id: user.id,
