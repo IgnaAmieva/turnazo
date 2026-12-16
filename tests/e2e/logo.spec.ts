@@ -198,3 +198,21 @@ test.describe("celular", () => {
     await expect(section.getByTestId("logo-iniciales")).toBeVisible();
   });
 });
+
+test("el logo se puede reintentar tras una desconexión y perdura al recargar", async ({ page, request }) => {
+  await page.goto(PANEL);
+  const section = page.getByTestId("seccion-logo");
+  const input = section.getByLabel("Archivo del logo");
+  const png = await sharp({create:{width:80,height:80,channels:3,background:"green"}}).png().toBuffer();
+  const old = await storedLogo(request);
+  await page.route("**" + PANEL, route => route.request().method() === "POST" ? route.abort() : route.continue());
+  await input.setInputFiles({ name:"uno.png", mimeType:"image/png", buffer:png });
+  await expect(section.getByTestId("logo-error")).toBeVisible();
+  expect((await storedLogo(request)).path).toBe(old.path);
+  await page.unroute("**" + PANEL);
+  await section.getByRole("button", {name:"Reintentar"}).click();
+  await expect(section.getByTestId("logo-actual")).toBeVisible();
+  await page.reload();
+  await expect(section.getByTestId("logo-actual")).toBeVisible();
+  expect((await storedLogo(request)).meta.width).toBe(80);
+});

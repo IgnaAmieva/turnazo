@@ -55,7 +55,7 @@ test("panel: sube una foto JPG grande; se guarda en 1600 px, < 500 KB y sigue JP
   await expect(section.getByTestId("portada-actual")).toBeVisible({ timeout: 30_000 });
 
   const stored = (await storedCover(request))!;
-  expect(stored.path).toMatch(new RegExp(`^${VENUE_ID}/cover-\\d+\\.jpg$`));
+  expect(stored.path).toMatch(new RegExp(`^${VENUE_ID}/cover-[a-f0-9-]{36}\\.jpg$`));
   expect(stored.bytes).toBeLessThanOrEqual(500 * 1024);
   expect(Math.max(stored.meta.width!, stored.meta.height!)).toBeLessThanOrEqual(1600);
   expect(stored.meta.format).toBe("jpeg");

@@ -342,14 +342,14 @@ async function ownedVenueImages(supabase: Awaited<ReturnType<typeof createClient
   return data;
 }
 
-async function cleanupVenueImage(venueId: string, path: string) {
+async function cleanupVenueImage(supabase: Awaited<ReturnType<typeof createClient>>, venueId: string, path: string) {
   if (!path.startsWith(venueId + "/") || !/^[a-zA-Z0-9./_-]+$/.test(path) || path.includes("..")) return;
   // La RLS del dueño no permite descartar referencias de otros establecimientos.
   const admin = createAdminClient();
   const { data, error } = await admin.from("venues").select("id")
     .or(`logo_path.eq.${path},cover_path.eq.${path}`).limit(1);
   if (!error && data?.length === 0) {
-    const { error: cleanup } = await admin.storage.from(LOGO_BUCKET).remove([path]);
+    const { error: cleanup } = await supabase.storage.from(LOGO_BUCKET).remove([path]);
     if (cleanup) console.error("[panel] image cleanup failed");
   }
 }
@@ -386,18 +386,20 @@ async function uploadVenueImage(kind: VenueImageKind, venueId: string, formData:
     return { error: cfg.errors.upload };
   }
 
-  const { error } = await supabase
+  const old = venue[cfg.column];
+  const update = supabase
     .from("venues")
     .update(cfg.column === "logo_path" ? { logo_path: path } : { cover_path: path })
     .eq("id", venueId)
-    .eq("owner_id", user.id).select("id").single();
+    .eq("owner_id", user.id);
+  const { error } = await (old === null ? update.is(cfg.column, null) : update.eq(cfg.column, old))
+    .select("id").single();
   if (error) {
-    await cleanupVenueImage(venueId, path);
+    await cleanupVenueImage(supabase, venueId, path);
     return dbError(error);
   }
 
-  const old = venue[cfg.column];
-  if (old && old !== path) await cleanupVenueImage(venueId, old);
+  if (old && old !== path) await cleanupVenueImage(supabase, venueId, old);
 
   const { error: auditErr } = await supabase.from("audit_log").insert({
     profile_id: user.id,
@@ -432,7 +434,7 @@ async function removeVenueImage(kind: VenueImageKind, venueId: string): Promise<
     .eq("owner_id", user.id).eq(cfg.column, old).select("id").single();
   if (error) return dbError(error);
 
-  await cleanupVenueImage(venueId, old);
+  await cleanupVenueImage(supabase, venueId, old);
 
   const { error: auditErr } = await supabase.from("audit_log").insert({
     profile_id: user.id,

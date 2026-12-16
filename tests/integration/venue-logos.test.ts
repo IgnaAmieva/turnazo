@@ -184,7 +184,7 @@ describe("024 — acción del panel", () => {
     expect(bigPng.length).toBeGreaterThan(2 * 1024 * 1024);
     expect(await uploadVenueLogoAction(venueA, null, logoForm(bigPng))).toEqual({});
     const first = await logoPath(venueA);
-    expect(first).toMatch(new RegExp(`^${venueA}/logo-\\d+\\.png$`));
+    expect(first).toMatch(new RegExp(`^${venueA}/logo-[a-f0-9-]{36}\\.png$`));
     expect(await files(venueA)).toEqual([first!.split("/")[1]]);
     const stored = Buffer.from(await (await admin.storage.from(BUCKET).download(first!)).data!.arrayBuffer());
     expect(stored.length).toBeLessThanOrEqual(512 * 1024);
