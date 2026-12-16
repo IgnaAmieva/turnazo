@@ -115,8 +115,9 @@ const coord = (min: number, max: number) =>
 const VenueSchema = z.object({
   name:               z.string().trim().min(2, "El nombre necesita al menos 2 caracteres.").max(80, "El nombre admite hasta 80 caracteres."),
   phone:              z.string().trim().regex(/^\+?[\d\s().-]+$/, "Ingresá un teléfono válido, sin letras.")
-    .transform(value => value.replace(/\D/g, ""))
-    .pipe(z.string().min(8, "El teléfono necesita al menos 8 dígitos.").max(15, "El teléfono admite hasta 15 dígitos.")),
+    .transform(value => value.replace(/^00/, "+").replace(/[^+0-9]/g, "").replace(/^\+54/, "54"))
+    .refine(value => value.replace(/\D/g, "").length >= 8, "El teléfono necesita al menos 8 dígitos.")
+    .refine(value => value.replace(/\D/g, "").length <= 15, "El teléfono admite hasta 15 dígitos."),
   address:            z.string().trim().min(5, "La dirección necesita al menos 5 caracteres.").max(200, "La dirección admite hasta 200 caracteres."),
   lat:                coord(-90, 90),
   lng:                coord(-180, 180),
@@ -176,7 +177,7 @@ export async function createVenueAction(
     .insert({
       owner_id:           user.id,
       name,
-      phone:              phone.replace(/\D/g, ""),
+      phone,
       address,
       locality_id,
       lat,
@@ -255,7 +256,7 @@ export async function updateVenueAction(
     .from("venues")
     .update({
       name,
-      phone:              phone.replace(/\D/g, ""),
+      phone,
       address,
       locality_id,
       lat,

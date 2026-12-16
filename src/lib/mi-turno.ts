@@ -38,18 +38,18 @@ export async function getBookingByToken(token: string): Promise<BookingDetail | 
  * "Cómo llegar": Google Maps con el pin del complejo (lat/lng, que el RPC no
  * trae) y, si no hay pin, con el nombre y la dirección.
  */
-export async function directionsUrl(token: string, b: Pick<BookingDetail, 'venue_name' | 'venue_address'>): Promise<string> {
+export async function bookingContact(token: string, b: Pick<BookingDetail, 'venue_name' | 'venue_address'>) {
   const admin = createAdminClient();
   const { data } = await admin
     .from('bookings')
-    .select('venues(lat, lng)')
+    .select('venues(lat, lng, whatsapp_template)')
     .eq('cancel_token', token)
     .maybeSingle();
-  const v = data?.venues as { lat: number | null; lng: number | null } | null | undefined;
+  const v = data?.venues as { whatsapp_template: string | null; lat: number | null; lng: number | null } | null | undefined;
   const destination = v?.lat != null && v?.lng != null
     ? `${v.lat},${v.lng}`
     : `${b.venue_name}, ${b.venue_address}`;
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+  return { template: v?.whatsapp_template ?? null, mapsHref: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}` };
 }
 
 /** Origen del pedido (sirve igual en local, en el Preview y en producción). */
