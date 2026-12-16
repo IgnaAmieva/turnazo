@@ -29,10 +29,19 @@ begin
   exception when insufficient_privilege then null; end;
 end $$;
 reset role;
-select set_config('request.jwt.claim.sub',profile_id::text,true) from public.venue_members where role='manager' limit 1;
+select set_config('request.jwt.claim.sub',profile_id::text,true) from public.venue_members where role='manager' and venue_id='b2c3d4e5-0000-0000-0000-000000000001' limit 1;
 set local role authenticated;
 do $$ begin
   perform public.duplicate_court('b2c3d4e5-0000-0000-0000-000000000001','c3d4e5f6-0000-0000-0000-000000000001','{}','[]','[]');
   raise exception 'accepted manager without permission';
 exception when insufficient_privilege then null; end $$;
+reset role;
+update public.venue_members set permissions=ARRAY['canchas']
+where profile_id=auth.uid() and venue_id='b2c3d4e5-0000-0000-0000-000000000001';
+set local role authenticated;
+do $$ begin
+  perform public.duplicate_court(venue_id,id,to_jsonb(c)||'{"name":"Copia empleado"}','[]','[]')
+  from (select id,venue_id,sport_id,slot_minutes,active,surface,covered,lit,has_locker_room,format,notes from public.courts) c where id='c3d4e5f6-0000-0000-0000-000000000001';
+  assert found;
+end $$;
 rollback;
