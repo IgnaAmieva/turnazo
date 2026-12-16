@@ -132,7 +132,7 @@ export function CourtPricesEditor({ action, embedded, initialPrices, otherCourts
             />
             <span className="text-ink-muted text-sm">$</span>
             <input
-              type="number" value={row.price} min={0} step={100}
+              type="number" value={row.price} min={0} step="any"
               onChange={(e) => updateRow(idx, "price", Number(e.target.value))}
               className="w-24 min-h-11 rounded-lg border border-line bg-surface px-2 text-sm text-ink"
             />

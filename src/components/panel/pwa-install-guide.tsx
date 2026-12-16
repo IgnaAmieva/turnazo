@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 
 const DISMISS_KEY = 'turnazo_pwa_guide_dismissed';
@@ -16,6 +17,7 @@ function isStandalone(): boolean {
 }
 
 export default function PwaInstallGuide() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -28,7 +30,7 @@ export default function PwaInstallGuide() {
     }
   }, []);
 
-  if (!visible) return null;
+  if (!visible || /\/(fijos|torneos\/clases)\//.test(pathname)) return null;
 
   function dismiss() {
     localStorage.setItem(DISMISS_KEY, '1');
