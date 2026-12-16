@@ -122,12 +122,8 @@ test("/registro: primero 'Quiero reservar' o 'Tengo un complejo'; el de dueño e
 test("esqueletos de carga: cada sección del panel tiene el suyo; la web pública no (tiene que andar sin JavaScript)", async () => {
   const fs = await import("fs");
   const root = path.join(__dirname, "../../src/app");
-  for (const dir of [
-    "panel/complejos/[id]/agenda", "panel/complejos/[id]/stock", "panel/complejos/[id]/caja", "panel/complejos/[id]/torneos",
-    "panel/complejos/[id]/mas", "panel/complejos/[id]/fijos", "admin",
-  ]) {
-    expect(fs.existsSync(path.join(root, dir, "loading.tsx")), dir).toBe(true);
-  }
+  expect(fs.existsSync(path.join(root, "admin/loading.tsx"))).toBe(true);
+  // Los esqueletos del panel se comprueban navegando con latencia en la prueba siguiente.
   // Con un esqueleto, sin JavaScript la página se queda en el esqueleto (y un 404 sale con 200)
   for (const dir of ["(public)", "(public)/[locality]/[sport]", "(public)/[locality]/[sport]/[venue]", "(public)/[locality]/[sport]/[venue]/reservar"]) {
     expect(fs.existsSync(path.join(root, dir, "loading.tsx")), dir).toBe(false);
@@ -146,4 +142,22 @@ test("Stock: la aclaración de para qué sirve, debajo del título", async ({ pa
   await expect(p).toHaveText("Para registrar lo que vendés en el mostrador (bebidas, alquiler de paletas, etc.) y que quede en la caja.");
   const h1 = (await page.getByRole("heading", { level: 1, name: "Stock" }).boundingBox())!;
   expect((await p.boundingBox())!.y).toBeGreaterThan(h1.y);
+});
+
+test("con red lenta la barra permanece y el esqueleto da paso a los datos", async ({page}) => {
+  await page.setViewportSize({width:390, height:844});
+  await page.goto("/panel/complejos/" + VENUE_ID + "/agenda");
+  await page.getByTestId("resumen").waitFor();
+  await page.route("**/stock?*", async route => {
+    await new Promise(resolve => setTimeout(resolve, 850));
+    await route.continue();
+  });
+  const bar = page.getByTestId("barra-panel");
+  const before = await bar.elementHandle();
+  await page.getByTestId("barra-stock").click();
+  await expect(page.getByTestId("cargando")).toBeVisible();
+  await expect(bar).toBeVisible();
+  await expect(page.getByTestId("stock")).toBeVisible();
+  await expect(page.getByTestId("cargando")).toHaveCount(0);
+  expect(await before!.evaluate(el => el.isConnected)).toBe(true);
 });

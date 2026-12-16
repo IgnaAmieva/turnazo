@@ -5,7 +5,7 @@
  * (+ / − cuando alguien se suma o deja), precio y profe. Alta y edición en
  * su propia página (ClassForm).
  */
-import Link from 'next/link';
+import Link from '@/components/panel/panel-link';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { classTakenAction, deleteClassAction, saveClassAction } from '@/app/actions/torneos';

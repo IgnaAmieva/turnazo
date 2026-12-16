@@ -324,3 +324,6 @@ html.splash .splash-overlay {
     font-size: max(16px, 1em);
   }
 }
+
+/* La barra sigue disponible mientras se carga el contenido de otra sección. */
+#panel-loading:not(:empty) ~ * { display: none; }

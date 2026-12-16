@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from '@/components/panel/panel-link';
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getPanelUser, getPanelVenues } from "@/lib/supabase/panel-access";

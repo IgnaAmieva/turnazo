@@ -6,12 +6,12 @@
  * categoría" (si la nueva no juega en este torneo: pasarlos a otro abierto de
  * esa categoría o sacarlos, y avisarles por WhatsApp).
  */
-import Link from 'next/link';
+import Link from '@/components/panel/panel-link';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sheet, UndoToast } from '@/components/panel/sheet';
 import { addTeamAction, moveTeamAction, teamPaidAction, closeTournamentAction } from '@/app/actions/torneos';
-import { CATEGORIES, cat, categoryLabel, moveMessage, ramaLabel, tournamentDates, STATE_LABEL, tournamentState, torneoLabel, torneoCats, unitLabel } from '@/lib/torneos';
+import { CATEGORIES, cat, categoryLabel, moveMessage, tournamentDates, STATE_LABEL, tournamentState, torneoLabel, torneoCats, unitLabel } from '@/lib/torneos';
 import { formatArgentinePhone, buildWhatsAppUrl } from '@/lib/phone';
 import { pesos } from '@/lib/caja';
 import type { Team, Tournament } from '@/lib/supabase/torneos-queries';
@@ -26,7 +26,9 @@ export default function TeamsScreen({ venueId, venueName, tournament: t, teams, 
   const router = useRouter();
   // Se guarda el id, no la dupla: así la hoja muestra siempre lo último (si se abre justo después de "Pagó", ya pagó)
   const [openId, setOpenId] = useState<string | null>(null);
-  const open = openId ? teams.find((x) => x.id === openId) ?? null : null;
+  // Al revalidar, la dupla movida deja la lista. Conservar solo su confirmación hasta cerrar.
+  const [receipt, setReceipt] = useState<{ team: Team; message: string } | null>(null);
+  const open = receipt?.team ?? (openId ? teams.find((x) => x.id === openId) ?? null : null);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState(false);
   const [toast, setToast] = useState<string | null>(justCreated ? 'Torneo publicado' : null);
@@ -100,7 +102,9 @@ export default function TeamsScreen({ venueId, venueName, tournament: t, teams, 
 
       {open && (
         <TeamSheet key={open.id} venueId={venueId} venueName={venueName} tournament={t} team={open} others={others} today={today}
-          onClose={() => setOpenId(null)} onDone={(m) => { setOpenId(null); router.refresh(); show(m); }} />
+          moved={receipt} setMoved={({ message }) => setReceipt({ team: open, message })}
+          onClose={() => { setOpenId(null); setReceipt(null); }}
+          onDone={(m) => { setOpenId(null); setReceipt(null); router.refresh(); show(m); }} />
       )}
       <AddTeamSheet open={adding} venueId={venueId} tournament={t} onClose={() => setAdding(false)}
         onDone={() => { setAdding(false); router.refresh(); show('Pareja anotada'); }} />
@@ -124,14 +128,14 @@ export default function TeamsScreen({ venueId, venueName, tournament: t, teams, 
   );
 }
 
-function TeamSheet({ venueId, venueName, tournament: t, team, others, today, onClose, onDone }: {
+function TeamSheet({ venueId, venueName, tournament: t, team, others, today, onClose, onDone, moved, setMoved }: {
+  moved: { message: string } | null; setMoved: (value: { message: string }) => void;
   venueId: string; venueName: string; tournament: Tournament; team: Team; others: Tournament[]; today: string;
   onClose: () => void; onDone: (msg: string) => void;
 }) {
   const [category, setCategory] = useState<number | null>(team.category);
   const [choice, setChoice] = useState<string>(''); // id de torneo o 'sacar'
   const [error, setError] = useState<string | null>(null);
-  const [moved, setMoved] = useState<{ message: string } | null>(null);
   const [pending, start] = useTransition();
   // Sin categorías (fútbol, tenis sin nivel) no hay nada que mover
   const hasCats = t.cat_min !== null && t.cat_max !== null && category !== null;

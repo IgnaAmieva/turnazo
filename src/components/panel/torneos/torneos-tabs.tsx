@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/panel/panel-link';
 
 export type TorneosTab = 'torneos' | 'clases' | 'ranking';
 const TABS: { key: TorneosTab; label: string }[] = [

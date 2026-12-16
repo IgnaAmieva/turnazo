@@ -55,17 +55,30 @@ export async function getPanelTournaments(venueId: string): Promise<Tournament[]
   return withSpots(supabase, (data ?? []) as Omit<Tournament, "taken">[]);
 }
 
-export async function getPanelTournament(venueId: string, id: string): Promise<{ tournament: Tournament; teams: Team[] } | null> {
+export async function getPanelTournament(venueId: string, id: string, today?: string): Promise<{ tournament: Tournament; teams: Team[]; others: Tournament[] } | null> {
   if ("error" in await requireVenuePerm(venueId, "torneos")) return null;
   const supabase = await createClient();
   const { data, error } = await supabase.from("tournaments").select(T_COLS)
     .eq("venue_id", venueId).eq("id", id).is("deleted_at", null).maybeSingle();
   if (error || !data) return null;
-  const { data: teams } = await supabase.from("tournament_teams")
+  const teamQuery = supabase.from("tournament_teams")
     .select("id, tournament_id, player1, player2, phone, category, paid_at, paid_method, paid_amount, created_by, created_at")
     .eq("tournament_id", id).is("removed_at", null).order("created_at");
-  const [tournament] = await withSpots(supabase, [data as Omit<Tournament, "taken">]);
-  return { tournament, teams: ((teams ?? []) as Team[]).map((t) => ({ ...t, paid_amount: t.paid_amount === null ? null : Number(t.paid_amount) })) };
+  // Para mover de categoría solo sirven destinos abiertos del mismo deporte y rama.
+  // La edición no necesita destinos. Resolver todos los cupos en una única RPC.
+  const [teamResult, destinations] = await Promise.all([
+    teamQuery,
+    today ? supabase.from("tournaments").select(T_COLS)
+      .eq("venue_id", venueId).neq("id", id).is("deleted_at", null)
+      .eq("closed", false).gte("start_date", today)
+      .eq("sport", data.sport).eq("rama", data.rama).order("start_date") : null,
+  ]);
+  if (teamResult.error) throw teamResult.error;
+  if (destinations?.error) throw destinations.error;
+  const [tournament, ...others] = await withSpots(supabase,
+    [data, ...(destinations?.data ?? [])] as Omit<Tournament, "taken">[]);
+  const teams = teamResult.data;
+  return { tournament, others, teams: ((teams ?? []) as Team[]).map((t) => ({ ...t, paid_amount: t.paid_amount === null ? null : Number(t.paid_amount) })) };
 }
 
 export async function getRanking(venueId: string, admin = false): Promise<RankingPlayer[] | null> {

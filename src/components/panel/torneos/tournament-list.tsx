@@ -1,5 +1,5 @@
-import Link from 'next/link';
-import { categoryLabel, ramaLabel, shortDate, STATE_LABEL, tournamentDates, tournamentState, torneoLabel, unitLabel } from '@/lib/torneos';
+import Link from '@/components/panel/panel-link';
+import { shortDate, STATE_LABEL, tournamentDates, tournamentState, torneoLabel, unitLabel } from '@/lib/torneos';
 import { SportIcon } from '@/components/sport-art';
 import { pesos } from '@/lib/caja';
 import type { Tournament } from '@/lib/supabase/torneos-queries';
