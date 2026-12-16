@@ -680,6 +680,26 @@ export async function createCourtAction(
   const { slug: sportSlug, format } = await formatForSport(supabase, parsed.data.sport_id, parsed.data.format);
   parsed.data.format = format as typeof parsed.data.format;
 
+  const source = formData.get("duplicate_source");
+  if (source !== null) {
+    if (!z.string().guid().safeParse(source).success) return { error: "Cancha de origen inválida." };
+    const decode = (key: string) => {
+      try { return JSON.parse(String(formData.get(key))); } catch { return null; }
+    };
+    const hours = HoursSchema.safeParse(decode("hours"));
+    const prices = PricesSchema.safeParse(decode("prices"));
+    if (!hours.success || !prices.success) return { error: "Revisá los horarios y las franjas de precios." };
+    const { data: id, error } = await supabase.rpc("duplicate_court", {
+      p_venue: venueId, p_source: String(source), p_court: parsed.data,
+      p_hours: hours.data, p_prices: prices.data,
+    });
+    if (error?.code === "23505") return { error: "Ya existe una cancha con ese nombre o una franja repetida." };
+    if (error || !id) return { error: "No se pudo duplicar. Revisá los horarios, precios y permisos." };
+    revalidatePath(`/panel/complejos/${venueId}/canchas`);
+    updateTag(PUBLIC_TAG);
+    redirect(`/panel/complejos/${venueId}/canchas/${id}`);
+  }
+
   const { data: court, error } = await supabase
     .from("courts")
     .insert({
