@@ -129,8 +129,8 @@ export default function BookingForm({ action, options, variant = 'page', onOther
     <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="space-y-5">
       {anonymous && !guest && (
         <div className="grid min-w-0 grid-cols-2 gap-2">
-          <Link href="/login" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line text-center text-sm font-medium text-brand">Iniciar sesión</Link>
-          <Link href="/registro?tipo=jugador" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line text-center text-sm font-medium text-brand">Crear cuenta</Link>
+          <Link target={club ? "_blank" : undefined} rel="noopener" href="/login" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line text-center text-sm font-medium text-brand">Iniciar sesión</Link>
+          <Link target={club ? "_blank" : undefined} rel="noopener" href="/registro?tipo=jugador" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line text-center text-sm font-medium text-brand">Crear cuenta</Link>
           <button type="button" className="col-span-2 min-h-12 rounded-2xl bg-primary px-4 text-base font-extrabold text-on-primary shadow-sm transition-colors hover:opacity-90"
             onClick={() => {
               setGuest(true);
